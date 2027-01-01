@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.288</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.289</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1158,7 +1158,7 @@ body.pad-nav #home :focus, body.pad-nav #gm-end :focus { outline: 4px solid #fff
 .hm-pick { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); padding: clamp(14px, 2.6vh, 30px) clamp(16px, 2.2vw, 44px) 0; }
 .hm-mhead { display: flex; align-items: center; gap: 18px; margin-bottom: clamp(10px, 1.8vh, 20px); } .hm-modes .hm-mhead h2 { margin: 0; font-size: clamp(28px, 3vw, 46px); line-height: 1; color: #fff; text-shadow: 0 3px 0 #0006; }
 #home .hm-back { width: 48px; height: 48px; flex: none; border-radius: 12px; background: #0b1220c9; font-size: 21px; font-weight: 800; } #home .hm-back:hover { background: var(--paper); color: var(--ink); }
-.hm-cards { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: clamp(8px, .9vw, 16px); }
+.hm-cards { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: clamp(8px, .9vw, 16px); }
 #home .hm-card { position: relative; height: clamp(150px, 33vh, 380px); padding: 0; border-radius: 16px; overflow: hidden; background: var(--night); box-shadow: 0 6px 0 #0005; transition: transform .16s ease-out; }
 .hm-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .hm-card b { position: absolute; left: 0; right: 0; bottom: 0; padding: 46px 4px 13px; text-align: center; font: 400 clamp(11px, 1.14vw, 23px)/1.04 var(--big); color: #fff; background: linear-gradient(transparent, #0b1220e6 72%); }
@@ -29995,6 +29995,7 @@ const roadTune={
   firetruck:{power:.6,brakes:.9,turn:.72,grip:.95,top:.8,roll:1.2},            // v1.0.85: the fire truck
   forklift:{power:.9,brakes:1.4,turn:1.55,grip:1.4,top:.42},           // v1.0.86: the forklift (slow, turns on the spot)
   monster:{power:.95,brakes:1.05,turn:.95,grip:1.2,top:.85,roll:1.6},          // v1.0.89: the Blue Flame monster trucks (grip on grass and dirt too)
+  mower:{power:.9,brakes:1.5,turn:1.9,grip:1.7,top:.235},              // v1.0.289: the riding mower, about 40 km/h
   tank:{power:1.5,brakes:1.6,turn:1.1,grip:1.8,top:.42},               // v1.0.89: the battle tank (slow, strong, turns on its tracks)
   dirt:{power:1.12,brakes:1,turn:2.6,grip:1.5,top:.84,fall:18}         // v1.0.81: the dirt bike, keeps its grip off the road (v1.0.82, owner: "turn radius on the dirt bike should be much faster")
 };
@@ -30005,7 +30006,7 @@ const gcaWheels=(()=>{
 // to the body (Meshy), the tread touching the ground gives each wheel's place and a circle fitted to the tyre's underside
 // gives its size; the triangles inside that circle become the wheel. The pieces are shared by every copy of a model.
 const cache=new Map();
-const SKIP=/^(dozer|digger)$/;
+const SKIP=/^(dozer|digger|mower)$/;
 // v1.0.120 (owner: "All of the vehicles need cleaned up a lot. All the tires need to move properly, and the game needs to feel very similar to Grand Theft Auto 5 when you're driving the cars around"): 
 // the uploads are one lumpy mesh each, and the finder above got sizes and centres wrong on many of them (torn, wobbling tyres,
 // a different size at every corner). Their wheels are measured by hand now, from a straight side view: [along, height, radius]
@@ -30291,7 +30292,7 @@ class Vehicles {
   add(c) {
     const car = { ...c, netKey: Math.round(c.x) + ',' + Math.round(c.z), heading: c.yaw + (c.axisYaw || 0), speed: 0, steerNow: 0, vx:0, vz:0, yawRate:0, drift:0, roll:0, pitch:0 };
     Object.assign(car,{shockPitch:0,shockRoll:0,pitchImpulse:0,rollImpulse:0,collisionAge:99,coasting:false});
-    try { gcaPolishCar(car); } catch (e) { console.warn('GCA car polish:', e); }
+    if (!car.isMower) try { gcaPolishCar(car); } catch (e) { console.warn('GCA car polish:', e); }
     this.list.push(car);
     car._whWait=true;this._place(car);car._whWait=false;
     try { gcaWheels.rig(car); } catch (e) { console.warn('GCA wheels:', e); }   // v1.0.109: cut the wheels as soon as the car is placed, so parked cars sit on real tyres
@@ -30322,7 +30323,7 @@ class Vehicles {
   }
   /** for main.js interaction(): what the Interact button does now */
   interaction(P) {
-    if (this.driving) { const bk=!!this.driving.moto; return { label: Math.abs(this.driving.speed)>7?(bk?'Jump off the bike':'Jump out of the car'):(bk?'Get off the bike':'Get out of the car'), run: () => this.exit() }; }   // v1.0.81: bikes
+    if (this.driving) { const bk=!!this.driving.moto; return { label: this.driving.isMower?(Math.abs(this.driving.speed)>7?'Jump off the mower':'Get off the mower'):Math.abs(this.driving.speed)>7?(bk?'Jump off the bike':'Jump out of the car'):(bk?'Get off the bike':'Get out of the car'), run: () => this.exit() }; }   // v1.0.81: bikes
     const c = this.nearest(P);
     if(this.takeover)return {label:'Taking the wheel…',run:()=>{}};
     return c ? { label: (c.ambient?'Take the ':'Drive the ') + (c.name && !/^car$/i.test(c.name) ? c.name.toLowerCase().replace(/\s*\(start\)/, '') : 'car'), run: () => { if(!this.ctx.startBoarding?.(c))this.enter(c); } } : null;   // v1.0.122: you get in through the door
@@ -30466,7 +30467,7 @@ class Vehicles {
     let onRoad=true;try{onRoad=!!world.arena||!!cityTraffic.roadAt(c.x,c.z);}catch(_){}   // v1.0.141: full grip on a match map
     // v1.0.61 (owner: "the driving still needs a lot of work, it feels really sketchy"): grip changes smoothly between road and
     // grass/kerbs instead of snapping (a sudden grip drop was one source of surprise slides)
-    c.muK=Number.isFinite(c.muK)?c.muK+((onRoad||fam==='dirt'||fam==='monster'||fam==='tank'?1:.82)-c.muK)*Math.min(1,dt*4):(onRoad?1:.82);
+    c.muK=Number.isFinite(c.muK)?c.muK+((onRoad||fam==='dirt'||fam==='monster'||fam==='tank'||fam==='mower'?1:.82)-c.muK)*Math.min(1,dt*4):(onRoad?1:.82);
     c.lookBack=!!(f.descendHeld||f.crouch)&&!c.moto&&!c.work&&c.carId!=='gca-pickup';   // v1.0.120: hold C (B on a controller) to look behind you
     const mu=(1.45*tune.grip)*c.muK,top=TUNE.maxSpeed*tune.top*(boost?1.18:1);
     // steering: quick to turn in, quicker back to centre; the lock narrows with speed
@@ -36098,7 +36099,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.288';   // v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
+const VERSION = '1.0.289';   // v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -41419,7 +41420,7 @@ const streetSound=(()=>{
     }
     if(document.hidden||!hud.started||menu.open||invUI.open||armory.open||health.dead){stop();return;}
     for(const [a,v] of voices)a.volume=gain()*v;
-    if(!c||window.gcaCars?.engineDead(c)){if(engine)stopEngine();if(c&&!blocked&&held)play('386166',.44,'horn',1.3);return;}   // v1.0.23: out of gas / wrecked
+    if(!c||c.isMower||window.gcaCars?.engineDead(c)){if(engine)stopEngine();if(c&&!blocked&&held)play('386166',.44,'horn',1.3);return;}   // v1.0.23: out of gas / wrecked
     const speed=Math.hypot(c.vx,c.vz),gear=c.gear||1;
     // v1.0.55 (owner: engines way too loud, normal cars sounding like diesel trucks): the rumbly muscle idle is for sports cars and trucks only,
     // everyday cars idle on the smoother engine loop pitched up; each kind of car gets its own pitch, and everything is about half as loud
@@ -42402,7 +42403,7 @@ function gcaMakeGun(id, fit, only) {
 async function selectCityWeapon(id){
   if(id==='skateboard')return gcaSkate.take();   // v1.0.257
   if(window.gcaSkate&&gcaSkate.held)gcaSkate.letGo();
-  if(id&&window.gcaBR&&(gcaBR.downed||gcaBR.S.post))return;   // v1.0.159
+  if(id&&window.gcaBR&&(gcaBR.downed||gcaBR.S.post||gcaBR.riding))return;   // v1.0.159
   if(id&&window.gcaArms&&!gcaArms.has(id)){hud.toast(id==='bat'?'You don\'t have a baseball bat. Look for one lying on the street.':'You don\'t have a '+(cityItems[id]?cityItems[id][0]:id)+'. Buy one at Glitch Guns & Ammo downtown, or find one on the street.',2.6);weaponSelect.value=cityEquipped;return;}   // v1.0.50
   if(id&&window.gcaJail&&gcaJail.seized(id)){hud.toast('The police have your '+(cityItems[id]?cityItems[id][0]:id)+'. Serve your time, or find the evidence room in the jail.',3);weaponSelect.value=cityEquipped;return;}   // v1.0.33
   if(cityNade(id)){gcaNades.select(id);weaponSelect.value=cityEquipped;return;}
@@ -47198,7 +47199,7 @@ const gcaTorch = (() => {
   let on = false, t = -1, seenAt = 0, cone = null, far = 10;   // t: seconds D-pad left has been down, -1 = up, -2 = used up, wait until it's let go
   const spot = new THREE.SpotLight(0xf4f8ff, 0, RANGE, .47, .9, 1.2), aim = new THREE.Object3D(); spot.name = 'gca flashlight'; spot.target = aim;
   const riding = () => vehicles.driving || vehicles.takeover || gcaUfo.on || gcaPlanes.flying || (window.gcaChopper && gcaChopper.flying);
-  const able = () => hud.started && hero.loaded && !health.dead && !riding() && !build.active && !wheel.isOpen && !menu.open && !invUI.open && !gcaFit.choosing && !(window.gcaBR && gcaBR.S.post);
+  const able = () => hud.started && hero.loaded && !health.dead && !riding() && !build.active && !wheel.isOpen && !menu.open && !invUI.open && !gcaFit.choosing && !(window.gcaBR && (gcaBR.S.post || gcaBR.riding));
   function toggle() { on = !on; try { gcaFeel.play('tink', { vol: .35 }); } catch (_) {} hud.toast(on ? 'Flashlight on' : 'Flashlight off', .9); }
   function input_(pad, f, dt) {   // once a frame of play
     if (input.takeUiEdge('light') && able()) toggle();
@@ -47840,7 +47841,7 @@ const gcaSwap = (() => {
     el.innerHTML = (id ? '' : '<button class="sel" data-id=""><span>Hands free</span></button>') + row.map((g, i) => { const n = L.indexOf(g) + 2; return `<button tabindex="-1" data-id="${g}" class="${i === at ? 'sel' : ''}">${n <= 8 && input.device === 'keyboard' ? `<i>${n}</i>` : ''}<img alt="" src="${g === 'skateboard' ? icon(g) : icon(g, gcaFit.of(g))}"><span>${g === 'skateboard' ? 'Skateboard' : cityItems[g][0]}</span>${i === at ? `<small>${g === 'skateboard' ? 'Attack to ride' : rounds(g)}</small>` : ''}</button>`; }).join('');
     el.hidden = false; void el.offsetWidth; el.classList.add('on'); left = input.device === 'touch' ? 2.2 : 1.3;
   }
-  const ready = () => hud.started && hero.loaded && !health.dead && !vehicles.driving && !vehicles.takeover && !build.active && !wheel.isOpen && !(window.gcaBR && (gcaBR.downed || gcaBR.S.post)) && !gcaFit.choosing;
+  const ready = () => hud.started && hero.loaded && !health.dead && !vehicles.driving && !vehicles.takeover && !build.active && !wheel.isOpen && !(window.gcaBR && (gcaBR.downed || gcaBR.S.post || gcaBR.riding)) && !gcaFit.choosing;
   function go(id) { const h = now(); if (id !== h) { if (h && h !== 'skateboard') lastCityWeapon = weaponSelect.disabled && cityEquipped && cityEquipped !== id ? cityEquipped : h; selectCityWeapon(id); } show(id); }
   function step(d) {
     if (!ready()) return; const L = list(); if (!L.length) { hud.toast('You have no guns yet.', 1.4); return; }
@@ -54121,11 +54122,12 @@ const cityPedestrians = (() => {
       if(Math.abs(dx*s+dz*k)>c.len*.5+.18 || Math.abs(lateral)>c.wid*.5+.23)continue;
       if(!p.rag){
         const v=Math.max(Math.abs(c.speed||0),Math.hypot(c.vx||0,c.vz||0)), sign=Math.sign(c.speed)||1;
-        if(v<2.5){   // a nudge: a stagger and a shove, not a ragdoll
+        if(v<(c.isMower?.8:2.5)){   // a nudge: a stagger and a shove, not a ragdoll
           if((p.nudged||0)>0)continue;
           p.nudged=1;p.x+=k*Math.sign(lateral||1)*.35;p.z-=s*Math.sign(lateral||1)*.35;
           hit(p,2+Math.floor(Math.random()*3));continue;
         }
+        if(c.isMower&&!p.extracting){p.ragSrc=c===vehicles.driving?'car':null;if(p.mind)try{gcaMinds.hurt(p,p.hp,p.ragSrc,true);}catch(_){}hit(p,p.hp,p.ragSrc);p.ragSrc=null;p.gibbed=true;p.root.visible=false;p.downFor=99;c.speed*=.8;c.vx*=.8;c.vz*=.8;gcaMower.mow(p,c);continue;}   // v1.0.289
         const vr=v/topSpeed(c);
         if(vr>=.8&&Math.random()<.25*Math.min(1.3,(vr-.8)/.2)){if(c===vehicles.driving)gcaLevel.ped(p);burst(p,c,s*sign*v,k*sign*v);c.speed*=.97;continue;}
         const dmg=v<4?8+Math.random()*7:v<9?20+(v-4)*9:60+(v-9)*12;
@@ -57194,11 +57196,10 @@ window.gcaRadio=gcaRadio;
 //  · Lost dog: find the runaway dog, grab it (it dodges), walk it home.
 //  · Hit job: a marked target somewhere nearby; take them out (the police care, as usual).
 //  · Tow job: a marked parked car; drive it to the impound at the POLICE booth.
-//  · Mow the lawn: push the mower over every patch of long grass. The first time unlocks the ride-on Lawn Mower, which waits by
-//    the POLICE booth (and runs people over very well).
+//  · Mow the lawn: push the mower over every patch of long grass.
 const gcaJobs=(()=>{
   const TYPES=[['dog','Lost dog',90],['hit','Hit job',300],['tow','Tow job',150],['mow','Mow the lawn',70],['paint','Paint a house',120]];   // v1.0.40: paint
-  const offers=[],job={cur:null};let el=null,offerClock=2,mower=null,mowerFor=null,hudMsg='';
+  const offers=[],job={cur:null};let el=null,offerClock=2,hudMsg='';
   const yellow=new THREE.MeshBasicMaterial({color:0xffd23c,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending});
   const beamGeo=new THREE.CylinderGeometry(.55,.55,40,12,1,true).translate(0,20,0);
   function textSprite(t,col,size=1){const cv=document.createElement('canvas');cv.width=128;cv.height=128;const c=cv.getContext('2d');c.font='bold 92px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';
@@ -57280,23 +57281,7 @@ const gcaJobs=(()=>{
   function buzz(J,on){const ctx=sfx&&sfx.ctx;if(!ctx)return;
     if(on&&!J.buzz){const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();o.type='sawtooth';o.frequency.value=72;f.type='lowpass';f.frequency.value=900;g.gain.value=0;o.connect(f);f.connect(g);g.connect(ctx.destination);o.start();J.buzz={o,g};}
     if(J.buzz)J.buzz.g.gain.setTargetAtTime(on?.05*Math.max(0,Math.min(1,settings.data.sfxVolume??.8)):0,ctx.currentTime,.08);}
-  // ---- the ride-on mower (unlocked by mowing a lawn)
-  function mowerModel(){const g=new THREE.Group(),grn=new THREE.MeshStandardMaterial({color:0x2e7d32,roughness:.45,metalness:.1}),yel=new THREE.MeshStandardMaterial({color:0xf2c014,roughness:.5}),blk=new THREE.MeshStandardMaterial({color:0x1d1f21,roughness:.8});
-    const add=(geo,m,x,y,z)=>{const me=new THREE.Mesh(geo,m);me.position.set(x,y,z);me.castShadow=true;g.add(me);return me;};
-    add(new THREE.BoxGeometry(.9,.32,1.55),grn,0,.42,0);add(new THREE.BoxGeometry(.86,.3,.6),grn,0,.66,.42);add(new THREE.BoxGeometry(1.15,.12,.8),yel,0,.24,.1);
-    add(new THREE.BoxGeometry(.5,.12,.45),blk,0,.66,-.35);add(new THREE.BoxGeometry(.5,.45,.1),blk,0,.92,-.58);
-    const col=add(new THREE.CylinderGeometry(.025,.025,.45,6),blk,0,.92,.12);col.rotation.x=-.5;const wh=add(new THREE.TorusGeometry(.13,.025,6,14),blk,0,1.1,.03);wh.rotation.x=1.1;
-    for(const [x,z,r] of [[-.48,-.5,.27],[.48,-.5,.27],[-.44,.55,.18],[.44,.55,.18]]){const w=add(new THREE.CylinderGeometry(r,r,.2,14).rotateZ(Math.PI/2),blk,x,r,z);}
-    return g;}
-  function ensureMower(){
-    if(!settings.data.gcaMower||!inCity())return;
-    if(mower&&mowerFor===world&&vehicles.list.includes(mower))return;
-    let s=null;try{s=gcaJail.stationSpot();}catch(_){}if(!s)return;
-    const a=(s.facing||0)+1.2,x=s.x+Math.sin(a)*3.2,z=s.z+Math.cos(a)*3.2,y=cityPedestrians.safe(x,z,s.y+1)??s.y;
-    const obj=mowerModel();areaGroup.add(obj);const sh=__M["app/game/vehicles.js"].carShape(obj,'+z');
-    mower=vehicles.add({obj,x,y,z,yaw:a-sh.axisYaw,name:'Lawn mower',family:'compact',len:sh.len,wid:sh.wid,axisYaw:sh.axisYaw,carId:'gca#mower',isMower:true,ambient:false,traffic:false,noTraffic:true,path:null});
-    mower.heading=a;mower.speed=0;mowerFor=world;
-  }
+  // (v1.0.289: the ride-on mower is gcaMower's now)
   // ---- what E does
   function interaction(){
     if(health.dead||(window.gcaJail&&gcaJail.inside))return null;
@@ -57311,7 +57296,6 @@ const gcaJobs=(()=>{
   // ---- every frame
   function tick(dt){
     if(!hud.started||!inCity()||health.dead)return;
-    ensureMower();
     // offers come and go
     for(const o of [...offers]){o.t.position.y=2.6+Math.sin(performance.now()/400)*.15;if(Math.hypot(o.x-ctrl.pos.x,o.z-ctrl.pos.z)>220)dropOffer(o);}
     offerClock-=dt;if(offerClock<=0){offerClock=8;if(offers.length<3&&!(window.gcaJail&&gcaJail.inside))addOffer();}
@@ -57344,8 +57328,7 @@ const gcaJobs=(()=>{
       let left=0;const m=new THREE.Matrix4().makeScale(0,0,0);
       for(let i=0;i<J.tufts.length;i++){const t=J.tufts[i];if(t.cut)continue;if(moving&&Math.hypot(t.x-mx,t.z-mz)<.75){t.cut=true;J.grass.setMatrixAt(i,m);J.grass.instanceMatrix.needsUpdate=true;}else left++;}
       pin(J.lawn.x,J.lawn.y+2.5,J.lawn.z);hudMsg=left+' patches of long grass left';panel();
-      if(!left){const first=!settings.data.gcaMower;settings.data.gcaMower=true;settings.save();
-        end(true,first?'Lawn mowed! +$'+J.pay+'. UNLOCKED: the ride-on Lawn Mower, parked by the POLICE booth. Go mow some people down.':'Lawn mowed! +$'+J.pay);return;}
+      if(!left){end(true,'Lawn mowed! +$'+J.pay);return;}
       if(Math.hypot(P.x-J.lawn.x,P.z-J.lawn.z)>200){end(false,'You left the job.');return;}
     }else if(J.type==='paint'){
       const H=J.house,done=J.sides.filter(n=>n>=J.need).length;pin(H.x,H.y+10,H.z);
@@ -57355,13 +57338,7 @@ const gcaJobs=(()=>{
     }
     if(J.type!=='hit'&&J.type!=='mow'&&J.type!=='paint'&&Math.hypot(P.x-J.x,P.z-J.z)>320){end(false,'You wandered too far. Job cancelled.');return;}
   }
-  // the mower runs people over with a flourish
-  function mowFx(){const c=vehicles.driving;if(!c||!c.isMower||Math.abs(c.speed||0)<2.5)return;
-    for(const p of cityPedestrians.people){if(p.mowed||!p.rag||Math.hypot(p.x-c.x,p.z-c.z)>2.6)continue;p.mowed=true;
-      try{blood.spray(new THREE.Vector3(p.x,p.y+.5,p.z),14,1,c.heading,'blood',false);}catch(_){}
-      try{spellFx.text({x:p.x,y:p.y+p.height+.3,z:p.z},pick(['MOWED!','Trimmed!','Lawn care!','Weed whacked!']),'#7cff5a',{h:.28});}catch(_){}}}
-  const pick=a=>a[Math.floor(Math.random()*a.length)];
-  return {tick(dt){tick(dt);mowFx();},interaction,get job(){return job.cur;},offers,end,start};
+  return {tick(dt){tick(dt);},interaction,get job(){return job.cur;},offers,end,start};
 })();
 window.gcaJobs=gcaJobs;
 // ===== GCA V1 1.0.36 (owner: "you can earn enough money to buy any house and any garage to store your cars in"): every House on
@@ -57421,7 +57398,7 @@ const gcaHomes=(()=>{
   const clock_now=()=>{try{return gcaPlayClock();}catch(_){return 0;}};
   function store(H,c){
     const own=owned()[H.key];if(own.cars.length>=4){hud.toast('Your garage is full (4 cars).',2);return;}
-    if(c.isMower){hud.toast('The mower lives by the POLICE booth.',2);return;}
+    if(c.isMower){hud.toast('The mower stays outside.',2);return;}
     own.cars.push({carId:c.carId,name:c.name||'Car',family:c.family,police:!!(c.policeModel||c.police)});settings.save();
     try{vehicles.exit(true);}catch(_){}
     setTimeout(()=>{const i=vehicles.list.indexOf(c);if(i>=0&&vehicles.driving!==c){c.obj.removeFromParent();vehicles.list.splice(i,1);}},50);
@@ -61184,7 +61161,8 @@ const gcaNet=(()=>{
     if(m.car&&m.cp){const c=carByKey(m.car);if(!c)gcaRides.want(m.car);
       if(c&&c!==vehicles.driving){let [x,y,z,h,sp]=m.cp;const fresh=!c.netT||t-c.netT>1;x=gcaBend.near(x,c.x);z=gcaBend.near(z,c.z);
         c.x=fresh?x:c.x+(x-c.x)*k;c.y=fresh?y:c.y+(y-c.y)*k;c.z=fresh?z:c.z+(z-c.z)*k;const dh=Math.atan2(Math.sin(h-c.heading),Math.cos(h-c.heading));c.heading=fresh?h:c.heading+dh*k;c.speed=sp;c.netT=t;
-        try{vehicles._place(c);}catch(_){}R.visible=false;return;}}
+        try{vehicles._place(c);}catch(_){}R.visible=false;if(c.mow){c.vx=Math.sin(c.heading)*sp;c.vz=Math.cos(c.heading)*sp;try{gcaMower.sit(v,c.mow);}catch(_){}rp.satMow=true;}return;}}
+    if(rp.satMow){rp.satMow=false;R.scale.setScalar(1);}
     if(m.rd){const [kind,x,y,z,yaw,bx,bz,byaw]=m.rd,o=kind===1?g.ski:kind===3?g.boat:kind===4?g.skis:g.surf;o.visible=true;if(kind===1)gcaIsland.skiLook(o);const P=o.position;
       if(kind===4&&bx!=null){g.tow.visible=true;g.tow.position.set(bx,world.waterLevel||0,bz);g.tow.rotation.y=byaw;}
       if(P.distanceTo(new THREE.Vector3(x,y,z))>6)P.set(x,y,z);else{P.x+=(x-P.x)*k;P.y+=(y-P.y)*k;P.z+=(z-P.z)*k;}o.rotation.y=yaw;if(kind===2)P.y=y+.03;else gcaIsland.seat(v,o,0);return;}   // v1.0.123: sat on it (the boat also sank a little more every frame)
@@ -64387,6 +64365,162 @@ const gcaMoto=(()=>{
   return {tick,pose,places,make,addBike,dropBike,B,KINDS,get riding(){return !!riding();}};
 })();
 window.gcaMoto=gcaMoto;
+// ===================== v1.0.289: the riding mower (gcaMower) =====================
+// (CM: "there needs to be a riding lawn mower that you can run people over and mow them down with causing them to shoot out the side in a
+// bloody mess")
+// It used to be a prize for the Mow the lawn job and stood by the police booth. Now ride-on mowers wait on lawns all over the island, free
+// for anybody (the 🚜 on the map). It cuts the blades of gcaGrass, and whoever it catches goes under the deck and comes out of the chute
+// on its right in pieces. The back yard match (gcaYard, gcaBR's 'mow') uses the same model, seat, sound and chute, twelve times the size.
+//  · make() = one mower, facing +z, its right is -x. sit(view, mower) puts a character on the seat. feed(src, look) = the chute for a second.
+const gcaMower = (() => {
+  const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), now = () => performance.now() / 1000;
+  const WIDE = .74, CUT = .68, MAXN = 9;   // half the deck; how wide it cuts; how many stand about
+  const LINES = ['MOWED!', 'Trimmed!', 'Lawn care!', 'Weed whacked!', 'Mulched!'];
+  // ---------- the model ----------
+  const mats = {}, mat = (k, c, r = .5, m = .1) => mats[k] || (mats[k] = new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, name: 'gca mower ' + k }));
+  function make(paint = 0xd3201f) {
+    const g = new THREE.Group(), body = new THREE.Group(), P = { g, body, wheels: [], front: [], seat: V(0, .8, -.42), chute: V(-.86, .2, .1), blood: 0 }; g.name = 'gca mower'; g.add(body);
+    const red = new THREE.MeshStandardMaterial({ color: paint, roughness: .32, metalness: .15 }), deck = P.deck = new THREE.MeshStandardMaterial({ color: paint, roughness: .45, metalness: .2 }), blk = mat('black', 0x1b1d20, .8, 0), dark = mat('frame', 0x2c3035, .55, .4), steel = mat('steel', 0xaeb6bf, .3, .8), yel = mat('yellow', 0xf4c21b, .5), seat = mat('seat', 0xe0b21c, .7, 0), lamp = mat('lamp', 0xfff6d2, .2, 0), org = mat('flap', 0xf07a1a, .7, 0);
+    const add = (geo, m, x, y, z, o = body) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; o.add(q); return q; }, box = (w, h, d) => new THREE.BoxGeometry(w, h, d), rod = (r, l, n = 8) => new THREE.CylinderGeometry(r, r, l, n);
+    // a box whose top is smaller than its bottom
+    const wedge = (w, h, d, tw, td, tz = 0) => { const b = box(w, h, d, 1, 1, 1), p = b.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, p.getX(i) * tw); p.setZ(i, p.getZ(i) * td + tz); } b.computeVertexNormals(); return b; };
+    add(box(.42, .12, 1.5), dark, 0, .36, 0);                                                    // the frame
+    add(wedge(.62, .34, .82, .86, .86, -.03), red, 0, .62, .52); add(box(.5, .05, .62), dark, 0, .44, .52); // the bonnet
+    add(box(.5, .2, .03), blk, 0, .6, .935); for (let i = 0; i < 4; i++) add(box(.44, .012, .02), steel, 0, .53 + i * .045, .952);
+    for (const s of [-1, 1]) { add(rod(.062, .05, 14).rotateX(Math.PI / 2), lamp, s * .19, .735, .9); for (let i = 0; i < 3; i++) add(box(.012, .03, .2), blk, s * .306, .6 + i * .06, .55); }
+    add(box(.52, .32, .1), red, 0, .74, .08).rotation.x = -.2; add(rod(.02, .4), dark, 0, .98, -.02).rotation.x = -.55;
+    const wh = P.wheel = new THREE.Group(); wh.position.set(0, 1.13, -.13); wh.rotation.x = -.95; body.add(wh); add(new THREE.TorusGeometry(.15, .021, 8, 22).rotateX(Math.PI / 2), blk, 0, 0, 0, wh); add(rod(.045, .03, 12), dark, 0, 0, 0, wh); for (let i = 0; i < 3; i++) add(box(.13, .014, .028), dark, Math.cos(i * 2.094) * .075, 0, Math.sin(i * 2.094) * .075, wh).rotation.y = -i * 2.094;
+    add(wedge(.9, .16, .62, .86, .8), red, 0, .6, -.48); for (const s of [-1, 1]) { add(box(.2, .05, .66), red, s * .47, .68, -.48); add(box(.2, .2, .05), red, s * .47, .6, -.18).rotation.x = -.35; add(box(.2, .03, .42), dark, s * .3, .36, .05); }
+    add(box(.46, .1, .42), seat, 0, .74, -.45); const back = add(box(.46, .46, .09), seat, 0, .96, -.69); back.rotation.x = -.16; add(rod(.03, .2), dark, 0, .66, -.6);
+    add(rod(.05, .2), steel, .24, .5, .86).rotation.x = Math.PI / 2;                                  // the exhaust
+    // the deck: a wide skirt under the middle with a hump over each blade; it opens on its right
+    const D = new THREE.Group(); D.position.set(0, .2, .1); body.add(D); P.deckG = D; add(wedge(WIDE * 2, .15, .82, .94, .88), deck, 0, 0, 0, D); for (const s of [-1, 1]) { add(rod(.34, .05, 22), deck, s * .34, .09, 0, D); add(rod(.06, .07, 10), yel, s * .34, .14, 0, D); add(rod(.055, .05, 10).rotateZ(Math.PI / 2), blk, s * .68, -.08, .43, D); }
+    const ch = add(wedge(.3, .13, .44, .7, .82), deck, -.82, .01, 0, D); ch.rotation.z = .12; const fl = P.flap = add(box(.24, .016, .46), org, -1, .06, 0, D); fl.rotation.z = .5; add(box(.02, .1, .36), blk, -.955, -.01, 0, D);
+    P.blades = [-1, 1].map(s => { const b = add(box(.64, .012, .06), steel, s * .34, -.07, 0, D); b.castShadow = false; return b; });
+    for (const s of [-1, 1]) for (const [z, r, w, a] of [[-.5, .3, .24, 0], [.62, .2, .16, 1]]) {
+      const h = new THREE.Group(), q = new THREE.Group(); h.position.set(s * (a ? .4 : .47), r, z); h.add(q); body.add(h); add(rod(r, w, 20).rotateZ(Math.PI / 2), blk, 0, 0, 0, q); add(rod(r * .56, w + .02, 14).rotateZ(Math.PI / 2), yel, 0, 0, 0, q); add(rod(r * .18, w + .05, 8).rotateZ(Math.PI / 2), dark, 0, 0, 0, q);
+      for (let i = 0; i < 12; i++) { const t = i / 12 * Math.PI * 2; add(box(w * .96, .035, .06), blk, 0, Math.cos(t) * r, Math.sin(t) * r, q).rotation.x = t; } P.wheels.push([q, r]); if (a) P.front.push(h);
+    }
+    g.userData.mower = P; return P;
+  }
+  // every part of it in motion: v = metres a second, at the model's own size
+  function spin(P, v, steer, dt, on, load = 0) {
+    for (const [q, r] of P.wheels) q.rotation.x += v / r * dt; for (const h of P.front) h.rotation.y += (steer * .5 - h.rotation.y) * Math.min(1, dt * 9); P.wheel.rotation.y = steer * 1.3;
+    if (on) for (const b of P.blades) b.rotation.y += 31 * dt; const t = now(), k = on ? .0035 + load * .012 : 0; P.body.position.y = Math.sin(t * 61) * k; P.body.rotation.z = Math.sin(t * 47) * k * .8; P.flap.rotation.z = .5 - (on ? .16 + Math.sin(t * 38) * .05 : 0) - load * .45;
+  }
+  const RED = new THREE.Color(0x8c0a0d), BASE = new THREE.Color(); function stain(P, k) { P.blood = Math.min(1, P.blood + k); if (!P.base) P.base = P.deck.color.clone(); P.deck.color.copy(BASE.copy(P.base)).lerp(RED, P.blood * .8); P.deck.roughness = .45 - P.blood * .25; }
+  // ---------- what flies: one pool of chunks, drops and clippings ----------
+  const N = TOUCH ? 220 : 620, bits = []; let mesh = null, next = 0; const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), SC = V(), PO = V(), COL = new THREE.Color();
+  function pool() { const m = mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: .5, metalness: 0, flatShading: true }), N); m.name = 'gca mower bits'; m.frustumCulled = false; m.castShadow = true; m.raycast = () => {}; M4.makeScale(0, 0, 0); for (let i = 0; i < N; i++) { m.setMatrixAt(i, M4); m.setColorAt(i, COL.set(0xffffff)); bits.push(null); } scene.add(m); }
+  /** kind 0 = a chunk, 1 = a drop, 2 = a clipping. fl: the height of the ground if it is known */
+  function bit(x, y, z, vx, vy, vz, r, color, life, kind, fl) {
+    if (!mesh) pool(); const i = next; next = (next + 1) % N; bits[i] = { x, y, z, vx, vy, vz, r, t: 0, life, kind, fl, a: rnd(0, 6), b: rnd(0, 6), wa: rnd(-14, 14), wb: rnd(-14, 14), sy: kind === 2 ? .12 : rnd(.55, 1), sz: kind === 2 ? 2.6 : rnd(.7, 1.25), rest: false }; mesh.setColorAt(i, COL.set(color)); mesh.instanceColor.needsUpdate = true;
+  }
+  function fly(dt) {
+    if (!mesh) return; let any = false; const big = gcaGrass.G.Y ? 2.2 : 1;
+    for (let i = 0; i < N; i++) {
+      const b = bits[i]; if (!b) continue; any = true; b.t += dt; if (b.t > b.life) { bits[i] = null; M4.makeScale(0, 0, 0); mesh.setMatrixAt(i, M4); continue; }
+      if (!b.rest) {
+        const drag = b.kind === 2 ? Math.exp(-2.2 * dt) : 1; b.vy -= (b.kind === 2 ? 7 : 13) * big * dt; b.vx *= drag; b.vz *= drag; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.a += b.wa * dt; b.b += b.wb * dt;
+        if (b.vy < 0) { if (b.fl === undefined) { const s = world.surfaceAt(b.x, b.z, b.y + .4); b.fl = Number.isFinite(s.h) ? s.h : -1e9; }
+          if (b.y < b.fl + b.r * .5) { b.y = b.fl + b.r * .5; if (b.kind === 0 && b.vy < -2.5) { b.vy *= -.28; b.vx *= .5; b.vz *= .5; b.wa *= .5; } else { b.rest = true; if (b.kind < 2 && Math.random() < (b.kind ? .5 : .7)) try { blood.splat(b.x, b.fl, b.z, b.r * rnd(1.6, 3.2)); } catch (_) {} if (b.kind === 1) b.life = b.t; } } }
+      }
+      const k = Math.min(1, (b.life - b.t) * 2); M4.compose(PO.set(b.x, b.y, b.z), Q.setFromEuler(E.set(b.a, b.b, 0)), SC.set(b.r * k, b.r * b.sy * k, b.r * b.sz * k)); mesh.setMatrixAt(i, M4);
+    }
+    mesh.visible = any; if (any) mesh.instanceMatrix.needsUpdate = true;
+  }
+  // ---------- the chute ----------
+  const jets = [], REDS = [0xc8141c, 0x9a0d13, 0xe2323a, 0x7a0a0f, 0xb5303a], P0 = V(), D0 = V();
+  /** src() = { x, y, z, h, vx, vz, S, P } of the mower now (null = gone): where, its heading, its speed, its size, its model */
+  function feed(src, look) { jets.push({ src, look, t: 0, n: 0 }); if (jets.length > 8) jets.shift(); }
+  const GR = [0x5f9a33, 0x7db646, 0x4c7f28, 0x93c255];
+  function mouth(s) { const S = s.S || 1, c = Math.cos(s.h), q = Math.sin(s.h), lx = -1.02 * S, lz = .1 * S; P0.set(s.x + lx * c + lz * q, s.y + .24 * S, s.z - lx * q + lz * c); D0.set(-c, 0, q); return S; }   // out to the right
+  function clip(s, n) {   // mown grass
+    const S = mouth(s), k = Math.sqrt(S); for (let i = 0; i < n; i++) { const sp = rnd(3, 6.5) * k, w = rnd(-.35, .35); bit(P0.x, P0.y + rnd(-.05, .05) * S, P0.z, (D0.x - D0.z * w) * sp + s.vx * .6, rnd(1, 2.6) * k, (D0.z + D0.x * w) * sp + s.vz * .6, rnd(.014, .03) * (S > 1 ? S * .9 : 1), GR[i % 4], rnd(.7, 1.5), 2, s.y); }
+  }
+  function jet(dt) {
+    for (let i = jets.length - 1; i >= 0; i--) {
+      const j = jets[i], s = j.src(); if (!s || j.t > 1.15) { jets.splice(i, 1); continue; } j.t += dt; if (j.t < .13) continue; if (s.P && !j.red) { j.red = true; stain(s.P, .34); }
+      const S = mouth(s), k = Math.sqrt(S), u = (j.t - .13) / 1, want = Math.floor(Math.min(1, u * 1.5) * (TOUCH ? 36 : 92)); if (s.P) s.P.load = 1 - Math.min(1, u);
+      for (; j.n < want; j.n++) {
+        const q = j.n % 7, chunk = q < 3, sp = rnd(5.5, 11.5) * k * (1 - .35 * u), w = rnd(-.24, .24), col = j.n === 3 || j.n === 17 ? j.look.skin : j.n % 14 === 7 ? j.look.shirt : j.n % 21 === 9 ? j.look.pants : REDS[j.n % 5], r = (chunk ? rnd(.05, .12) : rnd(.018, .04)) * (S > 1 ? 4.4 : 1);
+        bit(P0.x + rnd(-.1, .1) * S, P0.y + rnd(-.06, .06) * S, P0.z + rnd(-.16, .16) * S, (D0.x - D0.z * w) * sp + s.vx * .7, rnd(1.6, 4.6) * k, (D0.z + D0.x * w) * sp + s.vz * .7, r, col, chunk ? rnd(6, 10) : 3, chunk ? 0 : 1, S > 1 ? s.y : undefined);
+      }
+      if ((j.b = (j.b || 0) - dt) <= 0 && u < .75) { j.b = .09; const a = Math.atan2(D0.x, D0.z); try { if (S > 1) blood.splat(P0.x + D0.x * rnd(2, 9), s.y + .03, P0.z + D0.z * rnd(2, 9), rnd(1.4, 3.6)); else { blood.spray(P0, 12, 1, a, 'blood', false); blood.puff(P0, D0.x * 4, .5, D0.z * 4, .5, 'blood'); if (Math.random() < .6) { const f = world.surfaceAt(P0.x, P0.z, s.y + .6).h; if (Number.isFinite(f)) { const d = rnd(.5, 3.2); blood.splat(P0.x + D0.x * d, f, P0.z + D0.z * d, rnd(.18, .5)); } } } } catch (_) {} }
+    }
+  }
+  const lookOf = p => { let shirt = 0xc8141c, pants = 0x333344, skin = 0xd2a077; try { p.model.traverse(o => { if (!o.isMesh) return; const m = [].concat(o.material)[0]; if (!m || !m.color) return; const k = o.userData.clothes; if (/shirt|top|vest|long/.test(k || '')) shirt = m.color.getHex(); else if (/pant/.test(k || '')) pants = m.color.getHex(); else if (!k) skin = m.color.getHex(); }); if (p.skinC) skin = p.skinC.getHex(); } catch (_) {} return { shirt, pants, skin }; };
+  /** cityPedestrians: this car caught p (they are dead and out of sight already) */
+  function mow(p, c) {
+    feed(() => vehicles.list.includes(c) ? { x: c.x, y: c.y, z: c.z, h: c.heading, vx: c.vx || 0, vz: c.vz || 0, S: 1, P: c.mow } : null, lookOf(p)); const d = Math.hypot(p.x - camera.position.x, p.z - camera.position.z); grind(Math.max(0, 1 - d / 45));
+    if (c === vehicles.driving) { rig.kick(.2); c.pitchImpulse = cl((c.pitchImpulse || 0) - 1.1, -3, 3); try { spellFx.text({ x: p.x, y: p.y + p.height + .3, z: p.z }, LINES[Math.floor(Math.random() * LINES.length)], '#7cff5a', { h: .28 }); } catch (_) {} }
+  }
+  // ---------- the sound, made here: an engine that putters, a blade that whirrs, and what it does to somebody ----------
+  const voices = new Map(); let noise = null; const vol = () => document.hidden ? 0 : cl(settings.data.sfxVolume ?? .8, 0, 1), ac = () => typeof sfx !== 'undefined' && sfx && sfx.ctx;
+  function hiss(ctx) { if (noise) return noise; const b = noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; }
+  /** call every frame for each mower that can be heard: key = who, v = how loud, rpm 0..1, low = how deep (the giants) */
+  function hum(key, v, rpm, low = 1) {
+    const ctx = ac(); if (!ctx) return; let e = voices.get(key);
+    if (!e) { if (v < .01 || voices.size > 3) return; const o = ctx.createOscillator(), o2 = ctx.createOscillator(), n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), fn = ctx.createBiquadFilter(), g = ctx.createGain(), gn = ctx.createGain(), am = ctx.createGain(), lfo = ctx.createOscillator(), ld = ctx.createGain(); o.type = 'sawtooth'; o2.type = 'square'; lfo.type = 'sine'; n.buffer = hiss(ctx); n.loop = true; f.type = 'lowpass'; f.Q.value = 1.5; fn.type = 'bandpass'; fn.Q.value = .8; am.gain.value = .72; ld.gain.value = .28; gn.gain.value = .22; g.gain.value = 0; lfo.connect(ld); ld.connect(am.gain); o.connect(f); o2.connect(f); n.connect(fn); fn.connect(gn); gn.connect(am); f.connect(am); am.connect(g); g.connect(ctx.destination); for (const q of [o, o2, n, lfo]) q.start(); voices.set(key, e = { o, o2, n, f, fn, g, lfo }); }
+    const t = ctx.currentTime, hz = (46 + 44 * rpm) * low; e.o.frequency.setTargetAtTime(hz, t, .07); e.o2.frequency.setTargetAtTime(hz * .5, t, .07); e.lfo.frequency.setTargetAtTime(hz * .25, t, .07); e.f.frequency.setTargetAtTime((420 + 900 * rpm) * Math.sqrt(low), t, .08); e.fn.frequency.setTargetAtTime((700 + 900 * rpm) * low, t, .1); e.g.gain.setTargetAtTime(v * .085 * vol(), t, .08); e.at = now();
+  }
+  function hush(all) { for (const [k, e] of voices) if (all || now() - e.at > .35) { voices.delete(k); try { e.g.gain.setTargetAtTime(0, ac().currentTime, .06); setTimeout(() => { for (const q of [e.o, e.o2, e.n, e.lfo]) try { q.stop(); } catch (_) {} e.g.disconnect(); }, 400); } catch (_) {} } }
+  let ground = 0; function grind(v, low = 1) {
+    const ctx = ac(); v *= vol(); if (!ctx || v < .02 || now() - ground < .07) return; ground = now(); const t = ctx.currentTime, out = ctx.createGain(); out.gain.value = v * .55; out.connect(ctx.destination);
+    const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), am = ctx.createGain(), l = ctx.createOscillator(), ld = ctx.createGain(); n.buffer = hiss(ctx); n.playbackRate.value = .7; f.type = 'bandpass'; f.Q.value = .9; f.frequency.setValueAtTime(1500 * low, t); f.frequency.exponentialRampToValueAtTime(260 * low, t + .8); l.type = 'square'; l.frequency.setValueAtTime(46 * low, t); l.frequency.linearRampToValueAtTime(24 * low, t + .8); am.gain.value = .5; ld.gain.value = .5; l.connect(ld); ld.connect(am.gain); g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(1, t + .03); g.gain.setValueAtTime(.9, t + .45); g.gain.exponentialRampToValueAtTime(.001, t + .95); n.connect(f); f.connect(am); am.connect(g); g.connect(out); n.start(t); n.stop(t + 1); l.start(t); l.stop(t + 1);
+    for (const [at, a, b, w] of [[0, 150, 42, .9], [.09, 110, 50, .5], [.2, 130, 45, .45]]) { const o = ctx.createOscillator(), q = ctx.createGain(); o.frequency.setValueAtTime(a * low, t + at); o.frequency.exponentialRampToValueAtTime(b * low, t + at + .16); q.gain.setValueAtTime(w, t + at); q.gain.exponentialRampToValueAtTime(.001, t + at + .2); o.connect(q); q.connect(out); o.start(t + at); o.stop(t + at + .22); }
+    try { gcaFeel.play('burst', { vol: v * .7, gap: 60 }); } catch (_) {}
+  }
+  // ---------- somebody on the seat ----------
+  const sitters = new WeakMap(), sv = V(), sq = new THREE.Quaternion(), up = V(), LIST = ['thighL', 'thighR', 'shinL', 'shinR', 'upper_armL', 'upper_armR', 'forearmL', 'forearmR', 'spine001', 'spine'];
+  /** view: a CharacterView (hero, a match bot's or another player's), posed by its own clip this frame. P: the mower's parts. S: how many times normal size */
+  function sit(view, P, S = 1) {
+    const root = view && view.root, model = view && (view.model || root); if (!root || !model) return; let K = sitters.get(model);
+    if (!K) { K = { N: {}, g: new Map() }; model.traverse(o => { if (o.isBone) K.N[o.name] = o; }); const h = K.N.thighL || K.N.spine; root.updateMatrixWorld(true); K.hip = h ? cl((h.getWorldPosition(sv).y - root.position.y) / (root.scale.y || 1), .3, 1.2) : .6; sitters.set(model, K); }
+    const L = LIST.map(n => K.N[n]).filter(Boolean); for (const b of L) { let g = K.g.get(b); if (g && b.quaternion.equals(g.w)) b.quaternion.copy(g.b); if (!g) K.g.set(b, g = { b: new THREE.Quaternion(), w: new THREE.Quaternion(1, 1, 1, 1) }); g.b.copy(b.quaternion); }
+    const rot = (n, x, z = 0) => { const b = K.N[n]; if (b) { b.rotateX(x); if (z) b.rotateZ(z); } }; rot('thighL', 1.42, -.1); rot('thighR', 1.42, .1); rot('shinL', -1.25); rot('shinR', -1.25); rot('spine001', .1); rot('upper_armL', 1.05, .16); rot('upper_armR', 1.05, -.16); rot('forearmL', .35); rot('forearmR', .35);
+    for (const b of L) K.g.get(b).w.copy(b.quaternion);
+    root.visible = true; root.scale.setScalar(S); P.body.updateWorldMatrix(true, false); P.body.localToWorld(sv.copy(P.seat)); P.body.getWorldQuaternion(sq); root.quaternion.copy(sq); up.set(0, 1, 0).applyQuaternion(sq); root.position.copy(sv).addScaledVector(up, (-K.hip + .09) * S); root.updateMatrixWorld(true);
+  }
+  // ---------- the ones in town ----------
+  const T = { list: [], built: false, world: null, wait: 0 };
+  function lawn(u, v, far) {   // the nearest spot to (u, v) with room for a mower, and which way it points
+    const ok = (a, b) => !gcaDowntown.kind(a, b), C = gcaDowntown.C;
+    for (let r = 0; r < far; r += 1.2) for (let k = 0, n = Math.max(1, Math.round(r * 3)); k < n; k++) { const a = k / n * 6.283, p = u + Math.cos(a) * r, q = v + Math.sin(a) * r; if (![[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5], [1.1, 1.1], [-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1]].every(([i, j]) => ok(p + i, q + j))) continue;
+      const x = C.x + p, z = C.z + q, h = world.terrainHeight(x, z); if (!Number.isFinite(h) || h < (world.waterLevel || 0) + .4 || world._tSlope > .2) continue; const m = [0, 1, 2, 3].map(i => world.terrainHeight(x + [1, -1, 0, 0][i], z + [0, 0, 1, -1][i])); if (m.some(w => Math.abs(w - h) > .22)) continue;
+      const mix = __M['app/view/ground-tex.js'].groundMixAt(x, z); if (!mix || mix.grass < .8 || vehicles._blocked(x, z, h, far > 30 ? 3.2 : 2) || vehicles.list.some(c => Math.hypot(c.x - x, c.z - z) < 3.5)) continue; return { x, z, y: h }; }
+    return null;
+  }
+  function build() {
+    T.world = world; T.built = true; T.list = []; if (!gcaDowntown.on) { const s = gcaJail.stationSpot(); if (s) { const a = (s.facing || 0) + 1.2; T.list.push({ home: { x: s.x + Math.sin(a) * 3.2, y: s.y, z: s.z + Math.cos(a) * 3.2, h: a }, c: null }); } return; }
+    const P = [[-24.5, 14], [-52, -62], [30, -30]], H = gcaIsle.HOUSES, step = Math.max(1, Math.floor(H.length / (MAXN - 3))); for (let i = Math.floor(step / 2); i < H.length && P.length < MAXN; i += step) { const h = H[i], d = h.D / 2 + 3.5; P.push([h.u + Math.sin(h.f) * d, h.v + Math.cos(h.f) * d]); }
+    P.forEach(([u, v], i) => { const s = lawn(u, v, i < 3 ? 34 : 26); if (s && !T.list.some(e => Math.hypot(e.home.x - s.x, e.home.z - s.z) < 20)) T.list.push({ home: { ...s, h: i * 1.9 }, c: null }); });
+  }
+  const PAINT = [0xd3201f, 0x2e8b32, 0xe8861a];
+  function put(e, i) {
+    const P = make(PAINT[i % 3]), h = e.home; areaGroup.add(P.g); const c = e.c = vehicles.add({ obj: P.g, x: h.x, y: h.y, z: h.z, yaw: h.h, name: 'Riding mower', family: 'mower', len: 1.95, wid: 1.5, axisYaw: 0, carId: 'gca#mower', isMower: true, ambient: false, traffic: false, noTraffic: true, path: null });
+    c.heading = h.h; c.speed = 0; c._hgt = 1.2; c.netKey = 'gca-mower-' + i; c.mow = P; P.base = null; try { gcaCars && gcaCars.ensure && gcaCars.ensure(c); c.fuel = Math.max(c.fuel || 0, 80); } catch (_) {} try { gcaNet.recar(); } catch (_) {} vehicles._place(c);
+  }
+  function town(dt) {
+    if (!hud.started || !world || !world.gcaRoads || !world.gcaRoads.length || areaKey !== 'island') return; if (!T.built || T.world !== world) { if (!gcaWallsReady()) return; build(); }
+    if ((T.wait -= dt) > 0) return; T.wait = 1; T.list.forEach((e, i) => {
+      const c = e.c, in_ = c && vehicles.list.includes(c); if (in_ && !c.wrecked && !(c.flooded && vehicles.driving !== c)) { e.gone = 0; return; } if (c) { e.gone = (e.gone || 0) + 1; if (e.gone < 30 || Math.hypot(ctrl.pos.x - e.home.x, ctrl.pos.z - e.home.z) < 30) return; if (in_) { c.obj.removeFromParent(); vehicles.list.splice(vehicles.list.indexOf(c), 1); } } put(e, i); e.gone = 0; });
+  }
+  const riding = () => { const c = vehicles.driving; return c && c.mow ? c : null; };
+  // after hero.update: you on the seat
+  function pose() { const c = riding(); if (!c) { if (T.sat) { T.sat = false; hero.root.scale.setScalar(1); } return; } if (!hero.loaded || rig.mode === 'first' && rig.blend > .5) return; T.sat = true; sit(hero, c.mow); }
+  function tick(dt) {
+    town(dt); const t = now();
+    for (const c of vehicles.list) {
+      const P = c.mow; if (!P) continue; const mine = c === vehicles.driving, theirs = !mine && c.netT && t - c.netT < 1, on = (mine && !gcaCars.engineDead?.(c)) || theirs; if (!on && !(Math.abs(c.speed || 0) > .1)) { if (P.was) { P.was = false; spin(P, 0, 0, dt, false); } continue; } P.was = true; P.load = Math.max(0, (P.load || 0) - dt * 1.2);
+      const v = theirs ? c.speed || 0 : (c.vx || 0) * Math.sin(c.heading) + (c.vz || 0) * Math.cos(c.heading); spin(P, v, mine ? c.steerNow || 0 : 0, dt, on, P.load); if (!on) continue; const d = mine ? 0 : Math.hypot(c.x - camera.position.x, c.z - camera.position.z); hum(c, mine ? 1 : cl(1 - d / 38, 0, 1) ** 2, cl(Math.abs(v) / 10, 0, 1) * .8 + .1 - P.load * .35);
+      if (d < 60) { const fx = Math.sin(c.heading), fz = Math.cos(c.heading); let cut = 0; for (const k of [-.3, .3, .7]) cut += gcaGrass.cut(c.x + fx * k, c.z + fz * k, CUT); P.clip = Math.min(8, (P.clip || 0) + cut * 30); if (P.clip >= 1 && Math.abs(v) > .4) { const n = Math.min(TOUCH ? 2 : 5, Math.floor(P.clip)); P.clip -= n; clip({ x: c.x, y: c.y, z: c.z, h: c.heading, vx: c.vx || 0, vz: c.vz || 0, S: 1 }, n); } }
+    }
+    hush(); jet(dt); fly(dt);
+  }
+  return { make, spin, stain, sit, feed, clip, grind, hum, mow, lookOf, bit, tick, pose, LINES, T, places: () => T.list.filter(e => e.c && vehicles.list.includes(e.c)).map(e => ({ n: 'Riding mower', x: e.c.x, z: e.c.z })), get riding() { return !!riding(); } };
+})();
+window.gcaMower = gcaMower;
 
 // ===================== v1.0.89: the owner's Meshy vehicles =====================
 // (owner uploaded their Meshy AI vehicle models): every one of them drives. Neon Motors, a car lot near the safe house, has the
@@ -65869,6 +66003,7 @@ const gcaMap=(()=>{
     for(const s of q(()=>gcaPlanes.spots())||[])add(P(s.n+' (plane)',s.x,s.z,'place','✈'));
     {const u=gcaUfo.spot;if(u)add(P('Your UFO',u.x,u.z,'fun','👽'));}   // v1.0.212: flying the UFO
     for(const s of q(()=>gcaMoto.places())||[])add(P(s.n,s.x,s.z,'place','🏍'));
+    for(const s of q(()=>gcaMower.places())||[])add(P(s.n,s.x,s.z,'place','🚜'));   // v1.0.289
     for(const s of q(()=>gcaMeshy.places())||[])add(P(s.n,s.x,s.z,'place','🚗'));   // v1.0.89
     for(const s of q(()=>gcaFood.places())||[])add(P(s.n,s.x,s.z,'shop','🌭'));   // v1.0.92
     for(const s of q(()=>gcaSnow.places())||[])add(P(s.n,s.x,s.z,s.cat,s.icon));   // v1.0.94: Glitch Peak
@@ -66441,7 +66576,7 @@ const gcaDrop = (() => {
   function free(e) { if (e.dropS) { drop(e.dropS); e.dropS = null; } }
   // ---- you
   const me = state(0), S = { k: 0, snd: null, lag: V(0, 0, 0), dist: 6, fov: 0, was: false, fast: 0, chuteT: 9 }; let streaks = null, off = [];
-  function now() { if (health.dead) return null; if (window.gcaBR && gcaBR.S.post) return null; if (window.gcaBR && gcaBR.dropping) return { chute: gcaBR.S.chute, can: gcaBR.S.can }; if (window.gcaCheats && gcaCheats.skyfalling) return { chute: gcaCheats.chute }; if (window.gcaSkyDrop && gcaSkyDrop.D.on) return { chute: gcaSkyDrop.D.glide }; if (window.gcaAfterlife && gcaAfterlife.falling) return { chute: gcaAfterlife.chute }; if (gcaPara.on) return { chute: true }; return null; }
+  function now() { if (health.dead) return null; if (window.gcaBR && (gcaBR.S.post || gcaBR.riding)) return null; if (window.gcaBR && gcaBR.dropping) return { chute: gcaBR.S.chute, can: gcaBR.S.can }; if (window.gcaCheats && gcaCheats.skyfalling) return { chute: gcaCheats.chute }; if (window.gcaSkyDrop && gcaSkyDrop.D.on) return { chute: gcaSkyDrop.D.glide }; if (window.gcaAfterlife && gcaAfterlife.falling) return { chute: gcaAfterlife.chute }; if (gcaPara.on) return { chute: true }; return null; }
   const vol = () => cl(settings.data.sfxVolume ?? .8, 0, 1);
   function wind(level) {
     const c = sfx && sfx.ctx; if (!c || c.state !== 'running') return; if (!S.snd) { if (level < .01) return; const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let q = 0; for (let i = 0; i < n; i++) { q += ((Math.random() * 2 - 1) - q) * .35; d[i] = q; } const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; s.loop = true; f.type = 'bandpass'; f.Q.value = .5; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(sfx.master || c.destination); s.start(); S.snd = { s, f, g }; }
@@ -68507,7 +68642,7 @@ function renderFrame(dt) {
   // talking to an NPC: stand still in the idle pose (no running in place)
   const chatting = !!npcs.talking;
   const riding = gcaIsland.riding, biking = gcaBike.on, skating = gcaSkate.on || riding || biking || !!(window.gcaSnow && gcaSnow.busy);   // v1.0.94: or a snowboard / the ski lift (gcaSnow.pose)   // v1.0.38: stand sideways on the board (v1.0.44: or the jet ski / surfboard)
-  const motoRide = !!(window.gcaMoto && gcaMoto.riding);   // v1.0.81: sitting on a motorcycle: no walk cycle
+  const motoRide = !!(window.gcaMoto && (gcaMoto.riding || gcaMower.riding));   // v1.0.81: sitting on a motorcycle: no walk cycle
   const paddle = riding && gcaIsland.paddling;   // v1.0.93: lying on the surfboard paddling: the swim stroke
   const speed = paddle ? Math.max(1.3, ctrl.horizSpeed) : chatting || skating || motoRide ? 0 : ctrl.horizSpeed / gcaShrink.size;
   const strafe = rig.mode === 'first' || (lastInput && lastInput.aim) || combat.busy || gcaGun.strafe();
@@ -68515,7 +68650,7 @@ function renderFrame(dt) {
     x: vis.x, y: vis.y + (riding ? gcaIsland.deckH() : biking ? gcaBike.seatH() : skating ? gcaSkate.deckH() : 0), z: vis.z, facing: riding ? facing + gcaIsland.yawOff() : biking ? facing : skating ? facing - Math.PI / 2 : facing, speed, vx: chatting || skating || motoRide ? 0 : ctrl.vel.x / gcaShrink.size, vz: chatting || skating || motoRide ? 0 : ctrl.vel.z / gcaShrink.size, vy: chatting || skating || motoRide ? 0 : ctrl.vel.y,
     grounded: ctrl.grounded || state.flying || skating, airTime: state.flying || skating ? 0 : ctrl.airTime, strafe: strafe && !skating,
     dodging: !!ctrl.dodge, dodgeU: ctrl.dodge ? Math.min(1, ctrl.dodge.t / MOVE.dodgeDuration) : 0,
-    hideHead: rig.blend > 0.55 && !(window.gcaHome && gcaHome.on) && !gcaDrop.busy && !gcaBR.S.post,
+    hideHead: rig.blend > 0.55 && !(window.gcaHome && gcaHome.on) && !gcaDrop.busy && !gcaBR.S.post && !gcaBR.riding,
     lowHp: 0,   // v1.0.280 (owner: "I dont want the player to walk any slower at low hp"): no stumbling walk either
     swim: (!!(window.gcaSwim && gcaSwim.on) || paddle) && !vehicles.driving,   // v1.0.85: the swim clips
     climbU: gcaClimb.u,   // v1.0.241
@@ -68524,6 +68659,7 @@ function renderFrame(dt) {
   try { gcaIsland.pose(dt); } catch (e) { console.warn('GCA surf pose:', e); }   // v1.0.93
   try { gcaSkate.pose(dt, vis, facing); } catch (e) { console.warn('GCA skate pose:', e); }
   try { gcaBowl.pose(dt); } catch (e) { console.warn('GCA bowl pose:', e); }   // v1.0.98: ball in hand, the swing
+  try { if (gcaBR.riding) gcaBR.rideSeat(); else gcaMower.pose(); } catch (e) { console.warn('GCA mower seat:', e); }   // v1.0.289
   try { gcaMoto.pose(dt); } catch (e) { console.warn('GCA moto pose:', e); }   // v1.0.81: sit on the motorcycle / dirt bike   // v1.0.78: planted legs while punching, the push kick
   try { gcaCarjack.draw(dt); } catch (e) { console.warn('GCA carjack:', e); gcaCarjack.abort(); }   // v1.0.122: into the car, the driver out of it
   try { gcaSwim.frame(dt); } catch (e) { console.warn('GCA swim:', e); }   // v1.0.66
@@ -68580,6 +68716,8 @@ function renderFrame(dt) {
   try{if(window.gcaAfterlife)gcaAfterlife.tick(dt);}catch(e){console.warn('GCA afterlife:',e);}
   try{gcaSkyDrop.tick(dt);}catch(e){console.warn('GCA sky drop:',e);}   // v1.0.62
     try{if(window.gcaBR)window.gcaBR.tick(dt);}catch(e){console.warn('GCA BR:',e);}   // v1.0.109
+    try{gcaMower.tick(dt);}catch(e){console.warn('GCA mower:',e);}   // v1.0.289
+    try{gcaGrass.tick(dt);}catch(e){console.warn('GCA grass:',e);}   // v1.0.289
     try{gcaBattle.tick(dt);}catch(e){console.warn('GCA battle music:',e);}   // v1.0.264
     try{gcaDoors.tick(dt);}catch(e){console.warn('GCA doors:',e);}   // v1.0.178
     try{gcaWindows.tick(dt);}catch(e){console.warn('GCA windows:',e);}   // v1.0.192
@@ -69451,7 +69589,7 @@ const gcaMapInfo = id => GCA_MAPS[id] || GCA_ZMAPS[id] || GCA_COURTS[id];
 // ===================== v1.0.189: the Griffball court =====================
 // (owner: "griff ball (griffball from halo needs to be added)"): made in code, no files. A flat walled court, 46 x 26 m, blue's goal at the
 // west end and red's at the east end, stands with a crowd round it. It takes the place of a match map (gcaArena, S.court).
-const GCA_COURTS = { court: { n: 'Griffball Court', r: 40, indoor: 1 } };   // indoor: you start on your feet
+const GCA_COURTS = { court: { n: 'Griffball Court', r: 40, indoor: 1 }, yard: { n: 'The Back Yard', r: 175, indoor: 1, yard: 1 } };   // indoor: you start on your feet
 const gcaCourt = (() => {
   const LX = 23, LZ = 13, GX = 20.4, GZ = 3.2, GD = 1.7;   // half the court; a goal: its middle, half its width, half its depth
   function floorArt() {
@@ -69499,6 +69637,83 @@ const gcaCourt = (() => {
   }
   return { build, LX, LZ };
 })();
+// ===================== v1.0.289: the back yard (gcaYard) =====================
+// (CM: "its just 1 big square back yard that everyone runs around in"): the map of Mowed Down, made in code, no files. Nobody is made
+// smaller: the yard is twelve times too big (240 m from fence to fence = a yard of 20 m), and whoever has been mown down comes back twelve
+// times as tall. x, z below are metres from its middle; the house is at the north end (-z).
+//  · obst = what a mower can't drive through: circles { x, z, r } and boxes { x, z, a, b } (half sizes). push() keeps a wheel circle out.
+//  · the grass is gcaGrass's, handed over while the map stands. Nothing here is a safe place: the deck reaches past the wheels on both sides.
+const gcaYard = (() => {
+  const H = 120, S = 12, TAU = Math.PI * 2;
+  function art(size, f) { const cv = document.createElement('canvas'); cv.width = cv.height = size; let s = 4711; f(cv.getContext('2d'), size, () => (s = s * 16807 % 2147483647) / 2147483647); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; }
+  function build(at) {
+    const g = new THREE.Group(), T = [], P = [], N = [], C = [], col = new THREE.Color(), mx = new THREE.Matrix4(), q0 = new THREE.Quaternion(), e0 = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), nm = new THREE.Matrix3(), obst = [], junk = [];
+    let sd = 90210; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647, rr = (a, b) => a + R() * (b - a); g.name = 'GCA match map yard'; g.position.set(at.x, at.y, at.z);
+    // everything that stands still is one mesh: a shape, its colour, where, and how it is turned
+    function put(geo, c, x, y, z, rx = 0, ry = 0, rz = 0) { const G = geo.index ? geo.toNonIndexed() : geo, p = G.attributes.position, n = G.attributes.normal; mx.compose(v.set(x, y, z).clone(), q0.setFromEuler(e0.set(rx, ry, rz)), one); nm.getNormalMatrix(mx); col.set(c); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(mx); P.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); C.push(col.r, col.g, col.b); } }
+    const box = (c, x0, y0, z0, x1, y1, z1, hard) => { put(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), c, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); if (hard) solid(x0, y0, z0, x1, y1, z1); };
+    const rod = (c, r0, r1, h, x, y, z, n = 18) => put(new THREE.CylinderGeometry(r1, r0, h, n), c, x, y + h / 2, z), ball = (c, r, x, y, z, n = 2) => put(new THREE.IcosahedronGeometry(r, n), c, x, y, z);
+    const tri = (...a) => { for (const [x, y, z] of a) T.push(x + at.x, y + at.y, z + at.z); }, quad = (a, b, c, d) => tri(a, b, c, a, c, d);
+    const solid = (x0, y0, z0, x1, y1, z1) => { const w = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]; for (const f of [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [3, 7, 6, 2], [0, 4, 7, 3], [1, 2, 6, 5]]) quad(...f.map(i => w[i])); };
+    const post = (x, z, r, h, n = 12) => { for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, A = [x + Math.cos(a) * r, z + Math.sin(a) * r], B = [x + Math.cos(b) * r, z + Math.sin(b) * r]; quad([A[0], -1, A[1]], [B[0], -1, B[1]], [B[0], h, B[1]], [A[0], h, A[1]]); tri([x, h, z], [A[0], h, A[1]], [B[0], h, B[1]]); } };
+    const round = (x, z, r, h, k = r) => { post(x, z, r, h); obst.push({ x, z, r: k }); }, square = (x, z, a, b, h) => { solid(x - a, -1, z - b, x + a, h, z + b); obst.push({ x, z, a, b }); };
+    solid(-H - 6, -2, -H - 6, H + 6, 0, H + 6); for (const [x0, z0, x1, z1] of [[-H - 4, -H - 4, H + 4, -H], [-H - 4, H, H + 4, H + 4], [-H - 4, -H, -H, H], [H, -H, H + 4, H]]) solid(x0, -1, z0, x1, 70, z1);
+    // ---- the fence: boards with pointed tops, rails and posts behind them
+    const WOOD = ['#b98a58', '#ad7f4e', '#c19463', '#a67848', '#b58552'], board = new THREE.BoxGeometry(2.86, 21, .5), tip = (() => { const s = new THREE.CylinderGeometry(.02, 2.02, 2, 4, 1); s.rotateY(Math.PI / 4); s.scale(1, 1, .175); return s; })();
+    for (const side of [0, 1, 2]) for (let i = 0; i < 80; i++) { const u = -H + 1.5 + i * 3, y = rr(-.25, .25), c = WOOD[Math.floor(R() * 5)], [x, z, a] = side === 0 ? [u, H + .3, 0] : [side === 1 ? -H - .3 : H + .3, u, Math.PI / 2]; put(board, c, x, 10.5 + y, z, 0, a); put(tip, c, x, 22 + y, z, 0, a); }
+    for (const y of [4, 17]) { box('#97693d', -H, y, H + .6, H, y + 1.4, H + 1.4); box('#97693d', -H - 1.4, y, -H, -H - .6, y + 1.4, H); box('#97693d', H + .6, y, -H, H + 1.4, y + 1.4, H); }
+    // ---- the house: siding, a sliding door, two windows, the steps, a lamp, the roof
+    for (let i = 0; i < 34; i++) box(i % 2 ? '#e6e1d3' : '#dcd6c6', -H - 30, i * 2.6, -H - 30, H + 30, i * 2.6 + 2.6, -H - (i % 2 ? .12 : 0)); box('#8f8a7e', -H - 30, -1, -H - 29, H + 30, 3, -H + .3);
+    const win = (x, y, w, h) => { box('#ffffff', x - w - 1, y - 1, -H - 1, x + w + 1, y + h + 1, -H + .5); box('#9fc3d6', x - w, y, -H - 1, x + w, y + h, -H + .62); box('#ffffff', x - .4, y, -H, x + .4, y + h, -H + .8); box('#ffffff', x - w, y + h / 2 - .3, -H, x + w, y + h / 2 + .3, -H + .8); };
+    win(0, 5.4, 11, 25); box('#3c4048', -2.2, 14, -H, -1.6, 19, -H + 1.4); win(-72, 26, 12, 20); win(74, 26, 12, 20); for (const x of [-72, 74]) { box('#2f6f63', x - 20, 25, -H - 1, x - 14, 47, -H + .6); box('#2f6f63', x + 14, 25, -H - 1, x + 20, 47, -H + .6); box('#8a5a34', x - 13, 20, -H, x + 13, 24, -H + 4); for (let i = 0; i < 9; i++) { ball(['#ff5d73', '#ffd23f', '#ff8fd0', '#ffffff'][i % 4], 1.5, x - 11 + i * 2.75, 25.4 + R(), -H + 2.4, 1); } }
+    box('#c9c3b5', -13, 0, -H, 13, 4.6, -H + 5); box('#bdb7a8', -13, 0, -H + 5, 13, 2.4, -H + 10); solid(-13, -1, -H, 13, 5.4, -H + 5); solid(-13, -1, -H + 5, 13, 2.4, -H + 10); obst.push({ x: 0, z: -H + 4, a: 13, b: 6 });
+    box('#2b2d31', 17, 27, -H, 19, 31, -H + 2.4); ball('#fff3c4', 1.5, 18, 26, -H + 2.2, 1); box('#6d4b3f', -H - 36, 88, -H - 36, H + 36, 92, -H + 9); put(new THREE.CylinderGeometry(.1, 70, 60, 4).rotateY(Math.PI / 4).scale(2.6, 1, .8), '#7c5548', 0, 122, -H - 34);
+    // ---- the patio: slabs, a table with a parasol, a chair, the grill
+    const PX = 74, PZ = -80; for (let i = 0; i < 12; i++) for (let j = 0; j < 4; j++) { const k = PX * 2 / 12, d = (H + PZ) / 4; box(['#b9b4aa', '#c2bdb2', '#aeaaa0'][Math.floor(R() * 3)], -PX + i * k + .18, -.4, -H + j * d + .18, -PX + (i + 1) * k - .18, .07, -H + (j + 1) * d - .18); } box('#8d897f', -PX, -.4, -H, PX, .02, PZ);
+    rod('#d9dde3', 3.3, 2.6, .9, -32, 0, -98); rod('#c7ccd4', .42, .42, 30, -32, 0, -98); rod('#f2f4f7', 6.2, 6.2, .6, -32, 8.4, -98, 28); round(-32, -98, 2.8, 30, 6.2); for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * TAU; put(new THREE.CylinderGeometry(.3, 17, 6, 2, 1, true, i / 8 * TAU, TAU / 8), i % 2 ? '#e8473f' : '#fff4e2', -32, 30, -98); } rod('#e9b949', 1.1, 1.3, 3.4, -30, 9, -96.5, 12);   // a glass of juice
+    for (const [x, z] of [[24.5, -102.5], [31.5, -102.5], [24.5, -95.5], [31.5, -95.5]]) rod('#4f8f5d', .4, .4, 5.4, x, 0, z, 8); box('#5fae72', 24, 5.2, -103, 32, 6.1, -95); box('#5fae72', 24, 6, -103, 32, 14, -102.2); round(28, -99, 4.7, 6, 4.7);
+    for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; rod('#3a3d44', .35, .35, 9, 58 + Math.cos(a) * 3.4, 0, -98 + Math.sin(a) * 3.4, 8); } put(new THREE.SphereGeometry(5.4, 24, 16), '#26282d', 58, 11.6, -98); put(new THREE.TorusGeometry(5.42, .16, 6, 28).rotateX(Math.PI / 2), '#8f959e', 58, 11.6, -98); box('#8a5a34', 56.5, 17.4, -98.4, 59.5, 18, -97.6); round(58, -98, 4.6, 17, 5.2);
+    // ---- on the lawn
+    const bark = ['#6f4c31', '#7a5436', '#654229']; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; put(new THREE.CylinderGeometry(1.9, 2.9, 60, 6), bark[i % 3], 52 + Math.cos(a) * 4.3, 30, 40 + Math.sin(a) * 4.3, 0, a, 0); put(new THREE.ConeGeometry(2.1, 9, 6), bark[(i + 1) % 3], 52 + Math.cos(a) * 7, 1.4, 40 + Math.sin(a) * 7, Math.sin(a) * 1.15, 0, -Math.cos(a) * 1.15); } round(52, 40, 7.2, 62);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + .4; put(new THREE.CylinderGeometry(1, 2, 34, 7), bark[i % 3], 52 + Math.cos(a) * 11, 64, 40 + Math.sin(a) * 11, Math.sin(a) * .8, 0, -Math.cos(a) * .8); } const leaf = ['#4f8d33', '#5c9c3b', '#467f2d', '#6aa944']; for (let i = 0; i < 26; i++) { const a = i * 2.4, d = Math.sqrt(i / 26) * 38; ball(leaf[i % 4], rr(13, 19), 52 + Math.cos(a) * d, 84 + rr(-8, 12) - d * .25, 40 + Math.sin(a) * d, 1); }
+    { const x = -72, z = 58, a = 17; box('#a8763f', x - a, 0, z - a, x + a, 4.2, z - a + 2); box('#a8763f', x - a, 0, z + a - 2, x + a, 4.2, z + a); box('#b5834b', x - a, 0, z - a, x - a + 2, 4.3, z + a); box('#b5834b', x + a - 2, 0, z - a, x + a, 4.3, z + a); box('#ecd6a0', x - a + 1.5, 0, z - a + 1.5, x + a - 1.5, 3.2, z + a - 1.5); square(x, z, a, a, 4.3);   // the sandbox
+      for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { rod('#e5c98c', 1.9, 1.6, 6, x - 4 + i * 3.6, 3, z + j * 3.6, 14); put(new THREE.ConeGeometry(2, 2.6, 14), '#dcbd7c', x - 4 + i * 3.6, 10.3, z + j * 3.6); } box('#e5c98c', x - 7.6, 3, z - 3.6, x - .4, 6.6, z + 3.6); rod('#e8473f', 2.3, 3, 5, x + 8, 3.2, z - 7, 20); put(new THREE.TorusGeometry(2.8, .2, 6, 20, Math.PI), '#ffffff', x + 8, 8.2, z - 7); box('#3b82f6', x + 5, 3.3, z + 5, x + 12, 3.8, z + 6); box('#3b82f6', x + 2, 3.3, z + 3.9, x + 5, 3.9, z + 7.1); }
+    put(new THREE.TorusGeometry(12.2, 1.9, 12, 40).rotateX(Math.PI / 2), '#3aa0e8', 2, 1.9, 82); put(new THREE.TorusGeometry(12.2, 1.6, 12, 40).rotateX(Math.PI / 2), '#ffd23f', 2, 4.3, 82); rod('#6fd0f2', 12, 12, 3.9, 2, 0, 82, 36); round(2, 82, 14, 5.6); put(new THREE.SphereGeometry(1.9, 14, 10).scale(1, .8, 1.25), '#ffd60a', 6, 4.9, 80); ball('#ffd60a', 1.15, 6, 6.9, 82, 2); put(new THREE.ConeGeometry(.5, .9, 8).rotateX(Math.PI / 2), '#ff8a1f', 6, 6.8, 83.4);   // the pool and its duck
+    { const x = 88, z = -44; box('#c65a3c', x - 8, 0, z - 10, x + 8, 11, z + 10); box('#2a211c', x - 8.1, 0, z - 4, x - 7.9, 8.4, z + 4); for (const s of [-1, 1]) put(new THREE.BoxGeometry(11.6, .9, 23), '#4a5568', x + s * 4.6, 14.4, z, 0, 0, -s * .72); put(new THREE.CylinderGeometry(8, 8, 20, 3).rotateX(Math.PI / 2).rotateZ(Math.PI).scale(1, .62, 1), '#c65a3c', x, 13.4, z); box('#f4f1e6', x - 8.3, 9, z - 3.6, x - 8, 10.8, z + 3.6); square(x, z, 8, 10, 15); }   // the dog's house
+    { const x0 = 84, z0 = 84; for (let i = 0; i < 12; i++) { box(i % 2 ? '#7e9a86' : '#738f7b', x0 + i * 3, 0, z0 - .2, x0 + i * 3 + 3, 32, H); box(i % 2 ? '#7e9a86' : '#738f7b', x0 - .2, 0, z0 + i * 3, H, 32, z0 + i * 3 + 3); } box('#f4f1e6', x0 + 8, 0, z0 - .6, x0 + 26, 26, z0); box('#5f7a68', x0 + 9, 0, z0 - .8, x0 + 25, 25, z0); box('#2b2d31', x0 + 22, 11, z0 - 1.4, x0 + 23, 14, z0 - .6); put(new THREE.CylinderGeometry(.1, 29, 16, 4).rotateY(Math.PI / 4), '#5a4a42', x0 + 18, 40, z0 + 18); square(x0 + 18, z0 + 18, 18, 18, 34); }   // the shed
+    const pot = (x, z, r) => { rod('#c4623d', r * .68, r, r * 1.7, x, 0, z, 22); rod('#b5532f', r * 1.1, r * 1.1, r * .32, x, r * 1.6, z, 22); rod('#4a3222', r * .9, r * .9, .2, x, r * 1.86, z, 18); round(x, z, r * 1.05, r * 2); for (let i = 0; i < 6; i++) { const a = i * 1.05, d = r * (i ? .55 : 0), h = rr(7, 11), X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; rod('#3f8a35', .22, .16, h, X, r * 1.8, Z, 6); const c = ['#ff5d73', '#ffd23f', '#b07be0', '#ff8f3f'][i % 4]; for (let k = 0; k < 6; k++) ball(c, .95, X + Math.cos(k * 1.05) * 1.3, r * 1.8 + h, Z + Math.sin(k * 1.05) * 1.3, 1); ball('#fff3a0', .8, X, r * 1.8 + h + .25, Z, 1); } };
+    pot(-90, -50, 4.4); pot(-104, 20, 3.8); pot(96, 8, 4);
+    { const x = -14, z = 14; rod('#2f5fb0', 2.6, 1.7, 5.4, x, 0, z); rod('#26262a', 2.4, 2.3, .8, x, 1.9, z); ball('#f0bd90', 1.55, x, 6.3, z, 2); put(new THREE.ConeGeometry(1.75, 2.9, 14), '#f8f8f4', x, 4.9, z - 1, Math.PI + .25); put(new THREE.ConeGeometry(1.8, 5.4, 16), '#d92b2b', x, 9.6, z); ball('#e59a78', .42, x, 6.3, z - 1.65, 1); for (const s of [-1, 1]) { ball('#17110d', .18, x + s * .5, 6.8, z - 1.42, 1); ball('#3a2a20', .95, x + s * 1.1, .6, z - .8, 1); } round(x, z, 2.7, 11); }   // the gnome
+    { const x = 26, z = -30, c = ['#e8473f', '#ffffff', '#ffd23f', '#ffffff', '#3aa0e8', '#ffffff']; for (let i = 0; i < 6; i++) put(new THREE.SphereGeometry(4.2, 6, 18, i / 6 * TAU, TAU / 6), c[i], x, 4.2, z, .35, 0, .3); round(x, z, 3.6, 8); }   // the beach ball
+    { const x = -46, z = -14; rod('#8f959e', 1.3, 1, 1.4, x, 0, z, 12); rod('#f4c21b', .5, .5, 2.2, x, 1.2, z, 8); box('#2e8b57', x - 2.6, 3, z - .35, x + 2.6, 3.6, z + .35); round(x, z, 1.5, 5); const L = [[x, .3, z], [-60, .3, -30], [-38, .3, -52], [-56, .3, -72], [-50, .3, -104], [-52, 4, -H + 1]].map(p => new THREE.Vector3(...p)); put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(L), 90, .32, 7), '#2fa35a', 0, 0, 0); for (let i = 0; i < 3; i++) put(new THREE.TorusGeometry(3.2, .34, 7, 26), '#2fa35a', -52, 7, -H + 1 + i * .5); }   // the sprinkler and its hose
+    // ---- over the fence: lawns, other people's houses, trees
+    box('#5d8f3a', -700, -2, -700, 700, -.35, 700); for (const [x, z, w, c, r] of [[-250, 40, 60, '#cfa27a', '#6b4b40'], [255, -60, 70, '#9fb6c8', '#4d5868'], [-90, 270, 70, '#d9cfa8', '#7c4a3a'], [120, 285, 60, '#b8c9a8', '#54604a'], [300, 190, 55, '#d5b0a5', '#5d4540'], [-310, 240, 60, '#c9c3d8', '#50485e']]) { box(c, x - w, 0, z - 45, x + w, 62, z + 45); put(new THREE.CylinderGeometry(.1, 1, 1, 4).rotateY(Math.PI / 4).scale(w * 1.55, 46, 72), r, x, 85, z); for (const i of [-1, 1]) for (const s of [-1, 1]) { box('#a9cfe2', x + i * w * .5 - 9, 24, z + s * 45.4 - .3, x + i * w * .5 + 9, 46, z + s * 45.4 + .3); box('#a9cfe2', x + s * (w + .4) - .3, 24, z + i * 22 - 8, x + s * (w + .4) + .3, 46, z + i * 22 + 8); } }
+    for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + rr(-.1, .1), d = rr(165, 300), x = Math.cos(a) * d, z = Math.sin(a) * d; if (z < -110 || Math.abs(x) < 135 && Math.abs(z) < 135) continue; rod('#6f4c31', 5, 3, 50, x, 0, z, 7); for (let k = 0; k < 4; k++) ball(leaf[(i + k) % 4], rr(18, 26), x + rr(-14, 14), 62 + k * 11, z + rr(-14, 14), 1); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    const all = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, envMapIntensity: .4, side: THREE.DoubleSide })); all.name = 'syard'; all.receiveShadow = all.castShadow = true; g.add(all); junk.push(geo, all.material);
+    // ---- the lawn under the blades. Where it has been mown it turns a light green, from gcaGrass's own picture (240 m, like the yard)
+    const tex = art(512, (c, W, r) => { c.fillStyle = '#4d6f2b'; c.fillRect(0, 0, W, W); for (let i = 0; i < 5200; i++) { c.strokeStyle = ['#5d8434', '#456627', '#6b9440', '#5a4a2c', '#3b5a22'][Math.floor(r() * 5)]; c.globalAlpha = .55; c.lineWidth = 1 + r() * 2; const x = r() * W, y = r() * W, a = r() * 7, l = 4 + r() * 12; for (const [ox, oy] of [[0, 0], [W, 0], [-W, 0], [0, W], [0, -W]]) { c.beginPath(); c.moveTo(x + ox, y + oy); c.lineTo(x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l); c.stroke(); } } });
+    tex.repeat.set(20, 20); const fm = new THREE.MeshStandardMaterial({ map: tex, roughness: .95, envMapIntensity: .25 }), mask = gcaGrass.mask(); fm.onBeforeCompile = sh => { sh.uniforms.gMown = { value: mask }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLawn;').replace('#include <project_vertex>', '#include <project_vertex>\nvLawn = (modelMatrix * vec4(transformed, 1.)).xz / 240.;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vLawn; uniform sampler2D gMown;').replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .7 + vec3(.2, .3, .055), smoothstep(.3, .7, texture2D(gMown, vLawn).r));'); };
+    const lawn = new THREE.Mesh(new THREE.PlaneGeometry(H * 2, H * 2).rotateX(-Math.PI / 2), fm); lawn.name = 'gyard lawn'; lawn.receiveShadow = true; g.add(lawn); junk.push(lawn.geometry, fm, tex);
+    // ---- dandelions, until somebody mows them
+    const onPatio = (x, z) => z < PZ + .4 && Math.abs(x) < PX + .4, inside = (x, z, m) => obst.some(o => o.r ? Math.hypot(x - o.x, z - o.z) < o.r + m : Math.abs(x - o.x) < o.a + m && Math.abs(z - o.z) < o.b + m);
+    const FL = []; for (let i = 0; i < 400 && FL.length < 70; i++) { const x = rr(-H + 4, H - 4), z = rr(-H + 4, H - 4); if (!onPatio(x, z) && !inside(x, z, 2)) FL.push({ x, z, h: rr(3.2, 5), up: true, w: R() < .3 }); }
+    const stem = new THREE.InstancedMesh(new THREE.CylinderGeometry(.1, .13, 1, 6).translate(0, .5, 0), new THREE.MeshStandardMaterial({ color: '#7fb04a', roughness: .8 }), FL.length), head = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.62, 1), new THREE.MeshStandardMaterial({ roughness: .9, flatShading: true }), FL.length); junk.push(stem.geometry, stem.material, head.geometry, head.material);
+    const show = (f, i) => { const k = f.up ? 1 : 0; stem.setMatrixAt(i, mx.makeScale(k, f.h * k, k).setPosition(f.x, 0, f.z)); head.setMatrixAt(i, mx.makeScale(k, k * (f.w ? 1 : .6), k).setPosition(f.x, f.h, f.z)); }; FL.forEach((f, i) => { show(f, i); head.setColorAt(i, col.set(f.w ? '#f3f3ee' : '#ffd000')); }); for (const m of [stem, head]) { m.name = 'gyard flowers'; m.castShadow = true; m.frustumCulled = false; g.add(m); }
+    let at0 = 0; function tick(t) { if (t - at0 < .2 && t >= at0) return; at0 = t; let any = false; FL.forEach((f, i) => { if (f.up && !gcaGrass.tall(at.x + f.x, at.z + f.z)) { f.up = false; show(f, i); any = true; } }); if (any) stem.instanceMatrix.needsUpdate = head.instanceMatrix.needsUpdate = true; }
+    const spots = []; for (let x = -112; x <= 112; x += 8) for (let z = -104; z <= 112; z += 8) if (!inside(x, z, 2.5)) spots.push([x * 100, onPatio(x, z) ? 7 : 0, z * 100, 1]);
+    // a circle of r at world (x, z), pushed out of the fence and the things: [x, z, whether it touched]
+    function push(x, z, r) { let X = x - at.x, Z = z - at.z, hit = false; const m = H - r; if (X > m) { X = m; hit = true; } if (X < -m) { X = -m; hit = true; } if (Z > m) { Z = m; hit = true; } if (Z < -m) { Z = -m; hit = true; }
+      for (const o of obst) { const dx = X - o.x, dz = Z - o.z; if (o.r) { const d = Math.hypot(dx, dz), n = o.r + r; if (d < n) { const k = d > .01 ? n / d : 0; X = o.x + (k ? dx * k : n); Z = o.z + dz * k; hit = true; } } else { const cx = Math.max(-o.a, Math.min(o.a, dx)), cz = Math.max(-o.b, Math.min(o.b, dz)), ex = dx - cx, ez = dz - cz, d = Math.hypot(ex, ez); if (d >= r) continue; hit = true; if (d > .01) { X = o.x + cx + ex / d * r; Z = o.z + cz + ez / d * r; } else if (o.a + r - Math.abs(dx) < o.b + r - Math.abs(dz)) X = o.x + Math.sign(dx || 1) * (o.a + r); else Z = o.z + Math.sign(dz || 1) * (o.b + r); } }
+      return [X + at.x, Z + at.z, hit]; }
+    const Y = { x: at.x, z: at.z, y: at.y, ch: 1.5, size: H * 2, F: 112, tall: 3, wide: .15, spread: .62, a: new THREE.Color('#3f7324'), b: new THREE.Color('#93c64c'), cutc: new THREE.Color('#aed06a'),
+      grow: (x, z, o) => { const X = x - at.x, Z = z - at.z; o[0] = at.y; o[1] = Math.abs(X) < H - .3 && Math.abs(Z) < H - .3 && !onPatio(X, Z) && !inside(X, Z, .2) ? 1 : 0; }, view: null, low: null };
+    gcaGrass.yard(Y);
+    return { g, at, solid: new GcaMapSolid(Float32Array.from(T), 4), spots, yard: Y, obst, push, tick, H, S, free: (x, z, m) => Math.abs(x - at.x) < H - m && Math.abs(z - at.z) < H - m && !inside(x - at.x, z - at.z, m), drop() { gcaGrass.yard(null); for (const j of junk) j.dispose(); } };
+  }
+  return { build, H, S };
+})();
+window.gcaYard = gcaYard;
 class GcaZedSolid extends GcaMapSolid {   // two sets of walls in one: bullets and floors ask the first, bodies the second
   constructor(shot, body) { super(shot); this.B = new GcaMapSolid(body); }
   near(...a) { return this.B.near(...a); }
@@ -69685,7 +69900,7 @@ const gcaArena = (() => {
   const S = { id: '', g: null, solid: null, spots: [], want: '', busy: null, X: 0, Z: 0 };
   const spot = v => ({ x: S.X + v[0] / 100, y: S.Y + v[1] / 100, z: S.Z + v[2] / 100 });
   function drop() {
-    if (world && world.arena) world.arena = null; gcaPlanet.stop(); if (!S.g) return; const g = S.g; S.g = null; S.id = ''; S.solid = null; S.zed = S.court = null; S.spots = []; gcaDoors.drop(); gcaWindows.drop(); gcaStairs.drop(); g.removeFromParent();
+    if (world && world.arena) world.arena = null; gcaPlanet.stop(); if (!S.g) return; const g = S.g; S.g = null; S.id = ''; S.solid = null; if (S.court && S.court.drop) S.court.drop(); S.zed = S.court = null; S.spots = []; gcaDoors.drop(); gcaWindows.drop(); gcaStairs.drop(); g.removeFromParent();
     const seen = new Set(); g.traverse(o => { if (!o.isMesh || o.userData.gcaCity) return; o.geometry.dispose(); if (o.userData.added) return; if (!seen.has(o.material)) { seen.add(o.material); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
   }
   // ---------- v1.0.176: changes made by hand in the World Editor ----------
@@ -69728,7 +69943,7 @@ const gcaArena = (() => {
     const map = gcaZedMap.build({ x: GCA_MAP_AT.x - 20, y: (world.waterLevel || 0) + 3, z: GCA_MAP_AT.z - 16 }); drop(); S.X = GCA_MAP_AT.x; S.Z = GCA_MAP_AT.z; S.Y = map.at.y; S.zed = map; S.solid = map.solid; S.spots = map.spots(); S.low = S.Y; S.id = id; S.g = map.g; scene.add(map.g); world.arena = S.solid; try { renderer.compile(map.g, camera, scene); } catch (_) {} return true;
   }
   function court(id) {   // v1.0.189: Griffball's
-    const at = { x: GCA_MAP_AT.x, y: (world.waterLevel || 0) + 3, z: GCA_MAP_AT.z }, map = gcaCourt.build(at); drop(); S.X = at.x; S.Y = S.low = at.y; S.Z = at.z; S.court = map; S.solid = map.solid; S.spots = map.spots; S.id = id; S.g = map.g; scene.add(map.g); world.arena = S.solid; try { renderer.compile(map.g, camera, scene); } catch (_) {} return true;
+    const at = { x: GCA_MAP_AT.x, y: (world.waterLevel || 0) + 3, z: GCA_MAP_AT.z }; if (S.court && S.court.drop) drop(); const map = (GCA_COURTS[id].yard ? gcaYard : gcaCourt).build(at); drop(); S.X = at.x; S.Y = S.low = at.y; S.Z = at.z; S.court = map; S.solid = map.solid; S.spots = map.spots; S.id = id; S.g = map.g; scene.add(map.g); world.arena = S.solid; try { renderer.compile(map.g, camera, scene); } catch (_) {} return true;
   }
   async function planet(id) {   // v1.0.287: far up, so that the sea and the islands are inside the ball, out of sight
     const at = { x: GCA_MAP_AT.x, y: (world.waterLevel || 0) + 600, z: GCA_MAP_AT.z }, map = await gcaPlanet.build(at); if (S.want !== id) return false;
@@ -69762,6 +69977,126 @@ const gcaArena = (() => {
   return { use, drop, landSpot, get on() { return !!S.g; }, get id() { return S.id; }, get indoor() { return !!(S.g && gcaMapInfo(S.id).indoor); }, get zed() { return S.zed || null; }, get S() { return S; } };
 })();
 window.gcaArena = gcaArena;
+// ===================== v1.0.289: blades of grass you can mow (gcaGrass) =====================
+// (CM: "There also needs to be grass blades in the grass area that you can actually mow with the mower")
+// One field of blades follows the camera. The graphics card places every blade itself from two small pictures: H = the height of the
+// ground and how much grass grows there, M = where it has been cut. Nothing is made or thrown away while you move: a blade that falls
+// off one side of the field comes in on the other, and only the strip of new ground is measured (a little each frame).
+//  · cut(x, z, r) mows a round patch and says how much grass fell. What you mowed is remembered (chunks) until you have been away a while.
+//  · yard(Y) hands the field over to the back yard match map (gcaYard): the same blades, three metres tall. yard(null) gives it back.
+const gcaGrass = (() => {
+  const NH = 160, NM = 320, CH = 32, AGE = 300, MAX = TOUCH ? 9000 : 42000;
+  const FREE = { ch: .5, F: 60, tall: .42, wide: .022, spread: .34, a: new THREE.Color('#4c7a2c'), b: new THREE.Color('#9cc255'), cutc: new THREE.Color('#c4db80') };
+  const H = new Float32Array(NH * NH * 2), M = new Uint8Array(NM * NM), tag = new Int32Array(NH * NH * 2).fill(1e9), tagM = new Int32Array(NM * NM * 2).fill(1e9);
+  const order = []; for (let j = -NH / 2; j < NH / 2; j++) for (let i = -NH / 2; i < NH / 2; i++) order.push([i, j, i * i + j * j]); order.sort((a, b) => a[2] - b[2]); const OI = Int16Array.from(order, o => o[0]), OJ = Int16Array.from(order, o => o[1]);
+  const mod = (a, n) => ((a % n) + n) % n, chunks = new Map(), G = { on: false, mesh: null, Y: null, C: FREE, ci: 1e9, cj: 1e9, pend: 0, dens: 1, slow: 0, good: 0, left: 0, cutN: 0, total: 0 };
+  let th = null, tm = null, U = null, world0 = null, dirtyH = false, dirtyM = false, clock = 0;
+
+  function make() {
+    th = new THREE.DataTexture(H, NH, NH, THREE.RGFormat, THREE.FloatType); th.minFilter = th.magFilter = THREE.NearestFilter; th.wrapS = th.wrapT = THREE.RepeatWrapping;
+    tm = new THREE.DataTexture(M, NM, NM, THREE.RedFormat, THREE.UnsignedByteType); tm.minFilter = tm.magFilter = THREE.LinearFilter; tm.wrapS = tm.wrapT = THREE.RepeatWrapping; tm.unpackAlignment = 1;
+    U = { gH: { value: th }, gM: { value: tm }, gC: { value: new THREE.Vector2() }, gF: { value: 60 }, gFar: { value: 0 }, gCh: { value: .5 }, gY: { value: 0 }, gB: { value: new THREE.Vector3() }, gT: { value: 0 }, gA: { value: FREE.a.clone() }, gZ: { value: FREE.b.clone() }, gK: { value: FREE.cutc.clone() }, gP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(1e9, 1e9, 1, 0)) }, gL: { value: new THREE.Vector4() }, gLr: { value: 0 } };
+    // a tuft: four blades of five corners each. position = across, up, which blade
+    const P = [], N = [], I = []; for (let b = 0; b < 4; b++) { const o = b * 5; for (const [x, y] of [[-1, 0], [1, 0], [-.72, .5], [.72, .5], [0, 1]]) { P.push(x, y, b); N.push(0, 1, 0); } I.push(o, o + 1, o + 2, o + 2, o + 1, o + 3, o + 2, o + 3, o + 4); }
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I);
+    const n = Math.floor(Math.sqrt(MAX)), A = new Float32Array(n * n * 4), ix = Array.from({ length: n * n }, (_, i) => i); let s = 12345; const R = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = ix.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)), q = ix[i]; ix[i] = ix[j]; ix[j] = q; }
+    ix.forEach((c, k) => { A[k * 4] = (c % n + R()) / n; A[k * 4 + 1] = (Math.floor(c / n) + R()) / n; A[k * 4 + 2] = R(); A[k * 4 + 3] = R(); });   // shuffled, so that drawing fewer of them thins the field out evenly
+    g.setAttribute('gI', new THREE.InstancedBufferAttribute(A, 4)); g.instanceCount = G.n = n * n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
+    const m = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide, name: 'gca grass' });
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+attribute vec4 gI; uniform highp sampler2D gH; uniform sampler2D gM; uniform vec2 gC; uniform float gFar, gF, gCh, gY, gT, gLr; uniform vec3 gB, gA, gZ, gK; uniform vec4 gP[4]; uniform vec4 gL; varying vec3 vGrass;
+vec2 gcaGround(vec2 p) { vec2 q = p / gCh - .5, f = floor(q), t = q - f; ivec2 a = ivec2(mod(f, ${NH}.)), b = ivec2(mod(f + 1., ${NH}.));
+  vec2 A = texelFetch(gH, a, 0).xy, B = texelFetch(gH, ivec2(b.x, a.y), 0).xy, C = texelFetch(gH, ivec2(a.x, b.y), 0).xy, D = texelFetch(gH, b, 0).xy; return vec2(mix(mix(A.x, B.x, t.x), mix(C.x, D.x, t.x), t.y), min(min(A.y, B.y), min(C.y, D.y))); }`)
+        .replace('#include <begin_vertex>', `
+  vec2 cell = gI.xy * gF; cell += gF * floor((gC - cell) / gF + .5); float bl = position.z, an = gI.z * 6.283 + bl * 1.9, r2 = fract(gI.w * 7.13 + bl * .37), r3 = fract(gI.z * 11.7 + bl * .61);
+  vec2 root = cell + vec2(cos(an), sin(an)) * gB.z * (.25 + .75 * r2); vec2 gr = gcaGround(root); float mown = smoothstep(.25, .75, texture2D(gM, root / (gCh * ${NH}.)).r), dist = length(cell - gC);
+  float edge = gFar > 0. ? 1. : 1. - smoothstep(gF * .36, gF * .49, dist), tall = gB.x * (.62 + .55 * r3) * edge * step(.5, gr.y); tall *= .82 + .3 * sin(cell.x * .21 + sin(cell.y * .17) * 2.) * sin(cell.y * .13);
+  if (gLr > 0.) { vec2 ab = gL.zw - gL.xy; float u = clamp(dot(root - gL.xy, ab) / max(dot(ab, ab), .001), 0., 1.), d = length(root - gL.xy - ab * u); tall *= mix(.2, 1., smoothstep(gLr * .55, gLr, d)); }
+  tall = mix(tall, min(tall, gB.x * (.13 + .07 * r3)), mown); float wide = gB.y * (.7 + .6 * r2) * (1. + dist * .9 / gF) * step(.001, tall);
+  float y = position.y, lean = (.18 + .5 * r2) * tall; vec2 dir = vec2(cos(an), sin(an)), side = vec2(-dir.y, dir.x);
+  float sway = (sin(gT * 1.7 + cell.x * .35 / gB.x * .34 + cell.y * .2 / gB.x * .34) * .07 + sin(gT * 3.1 + gI.z * 20.) * .03) * tall; vec2 bend = dir * lean * y * y + vec2(.8, .6) * sway * y * y;
+  for (int k = 0; k < 4; k++) { vec2 d = root - gP[k].xy; float l = length(d), q = 1. - smoothstep(0., gP[k].z, l); if (q > 0.) { bend += d / max(l, .01) * q * gP[k].w * tall * y; tall *= 1. - .45 * q * gP[k].w; } }
+  vec3 transformed = vec3(root.x + side.x * position.x * wide + bend.x, gY + gr.x - .01 + y * tall, root.y + side.y * position.x * wide + bend.y);
+  vGrass = mix(gA, gZ, clamp(y * .95 + (r3 - .5) * .25, 0., 1.)) * (.86 + .28 * gI.w); vGrass = mix(vGrass, gK * (.85 + .3 * r3), mown * .92);`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGrass;').replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = vGrass;')
+        .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;');
+    };
+    m.customProgramCacheKey = () => 'gca-grass';
+    const me = new THREE.Mesh(g, m); me.name = 'gca grass'; me.frustumCulled = false; me.receiveShadow = true; me.castShadow = false; me.matrixAutoUpdate = false; me.raycast = () => {}; scene.add(me); G.mesh = me;
+  }
+
+  // ---- what grows where in town: green paint, no road, pavement, floor or wall on top of it, not under water
+  function town(x, z, o) {
+    o[1] = 0; const h = world.terrainHeight(x, z); if (!Number.isFinite(h)) { o[0] = 0; return; } o[0] = h;
+    if (h < (world.waterLevel || 0) + .12 || world._tSlope > .6) return; const m = groundMixAt(x, z); if (!m || m.grass < .62 || m.snow > .05) return;
+    if (gcaDowntown.on) { const u = x - gcaDowntown.C.x, v = z - gcaDowntown.C.z; if (gcaDowntown.kind(u, v)) return; }
+    else if (cityTraffic.roadAt(x, z, -.35) || cityPedestrians.zoneAt && cityPedestrians.zoneAt(x, z) === 'walk') return;
+    for (const b of world.near(x, z)) if (b.tag !== 'ceiling' && x > b.min[0] - .12 && x < b.max[0] + .12 && z > b.min[2] - .12 && z < b.max[2] + .12 && b.max[1] > h + .01 && b.min[1] < h + 1.2) return;
+    o[1] = 1;
+  }
+  const o2 = [0, 0];
+  const ck = (i, j) => Math.floor(i / CH) + ',' + Math.floor(j / CH);
+  function chunk(i, j, want) { const k = ck(i, j); let c = chunks.get(k); if (c && clock - c.t > AGE) { chunks.delete(k); c = null; } if (!c && want) chunks.set(k, c = { d: new Uint8Array(CH * CH), t: clock }); return c; }
+  const was = (i, j) => { const c = chunk(i, j); return c ? c.d[mod(j, CH) * CH + mod(i, CH)] : 0; };
+  // bring the pictures up to date round (x, z): nearest ground first, for at most ms milliseconds
+  function fill(x, z, ms) {
+    const c = G.C.ch, ci = Math.floor(x / c), cj = Math.floor(z / c); if (ci === G.ci && cj === G.cj && !G.pend) return; if (ci !== G.ci || cj !== G.cj) { G.ci = ci; G.cj = cj; G.pend = 1; G.at = 0; }
+    const t0 = performance.now(); let k = G.at || 0;
+    for (; k < OI.length; k++) {
+      const i = ci + OI[k], j = cj + OJ[k], ti = mod(i, NH), tj = mod(j, NH), q = (tj * NH + ti) * 2; if (tag[q] === i && tag[q + 1] === j) continue;
+      tag[q] = i; tag[q + 1] = j; (G.Y ? G.Y.grow : town)((i + .5) * c, (j + .5) * c, o2); H[q] = o2[0] - U.gY.value; H[q + 1] = o2[1]; dirtyH = true;
+      for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) { const mi = i * 2 + a, mj = j * 2 + b; M[mod(mj, NM) * NM + mod(mi, NM)] = was(mi, mj); } dirtyM = true;
+      if ((k & 15) === 0 && performance.now() - t0 > ms) { k++; break; }
+    }
+    G.at = k; G.pend = k < OI.length ? 1 : 0;
+  }
+  /** mow a round patch. Returns how many square metres of standing grass fell */
+  function cut(x, z, r) {
+    if (!G.on) return 0; const c = G.C.ch / 2, i0 = Math.floor((x - r) / c), i1 = Math.floor((x + r) / c), j0 = Math.floor((z - r) / c), j1 = Math.floor((z + r) / c); let n = 0;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      if (Math.hypot((i + .5) * c - x, (j + .5) * c - z) > r) continue; const C = chunk(i, j, true), q = mod(j, CH) * CH + mod(i, CH); C.t = clock; if (C.d[q] === 255) continue; C.d[q] = 255;
+      const hi = i >> 1, hj = j >> 1, t = (mod(hj, NH) * NH + mod(hi, NH)) * 2; if (tag[t] !== hi || tag[t + 1] !== hj) continue; M[mod(j, NM) * NM + mod(i, NM)] = 255; dirtyM = true; if (H[t + 1] > .5) n++;
+    }
+    G.cutN += n; return n * c * c;
+  }
+  /** 0 = no grass here or it is mown, 1 = it stands */
+  function tall(x, z) { if (!G.on) return 0; const c = G.C.ch, i = Math.floor(x / c), j = Math.floor(z / c), t = (mod(j, NH) * NH + mod(i, NH)) * 2; if (tag[t] !== i || tag[t + 1] !== j || H[t + 1] < .5) return 0; return was(Math.floor(x / c * 2), Math.floor(z / c * 2)) ? 0 : 1; }
+  function reset() { tag.fill(1e9); chunks.clear(); M.fill(0); H.fill(0); G.ci = 1e9; G.cutN = 0; dirtyH = dirtyM = true; }
+  function yard(Y) {
+    if (G.Y === (Y || null)) return; G.Y = Y || null; G.C = Y || FREE; if (!U) return; reset(); look();
+    refill();
+  }
+  function refill() { const Y = G.Y; if (!Y || !U) return; fill(Y.x, Y.z, 1e9); let n = 0; for (let i = 0; i < NH * NH; i++) if (H[i * 2 + 1] > .5) n += 4; G.total = n; }
+  function look() { const C = G.C; U.gCh.value = C.ch; U.gB.value.set(C.tall, C.wide, C.spread); U.gA.value.copy(C.a); U.gZ.value.copy(C.b); U.gK.value.copy(C.cutc); U.gF.value = C.F; U.gY.value = G.Y ? G.Y.y : 0; }
+  // what was mown, 1 bit a square of four, for someone who comes in late; and back
+  function pack() { const Y = G.Y; if (!Y) return ''; const n = NH, b = new Uint8Array(n * n / 8), c = Y.ch, i0 = Math.floor(Y.x / c) - n / 2, j0 = Math.floor(Y.z / c) - n / 2; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (was((i0 + i) * 2, (j0 + j) * 2)) b[(j * n + i) >> 3] |= 1 << (i & 7); let s = ''; for (const v of b) s += String.fromCharCode(v); return btoa(s); }
+  function unpack(t) { const Y = G.Y; if (!Y || typeof t !== 'string' || t.length > 6000) return; let s; try { s = atob(t); } catch (_) { return; } G.on = true; /* cut() waits for the first tick, and somebody coming in late has not had one */ const n = NH, c = Y.ch, i0 = Math.floor(Y.x / c) - n / 2, j0 = Math.floor(Y.z / c) - n / 2; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (s.charCodeAt((j * n + i) >> 3) >> (i & 7) & 1) cut((i0 + i + .5) * c, (j0 + j + .5) * c, c * .71); }
+
+  const should = () => hud.started && world && (G.Y ? gcaBR.on : settings.data.gfxGrass !== false && areaKey === 'island' && !gcaArena.on && !(window.gcaHome && gcaHome.on) && !gcaBend.on);
+  const v3 = new THREE.Vector3();
+  function tick(dt) {
+    clock += dt; const on = should(); if (!on) { if (G.mesh) G.mesh.visible = false; G.on = false; return; } if (!G.mesh) { make(); look(); if (G.Y) { const Y = G.Y; G.Y = null; yard(Y); } }
+    if (world0 !== world) { world0 = world; if (!G.Y) reset(); } G.on = true;
+    const Y = G.Y, C = G.C; let cx = camera.position.x, cz = camera.position.z; camera.getWorldDirection(v3);
+    if (Y) { const big = Y.view ? Y.view() : 0; U.gF.value = big ? Y.size : Y.F; U.gFar.value = big ? 1 : 0; U.gB.value.set(Y.tall, big ? Y.wide * 2.1 : Y.wide, big ? Y.spread * 1.6 : Y.spread); if (big) { cx = Y.x; cz = Y.z; } else { const l = Math.hypot(v3.x, v3.z) || 1; cx += v3.x / l * Y.F * .3; cz += v3.z / l * Y.F * .3; } G.mesh.visible = true; }
+    else { U.gFar.value = 0; const g = world.terrainHeight(cx, cz), up = camera.position.y - g; G.mesh.visible = !(up > 45); if (!G.mesh.visible) return; const l = Math.hypot(v3.x, v3.z) || 1; cx += v3.x / l * C.F * .26; cz += v3.z / l * C.F * .26; fill(camera.position.x + v3.x / l * 12, camera.position.z + v3.z / l * 12, G.pend > 0 && Math.hypot(ctrl.vel.x, ctrl.vel.z) > 12 ? 2.2 : 1.4); }
+    U.gC.value.set(cx, cz); U.gT.value = clock;
+    // blades step aside for you, and for the nearest cars and people
+    const P = U.gP.value, hp = ctrl.pos; P[0].set(hp.x, hp.z, Y ? 1.3 : vehicles.driving ? 0.01 : .55, .8);
+    if (dirtyH) { th.needsUpdate = true; dirtyH = false; } if (dirtyM) { tm.needsUpdate = true; dirtyM = false; }
+    if (Y && Y.low) { const r = Y.low(U.gL.value); U.gLr.value = r || 0; } else U.gLr.value = 0;
+    // fewer blades while the game runs slowly
+    if (dt > 0 && dt < .2) { if (dt > 1 / 40) { G.slow += dt; G.good = Math.max(0, G.good - dt); } else { G.good += dt; G.slow = Math.max(0, G.slow - dt * .5); } if (G.slow > 4) { G.slow = 0; G.dens = Math.max(.3, G.dens * .8); } else if (G.good > 25) { G.good = 0; G.dens = Math.min(1, G.dens * 1.15); } }
+    const q = settings.data.gfx === 'low' ? .45 : settings.data.gfx === 'medium' ? .75 : 1; G.mesh.geometry.instanceCount = Math.floor(G.n * G.dens * q);
+  }
+  /** who else parts the blades: at most three [x, z] */
+  function part(L, r) { if (!U) return; for (let k = 0; k < 3; k++) { const q = L[k]; if (q) U.gP.value[k + 1].set(q[0], q[1], r, .95); else U.gP.value[k + 1].set(1e9, 1e9, 1, 0); } }
+  const mask = () => { if (!G.mesh) { make(); look(); G.mesh.visible = false; } return tm; };   // the picture of what is mown
+  return { mask, part, tick, cut, tall, yard, refill, reset, pack, unpack, G, FREE, get on() { return G.on; }, get done() { return G.total ? Math.min(1, G.cutN / G.total) : 0; } };
+})();
+window.gcaGrass = gcaGrass;
 gcaCityEdits.startMap();
 // ===================== v1.0.144: the match bots' bodies =====================
 // (owner: "They also look like the old models instead of the updated models. Give them all random faces, skin colors, and body
@@ -70341,7 +70676,9 @@ const GCA_RULES = {
   side: ['Teams', [1, 2, 3, 4], v => v + ' against ' + v],
   rounds: ['Rounds to win', [1, 3, 4, 6, 8], v => v === 1 ? '1 round' : v + ' rounds'],
   rtime: ['Round length', [30, 40, 60, 90], v => v + ' seconds'],
-  gbmap: ['Map', Object.keys(GCA_COURTS), v => GCA_COURTS[v].n],
+  gbmap: ['Map', Object.keys(GCA_COURTS).filter(k => !GCA_COURTS[k].yard), v => GCA_COURTS[v].n],
+  ymap: ['Map', Object.keys(GCA_COURTS).filter(k => GCA_COURTS[k].yard), v => GCA_COURTS[v].n],   // v1.0.289: Mowed Down
+  mfirst: ['First on the mower', ['any', 'you', 'bot'], v => ({ any: 'Anybody', you: 'You', bot: 'A bot' })[v]],
   time: ['Time limit', [3, 5, 8, 10, 12, 15, 20, 30, 0], v => v ? v + ' minutes' : 'No limit'],
   size: ['Players', [2, 4, 6, 8, 10, 12, 16], v => v + ' players'],
   bots: ['Fill with bots', [1, 0], v => v ? 'Yes' : 'No'],
@@ -70399,6 +70736,8 @@ const GCA_MODES = {
     d: { score: 15, tod: 'day', time: 10, size: 8, bots: 1, diff: 1, map: 'nuketown', area: 50, wait: 3 } },
   fiesta: { n: 'Fiesta', s: 'Two random weapons every time you come back. It could be a pistol, it could be a rocket launcher and a sword.',
     d: { score: 50, time: 12, tod: 'day', teams: 1, size: 8, bots: 1, diff: 1, map: 'nuketown', area: 75, life: 1, shield: 50, wait: 3, ff: 0, pow: 1 } },
+  mow: { n: 'Mowed Down', s: 'You\'ve been shrunk, and somebody is mowing the lawn. Hide in the tall grass and run. Whoever gets mowed comes back full size, on a mower of their own. Stay alive until time runs out.',   // v1.0.289 (CM)
+    d: { ymap: 'yard', mfirst: 'any', time: 3, tod: 'day', size: 8, bots: 1, diff: 1 } },
   race: { n: 'Racing', s: 'Laps round the city streets, with nothing in your way but the other cars. Go through every gate, save your boost for the straights and cross the line first.',   // v1.0.222
     d: { rmap: 'dash', laps: 3, tod: 'day', rcar: 'sport', racers: 8, bots: 1, diff: 1, nitro: 1 } },
   boss: { n: 'Giant Bosses', s: 'Plushies and a baby the size of skyscrapers. Team up, stay out of the red, break their shields, get your friends back on their feet and bring them all down.',   // v1.0.159
@@ -70769,7 +71108,7 @@ const gcaBR = (() => {
   const fin = (v, d = 0) => Number.isFinite(+v) ? +v : d;
   const online = () => !!(net && net.on), isHost = () => !online() || net.isHost, myId = () => online() ? net.myId : 'h';
   const me = () => S.ents.get(myId());
-  const isBr = () => S.cfg && S.cfg.mode === 'br', teams = () => !!(S.cfg && (S.cfg.mode === 'tdm' || S.cfg.mode === 'boss' || S.cfg.mode === 'zombies' || isCtf() || isGrif() || isGf() || (S.cfg.mode === 'oddball' || S.cfg.mode === 'fiesta') && S.cfg.teams)), isBall = () => S.cfg && S.cfg.mode === 'oddball';
+  const isBr = () => S.cfg && S.cfg.mode === 'br', teams = () => !!(S.cfg && (S.cfg.mode === 'tdm' || S.cfg.mode === 'boss' || S.cfg.mode === 'zombies' || S.cfg.mode === 'mow' || isCtf() || isGrif() || isGf() || (S.cfg.mode === 'oddball' || S.cfg.mode === 'fiesta') && S.cfg.teams)), isBall = () => S.cfg && S.cfg.mode === 'oddball';
   const isCtf = () => !!S.cfg && S.cfg.mode === 'ctf', isGrif = () => !!S.cfg && S.cfg.mode === 'griffball', isObj = () => isBall() || isCtf() || isGrif() || isGf();   // v1.0.189: kills don't score in these
   const isM = m => !!S.cfg && S.cfg.mode === m, isGg = () => isM('gungame'), isGf = () => isM('gunfight'), isStx = () => isM('sticks'), isFi = () => isM('fiesta'), onFeet = () => isM('race') || gcaArena.indoor || isGg() || isGf() || isStx() || isFi();   // v1.0.190: onFeet = you don't come out of the sky
   // v1.0.177 (owner: "You can revive each other etc (which also need to be a thing in team deathmatch and battle royale mode)"): Battle Royale
@@ -70805,6 +71144,7 @@ const gcaBR = (() => {
   }
   function spawnSpot(e) {   // the one of a few random spots that is farthest from your enemies
     if (isZed()) return zspot();   // v1.0.180
+    if (isMow()) return mowSpot(e);   // v1.0.289
     if (isGf()) return gfSpot(e);   // v1.0.190
     const Z = S.zone; let best = null, bd = -1; const at = squads() && S.at && S.at[e.team]; if (at) return landSpot(fin(at[0]), fin(at[1]), 14, 25);   // v1.0.177: a squad comes down together
     const own = (isCtf() || isGrif()) && S.at && S.at[e.team]; if (own && isGrif()) return { x: own[0] + (e.team ? -1 : 1) * rnd(-.5, 3), z: own[1] + rnd(-9, 9), y: own[2] };   // v1.0.189: at your own end
@@ -70968,6 +71308,7 @@ const gcaBR = (() => {
     if (armed === 'sword' && v.rig) { holdGun(rp.gmB, v.root, armed, dir); const t = gcaSword.swingOf(rp.id); gcaSword.arm(rp.id, v.rig.bone('upper_arm.R'), v.rig.bone('forearm.R'), v.rig.bone('hand.R'), f, t, v.model.scale.y, 0, rp.gmB.gunG); }   // v1.0.269
     if (armed && GCA_GUN[armed]) { const P = v.root.position; try { gcaPolice.pointArm(rp.gmB, P.x + dir.x * 20, P.y + 1.35 + dir.y * 20, P.z + dir.z * 20); } catch (_) {} }
     if (armed !== 'sword') { holdGun(rp.gmB, v.root, armed, dir); if (gcaSword.swingOf(rp.id) < 0) gcaSword.unarc(rp.id); }
+    if (inMatch && isMow()) { mowRemote(rp, inMatch, here); return; } if (rp.satBig) { rp.satBig = false; v.root.scale.setScalar(1); }   // v1.0.289
     { const g = here && inMatch && Array.isArray(m.po) && gcaCannon.S.list[m.po[0]]; if (g) { g.yaw = fin(m.po[1]); g.el = fin(m.po[2], .85); } }   // v1.0.262: at a cannon after being knocked out
     const c = m.dr && here && inMatch && Array.isArray(m.cn) && gcaCannon.S.list[m.cn[0]]; if (c) gcaCannon.hold(c, fin(m.cn[1]), fin(m.cn[2], .85));   // v1.0.167
     if ((m.dr || m.ch) && here || rp.dropS) gcaDrop.follow(rp, v, { on: !!((m.dr || m.ch) && here && !rp.dead), chute: !!m.ch, x: v.root.position.x, y: v.root.position.y, z: v.root.position.z, yaw: f, above: 99, ...(c ? { ...gcaCannon.seat(c), yaw: c.yaw, tilt: gcaCannon.tilt(c) } : null) }, Math.min(.1, Math.max(0, (performance.now() - (rp.dropAt || performance.now())) / 1000))); rp.dropAt = performance.now();   // v1.0.151
@@ -70989,15 +71330,16 @@ const gcaBR = (() => {
   function feed(a, b, how) { S.feed.unshift({ a, b, how, t: S.t }); S.feed.length = Math.min(S.feed.length, 5); }
   const colour = e => !e ? '#fff' : teams() ? TEAM[e.team].c : e === me() ? '#ffd43b' : squads() && me() && e.team === me().team ? '#74c0fc' : '#ffffff';
   const clockText = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-  const points = e => isRace() ? racePoints(e) : isBoss() ? Math.round(e.s).toLocaleString('en-US') : isBall() ? Math.floor(e.s) : isBr() || isGf() ? e.k : isGg() ? tier(e) + 1 : e.s;
+  const points = e => isMow() ? Math.floor(e.s) : isRace() ? racePoints(e) : isBoss() ? Math.round(e.s).toLocaleString('en-US') : isBall() ? Math.floor(e.s) : isBr() || isGf() ? e.k : isGg() ? tier(e) + 1 : e.s;
   const ranked = () => isRace() ? raceOrder() : [...S.ents.values()].sort((a, b) => isBr() ? (a.place || 0) - (b.place || 0) || b.k - a.k : b.s - a.s || a.d - b.d);
-  const goalText = () => isRace() ? GCA_TRACKS[S.cfg.rmap].n + ', ' + GCA_RULES.laps[2](S.cfg.laps) : isZed() ? 'Board up the windows. Stay alive' : isBr() ? squads() ? 'Last squad standing' : 'Last one standing' : isBoss() ? (innerWidth < 500 ? 'Beat the giants' : 'Bring the giants down') : isBall() ? 'First to ' + S.cfg.hold + ' seconds' : isCtf() ? 'First to ' + GCA_RULES.flags[2](S.cfg.flags) : isGrif() ? 'First to ' + GCA_RULES.goals[2](S.cfg.goals) : isGf() ? 'First to ' + GCA_RULES.rounds[2](S.cfg.rounds) : isGg() ? 'First through all ' + LADDER.length : S.cfg.score ? 'First to ' + S.cfg.score : 'Most kills wins';
+  const goalText = () => isMow() ? me() && me().team === 1 ? 'Mow them all down' : 'Don\'t get mowed' : isRace() ? GCA_TRACKS[S.cfg.rmap].n + ', ' + GCA_RULES.laps[2](S.cfg.laps) : isZed() ? 'Board up the windows. Stay alive' : isBr() ? squads() ? 'Last squad standing' : 'Last one standing' : isBoss() ? (innerWidth < 500 ? 'Beat the giants' : 'Bring the giants down') : isBall() ? 'First to ' + S.cfg.hold + ' seconds' : isCtf() ? 'First to ' + GCA_RULES.flags[2](S.cfg.flags) : isGrif() ? 'First to ' + GCA_RULES.goals[2](S.cfg.goals) : isGf() ? 'First to ' + GCA_RULES.rounds[2](S.cfg.rounds) : isGg() ? 'First through all ' + LADDER.length : S.cfg.score ? 'First to ' + S.cfg.score : 'Most kills wins';
   function hudTick(dt) {
     if (!ui) return;
     ui.el.hidden = !S.on; if (!S.on) return;
     const M = me(); if (!M) return;
     const R = ranked(), alive = [...S.ents.values()].filter(e => !e.dead).length;
     let znote = ''; if (rui && !isRace()) rui.hidden = true; if (isRace()) raceHud(M); else if (isZed()) znote = zedHud(M);   // v1.0.180
+    else if (isMow()) mowHud(M);   // v1.0.289
     else if (isBr()) { put('at', ui.at, 'Alive'); put('av', ui.av, String(alive)); put('zt', ui.zt, 'Kills'); put('zv', ui.zv, String(M.k)); const Z = S.zone; put('ck', ui.clock, Z.wait > 0 ? clockText(Z.wait) : 'Darkness'); put('gl', ui.goal, Z.wait > 0 ? 'until it moves in' : 'Stay ahead of it'); }
     else {
       if (isBoss()) { const B = S.boss, n = giantList(S.cfg).length; put('at', ui.at, 'Standing'); put('av', ui.av, [...S.ents.values()].filter(e => !out(e)).length + '/' + S.ents.size); put('zt', ui.zt, 'Boss ' + Math.min(n, (S.bossI || 0) + (B && B.dead ? 0 : 1)) + ' of ' + n); put('zv', ui.zv, B ? Math.max(0, Math.ceil(B.hp / B.max * 100)) + '%' : '…'); }   // v1.0.159
@@ -71013,7 +71355,7 @@ const gcaBR = (() => {
     { const n = Math.ceil(S.armor - .01), none = n <= 0; ui.shield.classList.toggle('empty', none); put('shn', ui.shN, none ? isGrif() ? 'No shield' : gcaRecharge.word(innerWidth < 500) : '<i style="font-style:normal">' + (gcaRecharge.busy ? 'Using a shield recharger' : S.fill > 0 ? 'Shield recharging' : 'Shield') + '</i><i style="font-style:normal">' + n + ' / ' + mx + '</i>', 1); }   // v1.0.157
     // the line under the score: where you must be, what to do
     let note = '', warn = false;
-    if (S.ended) note = ''; else if (isRace()) { const q = raceNote(M); note = q[0]; warn = !!q[1]; } else if (isZed()) note = znote;
+    if (S.ended) note = ''; else if (isRace()) { const q = raceNote(M); note = q[0]; warn = !!q[1]; } else if (isZed()) note = znote; else if (isMow()) { const q = mowNote(M); note = q[0]; warn = !!q[1]; }
     else if (S.can) note = (TOUCH ? 'Drag to aim. Jump launches you' : input.device === 'gamepad' ? 'Aim with the right stick. RT or A launches you' : 'Aim with the mouse. Click or Space launches you') + '  ·  ' + Math.max(1, Math.ceil(S.can.t));   // v1.0.167
     else if (S.post) note = gunNote();   // v1.0.262
     else if (S.dropping) note = S.shot ? 'Here you go!' : S.chute ? 'Steer to where you want to land' : (TOUCH ? 'Steer as you fall. Jump opens the parachute' : 'Steer as you fall. ' + (input.device === 'gamepad' ? 'A' : 'Space') + ' opens the parachute');
@@ -71024,8 +71366,8 @@ const gcaBR = (() => {
     else if (isObj()) note = M.dead ? '' : objNote(M);   // v1.0.189
     put('nt', ui.note, note); ui.note.classList.toggle('warn', warn);
     ui.dead.hidden = !M.dead || S.ended || isRace() || !!S.post; gcaFit.offer(kits() && !isRace() && !S.ended && !isZed() && (!!S.can || M.dead && !isBr()), () => { if (S.can) arm(); });   // v1.0.210
-    if (M.dead && !S.ended) put('dd', ui.dead, isGf() ? 'You\'re out until the next round' + (S.spec ? '. Watching ' + S.spec.name : '') : isZed() ? 'They got you. You\'re back when this round is over' + (S.spec ? '. Watching ' + S.spec.name : '') : isBr() ? (gunner(M) && guns() ? 'You\'re out, but not done. Off to a cannon…' : S.ghost ? 'This match had already started. You\'re in the next one' : squads() ? M.place ? 'Your squad finished #' + M.place : 'You\'re out. Your squad is still in it' : 'You finished #' + (M.place || alive + 1)) + (S.spec ? '. Watching ' + S.spec.name : '') : S.killer ? S.killer + ' got you. Back in ' + Math.max(1, Math.ceil(S.respT)) : 'Back in ' + Math.max(1, Math.ceil(S.respT)));
-    document.body.classList.toggle('br-drive', !!vehicles.driving); ui.radar.hidden = S.dark > 0 && !M.dead; markTick(); if (!ui.radar.hidden) isRace() ? raceMap() : radar(); ui.el.classList.toggle('race', isRace()); document.body.classList.toggle('gm-racing', isRace());
+    if (M.dead && !S.ended) put('dd', ui.dead, isMow() ? (S.killer ? S.killer + ' mowed you down. ' : '') + 'You\'re back on your own mower in ' + Math.max(1, Math.ceil(S.respT)) : isGf() ? 'You\'re out until the next round' + (S.spec ? '. Watching ' + S.spec.name : '') : isZed() ? 'They got you. You\'re back when this round is over' + (S.spec ? '. Watching ' + S.spec.name : '') : isBr() ? (gunner(M) && guns() ? 'You\'re out, but not done. Off to a cannon…' : S.ghost ? 'This match had already started. You\'re in the next one' : squads() ? M.place ? 'Your squad finished #' + M.place : 'You\'re out. Your squad is still in it' : 'You finished #' + (M.place || alive + 1)) + (S.spec ? '. Watching ' + S.spec.name : '') : S.killer ? S.killer + ' got you. Back in ' + Math.max(1, Math.ceil(S.respT)) : 'Back in ' + Math.max(1, Math.ceil(S.respT)));
+    document.body.classList.toggle('br-drive', !!vehicles.driving); ui.radar.hidden = S.dark > 0 && !M.dead; markTick(); if (!ui.radar.hidden) isRace() ? raceMap() : isMow() ? mowMap() : radar(); ui.el.classList.toggle('race', isRace()); document.body.classList.toggle('gm-racing', isRace());
   }
   const mv = new THREE.Vector3();
   function objNote(M) {   // v1.0.189
@@ -71102,7 +71444,7 @@ const gcaBR = (() => {
       if (C.bots) for (let i = 0; list.length < C.size; i++) list.push({ pid: 'b' + i, name: NAMES[i % NAMES.length], bot: 1 });
       if (C.mode === 'race') { list.length = Math.min(list.length, 8); raceList(C, list); }   // v1.0.222
       { const looks = gcaBots.deal(C.size); for (const p of list) if (p.bot) p.lk = looks.pop(); }   // v1.0.144
-      const n = [0, 0]; for (const p of list) { p.team = n[0] <= n[1] || C.mode === 'boss' || C.mode === 'zombies' ? 0 : 1; n[p.team]++; }
+      const n = [0, 0]; for (const p of list) { p.team = n[0] <= n[1] || C.mode === 'boss' || C.mode === 'zombies' ? 0 : 1; n[p.team]++; } if (C.mode === 'mow') mowTeams(C, list);
       S.cfg = C; S.zone = zone; const at = C.mode === 'ctf' || C.mode === 'griffball' ? basesFor(C, zone) : C.mode === 'gunfight' ? gfSpots(zone) : []; if (C.mode === 'gunfight') { const [a, b, m] = at; zone.x = zone.nx = m[0]; zone.z = zone.nz = m[1]; zone.r = zone.nr = +(Math.max(Math.hypot(a[0] - m[0], a[1] - m[1]), Math.hypot(b[0] - m[0], b[1] - m[1])) + 13).toFixed(1); }   // v1.0.189: where the flags or the goals are
      
       if (squads()) { list.forEach((p, i) => { p.team = Math.floor(i / C.sq); });   // v1.0.177: the players come first in the list, so friends share a squad
@@ -71115,7 +71457,7 @@ const gcaBR = (() => {
   }
   const isBrCfg = c => c.mode === 'br';
   // v1.0.134: which of GCA_MAPS a match is on ('' = in the city), and getting it ready before the match begins
-  const ownMap = c => { if (c.mode === 'zombies') return c.zmap; if (c.mode === 'race') return (GCA_TRACKS[c.rmap] || {}).planet ? 'planet' : ''; if (c.mode === 'griffball') return c.gbmap; const k = c.mode === 'br' ? c.bmap : c.map; return GCA_MAPS[k] ? k : ''; };
+  const ownMap = c => { if (c.mode === 'zombies') return c.zmap; if (c.mode === 'mow') return c.ymap; if (c.mode === 'race') return (GCA_TRACKS[c.rmap] || {}).planet ? 'planet' : ''; if (c.mode === 'griffball') return c.gbmap; const k = c.mode === 'br' ? c.bmap : c.map; return GCA_MAPS[k] ? k : ''; };
   function getMap(C, token, then) {
     const id = ownMap(C); if (id) gcaHome.cover(gcaMapInfo(id).n, 'Loading the map…');
     gcaArena.use(id).then(ok => { if (ok && token === S.token) then(); }, e => { console.warn('GCA map', id, e); if (token !== S.token) return; gcaHome.coverOff(); S.getting = null; if (S.on) stop(false); gcaHome.open('Couldn\'t load ' + gcaMapInfo(id).n + '. Check your internet and try again.'); });
@@ -71180,7 +71522,7 @@ const gcaBR = (() => {
     });
   }
   const packStart = () => ({ cfg: S.cfg, zone: S.zone, at: S.at, list: [...S.ents.values()].map(e => ({ pid: e.pid, name: e.name, bot: e.bot ? 1 : 0, team: e.team, k: e.k, d: e.d, s: +e.s.toFixed(1), dead: e.dead ? 1 : 0, down: e.down ? 1 : 0, rv: e.rv || 0, place: e.place || 0, ...(gunner(e) ? { po: e.po } : null), ...(e.lk ? { lk: e.lk } : null), ...(isRace() ? { rc: packRacer(e) } : null) })),
-    cases: S.loot.filter(L => L.cs).map(L => [L.id, L.x, L.y, L.z, taken(L), L.yaw, L.cs]), loot: S.loot.filter(L => !L.box && !L.cs).map(L => L.kind === 'crate' ? [L.kind, L.id, L.x, L.y, L.z, taken(L), L.yaw] : [L.kind, L.id, L.x, L.y, L.z, L.off > 0 ? 1 : 0]), clock: +S.clock.toFixed(1), team: S.team, ot: S.ot ? 1 : 0, ...(S.ring && isBr() ? { ring: S.ring, shut: S.shut ? 1 : 0 } : null), cars: gcaRides.pack(), doors: gcaDoors.pack(), wins: gcaWindows.pack(), boss: packBoss(), bossI: S.bossI || 0, zed: packZed(), gf: packGf() });
+    cases: S.loot.filter(L => L.cs).map(L => [L.id, L.x, L.y, L.z, taken(L), L.yaw, L.cs]), loot: S.loot.filter(L => !L.box && !L.cs).map(L => L.kind === 'crate' ? [L.kind, L.id, L.x, L.y, L.z, taken(L), L.yaw] : [L.kind, L.id, L.x, L.y, L.z, L.off > 0 ? 1 : 0]), clock: +S.clock.toFixed(1), team: S.team, ot: S.ot ? 1 : 0, ...(S.ring && isBr() ? { ring: S.ring, shut: S.shut ? 1 : 0 } : null), cars: gcaRides.pack(), doors: gcaDoors.pack(), wins: gcaWindows.pack(), boss: packBoss(), bossI: S.bossI || 0, zed: packZed(), gf: packGf(), ...(isMow() ? { mown: gcaGrass.pack() } : null) });
   function addEnt(p) {
     const e = { br: true, pid: String(p.pid), name: String(p.name || 'Player').slice(0, 24), bot: !!p.bot, team: teamNo(p.team), k: fin(p.k), d: fin(p.d), s: fin(p.s), place: fin(p.place), po: fin(p.po, -1), x: null, y: 0, z: 0, yaw: 0, h: 100, sh: 0, dead: !!p.dead, drop: false, height: 1.7, radius: .34, noise: 0, streak: 0, down: !!p.down, rv: fin(p.rv), helpT: 0, lk: p.bot && p.lk && typeof p.lk === 'object' ? p.lk : null,
       get hp() { return this.h + this.sh; } };
@@ -71227,6 +71569,7 @@ const gcaBR = (() => {
     if (isGf()) {   // v1.0.190: the first round, or the one that is on when you join
       S.g = { r: 1, ph: 'get', t: GF_GET + 1.5, k: 0, sw: 0, w: -1, why: '', cap: 0, ct: -1 }; if (P.gf) Object.assign(S.g, P.gf); else if (isHost()) { S.gfOrder = gfOrder(); S.g.k = S.gfOrder[0]; }
       const F = makeFlag(2); F.position.set(S.at[2][0], S.at[2][2], S.at[2][1]); F.userData.spin = { rotation: {} }; F.visible = false; const ring = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.4, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .8, depthWrite: false, toneMapped: false })); ring.position.y = .08; F.add(ring); S.bases = [F]; }
+    if (isMow()) { gcaGrass.reset(); gcaGrass.refill(); if (P.mown) gcaGrass.unpack(P.mown); S.mgo = started(); S.ride = null; S.mnear = 1e9; }   // v1.0.289
     S.shut = !!P.shut; S.balls = []; S.manT = S.smallT = 0; S.botGunT = 6; if (!onFeet()) cannons(P.ring);   // v1.0.167
     if (isRace()) raceBegin(); else if (isHost()) for (const e of S.ents.values()) if (e.bot) spawnBot(e, true);
     if (isBoss()) { if (isHost()) giantGrid(); if (P.boss) bossIn(P.boss); }
@@ -71245,7 +71588,7 @@ const gcaBR = (() => {
     const Z = S.zone; ctrl.reset({ x: Z.x, y: ground(Z.x, Z.z), z: Z.z }, 0); prev = ctrl.snapshot(); rig.pivotInit = false; big(GCA_MODES[S.cfg.mode].n, isRace() ? 'You\'re in the next race' : isGf() ? 'You\'re in the next round' : 'You\'re in the next one', 3.2);
   }
   function clear() {
-    gcaFit.offer(false); gcaFit.deal(null); gcaCaller.hush(); gcaCannon.clear(); S.can = S.shot = S.post = S.ring = null; lobsOut(); zedOut(); S.ghost = false; bossOut(); S.down = S.help = S.near = null;
+    rideOff(); gcaGrass.part([], 1); gcaFit.offer(false); gcaFit.deal(null); gcaCaller.hush(); gcaCannon.clear(); S.can = S.shot = S.post = S.ring = null; lobsOut(); zedOut(); S.ghost = false; bossOut(); S.down = S.help = S.near = null;
     for (const e of S.ents.values()) dropEnt(e);
     for (const L of S.loot) if (L.g) L.g.removeFromParent();
     for (const g of [...things().map(B => B.g), ...(S.bases || [])]) g.removeFromParent(); for (const q of rings.splice(0)) q.m.removeFromParent(); rocksOut(); S.g = null;
@@ -71254,7 +71597,7 @@ const gcaBR = (() => {
     if (ui && ui.end) { ui.end.remove(); ui.end = null; } if (ui) { ui.big.classList.remove('on'); ui.el.hidden = true; }
   }
   function leaveCar() { try { if (vehicles.takeover) { gcaCarjack.abort(); vehicles.takeover = null; } if (vehicles.driving) vehicles.exit(true); if (gcaChopper.flying) gcaChopper.bail(); if (gcaPlanes.flying) gcaPlanes.bail(); if (gcaUfo.on) gcaUfo.bail(); if (gcaIsland.riding) gcaIsland.stop(); if (gcaBike.on) gcaBike.stop(null); } catch (_) {} }   // v1.0.125
-  function dropEnt(e) { gcaSword.unarc(e.pid); if (e.rcar) racerOut(e); if (e.fig) { try { if (e.fig.bat) holdGun(e.fig.bat, e.fig.root, ''); gcaBots.release(e.fig); } catch (_) {} e.fig = null; } if (e.sosG) { e.sosG.removeFromParent(); e.sosG = null; } if (e.tagG) { e.tagG.removeFromParent(); e.tagG.material.map.dispose(); e.tagG.material.dispose(); e.tagG = null; } gcaDrop.free(e); }
+  function dropEnt(e) { unmount(e); gcaSword.unarc(e.pid); if (e.rcar) racerOut(e); if (e.fig) { try { if (e.fig.bat) holdGun(e.fig.bat, e.fig.root, ''); gcaBots.release(e.fig); } catch (_) {} e.fig = null; } if (e.sosG) { e.sosG.removeFromParent(); e.sosG = null; } if (e.tagG) { e.tagG.removeFromParent(); e.tagG.material.map.dispose(); e.tagG.material.dispose(); e.tagG = null; } gcaDrop.free(e); }
   function stop(free) { gcaNades.clear(); gcaRecharge.clear();   // back to free roam, where you were before the match
     S.token++; const was = S.on; S.on = false; S.ended = false; clear(); document.body.classList.remove('in-match');
     window.gcaWantMode = 'freeroam'; if (!was) return;
@@ -71272,6 +71615,7 @@ const gcaBR = (() => {
   function arm() {
     gcaFit.deal(null); S.rk = null;
     if (kits() && !isGrif() && !isZed()) { const K = gcaFit.kit(), [f, s, m] = K.belt; gcaFit.deal(K.l); S.inv = new Set(K.guns); S.belt = { grenade: f, sticky: s, molotov: m }; gcaNades.select(f ? 'grenade' : s ? 'sticky' : 'molotov'); if (S.inv.has('launcher')) S.rk = 2; gcaGun.fillMags(); if (cityEquipped === K.guns[0]) gcaFit.regrip(); else selectCityWeapon(K.guns[0]); return; }   // v1.0.210
+    if (isMow()) { S.inv = new Set(); S.belt = { grenade: 0, sticky: 0, molotov: 0 }; selectCityWeapon(''); return; }   // v1.0.289: nothing but your legs
     const own = partyArm(); if (own) { if (S.z) S.z.my = null; S.inv = new Set(own[0]); S.belt = { grenade: 0, sticky: 0, molotov: 0 }; { const k = isGf() ? gcaNades.KINDS[S.g.k % 3] : pick(gcaNades.KINDS); S.belt[k] = own[1]; gcaNades.select(k); } gcaGun.fillMags(); selectCityWeapon(own[0][0]); return; }   // v1.0.190
     const g = isGrif() ? ['hammer','sword'] : S.cfg.gun === 'random' ? [pick(BR_GUNS), 'glock'] : START[S.cfg.gun] || START.pistol; if (S.z) S.z.my = null; S.inv = new Set(); { const n = isBr() || isGrif() || S.cfg.gun === 'bat' ? 0 : 1; S.belt = { grenade: 2 * n, sticky: n, molotov: n }; gcaNades.select('grenade'); }   // v1.0.197: two frags, a sticky and a molotov each life
     if (isBr()) { selectCityWeapon(''); return; }   // v1.0.126: you land with your fists
@@ -71280,6 +71624,7 @@ const gcaBR = (() => {
   function spawnMe(first) {
     const M = me(); clearTimeout(deathTimer); revive(); M.dead = M.down = false; S.down = S.help = null; S.spec = null; S.respT = 0; S.hurtT = 9; S.out = 0;
     if (isRace()) { raceSpawn(M); return; }   // v1.0.222
+    if (isMow()) { rideOff(); S.mcam = null; if (M.team === 1) { rideOn(M); return; } }   // v1.0.289
     S.armor = newShield(); gcaRecharge.reset(); arm();
     const p = spawnSpot(M); S.quick = !isBr() && !first;
     ctrl.reset({ x: p.x, y: ground(p.x, p.z) + (isBr() ? 125 : first ? 85 : 62), z: p.z }, Math.atan2(S.zone.x - p.x, S.zone.z - p.z)); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.grounded = false; prev = ctrl.snapshot();
@@ -71295,6 +71640,7 @@ const gcaBR = (() => {
     S.can = null; S.shot = { q, t: 0 }; S.dropT = 0; S.rim = 1e9; gcaCannon.unmark(); try { gcaFeel.rumble(1, .8, 380); } catch (_) {} rig.kick(.6); rig.pitch = .3;
   }
   function canFrame(f) {   // before anything else reads your buttons, so the click that fires the cannon doesn't fire a gun
+    if (S.ride) { f.attackHeld = f.aim = f.sprint = f.wheelHeld = false; f.dpadHeld = ''; for (const k of ['jump', 'dodge']) input.latched[k] = false; for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune', 'equip']) input.takeUiEdge(k); return; }   // v1.0.289
     gfFreeze(f); const C = S.can, G = S.post; if (!C && !G) return; if (G) { G.zoom = !!f.aim || TOUCH && S.t - G.shotAt > 1.2; f.wheelHeld = false; f.dpadHeld = ''; } const go = input.takeUiEdge('attack') | (input.latched.jump ? 1 : 0); f.attackHeld = f.aim = f.sprint = false; for (const k of ['jump', 'dodge']) input.latched[k] = false; for (const k of ['heavy', 'spell', 'heal', 'rune', 'equip']) input.takeUiEdge(k); if (go && G) lob(); else if (go && C && C.at > .5) fire();
   }
   function flight(wx, wz, dt) {
@@ -71306,6 +71652,7 @@ const gcaBR = (() => {
   function dropStep(wx, wz, f, e, dt) {
     if (S.can) { const s = Math.sin(rig.yaw), k = Math.cos(rig.yaw); rig.yaw += (wx * k - wz * s) * .6 * dt; rig.pitch += (wx * s + wz * k) * .5 * dt; loaded(dt); return; }   // v1.0.167: the stick or WASD turn it too
     if (S.post) { postStep(wx, wz, dt); return; }   // v1.0.262
+    if (S.ride) { rideStep(f, dt); return; }   // v1.0.289
     if (S.shot) { flight(wx, wz, dt); return; }
     S.dropT += dt; const above = ctrl.pos.y - ground(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y);
     if (!S.chute && (e.jump && S.dropT > .3 || above < (S.quick ? 27 : 40))) { deploy(); S.chT = 0; }
@@ -71412,17 +71759,17 @@ const gcaBR = (() => {
   function onKill(m) {   // everyone: the feed, the banner, your medals
     if (m.cs) addCase(m.cs, true); const v = S.ents.get(m.v), k = S.ents.get(m.kr), M = me(); if (!v || !M) return;
     if (m.w === 'stomp') gcaShrink.flat(v);   // v1.0.272
-    gcaBattle.kill(v); v.dead = true; v.down = false; if (m.pl) { v.place = m.pl; if (squads()) for (const e of S.ents.values()) if (e.team === v.team) e.place = m.pl; } if (v.bot) v.dieT = 0;
+    gcaBattle.kill(v); v.dead = true; v.down = false; if (isMow()) mowed(k, v); if (m.pl) { v.place = m.pl; if (squads()) for (const e of S.ents.values()) if (e.team === v.team) e.place = m.pl; } if (v.bot) v.dieT = 0;
     if (m.h && k) try { const D = new THREE.Vector3(fin(v.x) - fin(k.x), .1, fin(v.z) - fin(k.z)); if (D.lengthSq() < .1) D.set(0, .1, 1); if (v === M) { if (rig.blend < .5) gcaGore.burst(hero, D, hero); } else gcaGore.burst(v, D, v.bot ? undefined : (net.remotes.get(v.pid) || {}).view); } catch (e) { console.warn('GCA gore:', e); }   // v1.0.150: a headshot that kills
     v.manned = false; v.po = fin(m.po, -1); if (Array.isArray(m.sw) && k) { k.dead = k.down = false; k.po = -1; k.dieT = 0; for (const [id, pl] of m.pls || []) { const e = S.ents.get(id); if (e) e.place = pl; } }   // v1.0.262
     feed(k, v, k ? m.w === 'cball' ? 'cannonballed' : partyFeed(m.w) ? partyFeed(m.w) : m.h ? 'headshot' : held(k.pid) ? 'clobbered' : 'eliminated' : m.dk ? 'The darkness took' : giantName(m.kr) ? giantName(m.kr) + (m.kr === 'zed' ? ' got' : ' flattened') : 'is out:');
     if ((isGrif() || isGg() || isFi()) && k && k !== M && !(k.bot && isHost()) && (k.bot ? k.gun : ((net.remotes.get(k.pid) || {}).gx || {}).g) === 'hammer' && v.x != null) slamFx(v);   // v1.0.189: somebody else's hammer
     if (S.spec === v) S.spec = k && !k.dead && !squads() ? k : null;
-    if (k === M && v !== M && foe(M, v)) {   // v1.0.174: shooting your own team earns nothing
+    if (k === M && v !== M && (foe(M, v) || m.w === 'mow')) {   // v1.0.174: shooting your own team earns nothing
       gcaLevel.kill(v.bot ? 'bot' : 'player');   // v1.0.238
       S.streak++; S.multi = S.multi && S.t - S.multiT < gcaCaller.WINDOW ? S.multi + 1 : 1; S.multiT = S.t;
       const medal = gcaCaller.kill(S.multi, S.streak);   // v1.0.174
-      big(medal || (m.h ? 'Headshot' : 'Eliminated'), v.name, medal ? 2.2 : 1.4); try { gcaGun.hitmark('kill'); gcaFeel.kill(); } catch (_) {}
+      big(medal || (m.h ? 'Headshot' : m.w === 'mow' ? 'Mowed!' : 'Eliminated'), v.name, medal ? 2.2 : 1.4); try { gcaGun.hitmark('kill'); gcaFeel.kill(); } catch (_) {}
     }
     partyBig(k, v, m.w);   // v1.0.190
     if (Array.isArray(m.sw) && k) { feed(k, null, 'is back in'); if (k === M) comeBack(m, v); } if (v === M && v.po >= 0) S.manT = 2.8;   // v1.0.262
@@ -71436,6 +71783,7 @@ const gcaBR = (() => {
       A.sort((a, b) => a.place - b.place || b.k - a.k); finish(A[0] || null); return; }
     if (isZed()) { if (S.clock > 3 && [...S.ents.values()].every(out) && !(S.down && S.down.self)) finish(1); return; }   // v1.0.180: nobody left standing
     if (isBoss()) { if (S.limit && S.clock >= S.limit || S.ents.size > 1 && S.clock > 3 && [...S.ents.values()].every(out)) finish(1); return; }   // v1.0.159: everyone on the ground at once, or out of time
+    if (isMow()) { mowCheck(); return; }   // v1.0.289
     if (isGf() || isRace()) return;   // v1.0.190: gfTick, raceTick
     const goal = isGg() ? LADDER.length * per() : isBall() ? S.cfg.hold : isCtf() ? S.cfg.flags : isGrif() ? S.cfg.goals : S.cfg.score, T = teams(), R = ranked(), a = T ? Math.max(...S.team) : R[0] ? R[0].s : 0, b = T ? Math.min(...S.team) : R[1] ? R[1].s : -1e9;
     if (goal && a >= goal || S.ot && Math.floor(a) > Math.floor(b)) return finish(T ? S.team[0] > S.team[1] ? 0 : 1 : R[0]);
@@ -71444,15 +71792,15 @@ const gcaBR = (() => {
   }
   function finish(w) { const win = w == null ? '' : typeof w === 'number' ? 't' + w : w.pid; sendState(); send({ o: 'end', w: win, pl: [...S.ents.values()].map(e => [e.pid, e.place || 0]) }); showEnd(win); }
   function showEnd(win) {
-    if (S.ended) return; S.ended = true; S.down = S.help = null; S.lost = win === 't1'; if (S.boss) endAct(S.boss); leaveCar(); S.dropping = false; S.can = S.shot = null; gcaCannon.unmark(); blackout(false, 9); const M = me();
+    if (S.ended) return; S.ended = true; S.down = S.help = null; S.lost = win === 't1'; if (S.boss) endAct(S.boss); leaveCar(); S.dropping = !!S.ride; S.can = S.shot = null; gcaCannon.unmark(); blackout(false, 9); const M = me();
     if (health.dead) { clearTimeout(deathTimer); }
     const T = teams(), w = S.ents.get(win), sq = squads(), won = isRace() ? M.fin > 0 && place(M) === 1 : T ? win === 't' + M.team : win === M.pid || sq && !!w && w.team === M.team, R = ranked();
-    const title = isRace() ? M.rs < 0 || !M.fin ? won || !S.ents.get(win) || M.rs >= 0 && !M.fin ? 'Out of time' : S.ents.get(win).name + ' wins' : won ? 'You win' : 'You finished ' + nth(place(M)) : !win ? 'Draw' : won ? sq ? 'Your squad wins' : 'You win' : T ? TEAM[+win.slice(1)].n + ' team wins' : (w ? w.name : 'Nobody') + (sq && w ? '\'s squad wins' : ' wins'), boss = isBoss(), nb = boss ? giantList(S.cfg).length : 0;   // v1.0.159
+    const title = isRace() ? M.rs < 0 || !M.fin ? won || !S.ents.get(win) || M.rs >= 0 && !M.fin ? 'Out of time' : S.ents.get(win).name + ' wins' : won ? 'You win' : 'You finished ' + nth(place(M)) : isMow() ? mowTitle(win, M) : !win ? 'Draw' : won ? sq ? 'Your squad wins' : 'You win' : T ? TEAM[+win.slice(1)].n + ' team wins' : (w ? w.name : 'Nobody') + (sq && w ? '\'s squad wins' : ' wins'), boss = isBoss(), nb = boss ? giantList(S.cfg).length : 0;   // v1.0.159
     const row = isRace() ? e => '<tr class="' + (e === M ? 'me' : '') + '"><td style="color:' + colour(e) + '">' + (e.rs < 0 ? '' : place(e) + '. ') + esc(e.name) + (e.bot ? ' <small>bot</small>' : '') + '</td><td>' + (e.fin ? lapTime(e.fin) : e.rs < 0 ? 'Watched' : 'Not finished') + '</td><td>' + (e.bl ? lapTime(e.bl) : '') + '</td><td>' + (String(e.rk).startsWith('m:') && gcaRacing.nameOf(e.rk) || '') + '</td></tr>' : e => '<tr class="' + (e === M ? 'me' : '') + '"><td style="color:' + colour(e) + '">' + esc(e.name) + (e.bot ? ' <small>bot</small>' : '') + '</td>' + (isBr() ? '<td>#' + (e.place || '?') + '</td>' : '<td>' + points(e) + '</td>') + '<td>' + (isBoss() ? e.rv || 0 : e.k) + '</td><td>' + e.d + '</td></tr>';
     const zr = isZed() && S.z ? S.z.r : 0; let zb = ''; if (zr) { const D = settings.data, best = D.gcaZedBest | 0; zb = zr > best ? 'Your best yet' : 'Your best is round ' + best; if (zr > best) { D.gcaZedBest = zr; try { settings.save(); } catch (_) {} } }   // v1.0.180
     const host = isHost(), el = ui.end = document.createElement('div'); el.id = 'gm-end';
-    el.innerHTML = '<div class="card' + (won ? ' won' : '') + '"><h2>' + esc(isZed() ? 'You made it to round ' + zr : boss ? won ? 'You beat the ' + (nb > 1 ? 'giants' : 'giant') : S.boss && !S.boss.dead ? S.boss.name + ' wins' : 'Out of time' : title) + '</h2><p>' + esc(GCA_MODES[S.cfg.mode].n) + (isZed() ? ' · ' + zb + ' · ' + clockText(S.clock) : boss ? ' · ' + Math.min(nb, S.bossI || 0) + ' of ' + nb + ' beaten in ' + clockText(S.clock) : isBr() ? ' · ' + (sq ? 'your squad' : 'you') + ' finished #' + (M.place || '?') : T ? ' · Blue ' + Math.floor(S.team[0]) + ', Red ' + Math.floor(S.team[1]) : '') + (isRace() ? ' · ' + goalText() : '') + '</p><div class="gm-tb"><table><tr>' + (isRace() ? '<th>Racer</th><th>Time</th><th>Best lap</th><th>Car</th>' : '<th>Player</th><th>' + (isBr() ? 'Place' : boss ? 'Damage' : isBall() ? 'Ball time' : isCtf() ? 'Flags' : isGrif() ? 'Goals' : isZed() ? 'Points' : isGg() ? 'Weapon' : 'Score') + '</th><th>' + (boss ? 'Revives' : 'Kills') + '</th><th>Deaths</th>') + '</tr>' + (T ? [...R].sort((a, b) => a.team - b.team || b.s - a.s) : R).map(row).join('') + '</table></div><div class="bt">' + (host ? '<button class="again">Play again</button>' : '<span class="wait">The host picks what\'s next</span>') + '<button class="home">Home screen</button></div></div>';
-    if (won && !M.dead) try { gcaMoves.cheer(); } catch (_) {}   // v1.0.143
+    el.innerHTML = '<div class="card' + (won ? ' won' : '') + '"><h2>' + esc(isZed() ? 'You made it to round ' + zr : boss ? won ? 'You beat the ' + (nb > 1 ? 'giants' : 'giant') : S.boss && !S.boss.dead ? S.boss.name + ' wins' : 'Out of time' : title) + '</h2><p>' + esc(GCA_MODES[S.cfg.mode].n) + (isZed() ? ' · ' + zb + ' · ' + clockText(S.clock) : boss ? ' · ' + Math.min(nb, S.bossI || 0) + ' of ' + nb + ' beaten in ' + clockText(S.clock) : isBr() ? ' · ' + (sq ? 'your squad' : 'you') + ' finished #' + (M.place || '?') : isMow() ? ' · ' + mowDone() + '% of the lawn mowed' : T ? ' · Blue ' + Math.floor(S.team[0]) + ', Red ' + Math.floor(S.team[1]) : '') + (isRace() ? ' · ' + goalText() : '') + '</p><div class="gm-tb"><table><tr>' + (isRace() ? '<th>Racer</th><th>Time</th><th>Best lap</th><th>Car</th>' : '<th>Player</th><th>' + (isBr() ? 'Place' : boss ? 'Damage' : isBall() ? 'Ball time' : isCtf() ? 'Flags' : isGrif() ? 'Goals' : isZed() ? 'Points' : isGg() ? 'Weapon' : 'Score') + '</th><th>' + (boss ? 'Revives' : 'Kills') + '</th><th>Deaths</th>') + '</tr>' + (T ? [...R].sort((a, b) => a.team - b.team || b.s - a.s) : R).map(row).join('') + '</table></div><div class="bt">' + (host ? '<button class="again">Play again</button>' : '<span class="wait">The host picks what\'s next</span>') + '<button class="home">Home screen</button></div></div>';
+    if (won && !M.dead && !S.ride) try { gcaMoves.cheer(); } catch (_) {}   // v1.0.143
     document.body.append(el); if (!won && win && !(isRace() && M.rs < 0)) try { gcaFeel.lose(); } catch (_) {} S.again = online() && net.public && host ? 15 : 0;
     try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {}
     const a = el.querySelector('.again'); if (a) { a.onclick = again; a.focus(); } el.querySelector('.home').onclick = () => gcaHome.open();
@@ -71560,6 +71908,145 @@ const gcaBR = (() => {
     for (const e of raceOrder().reverse()) { if (e.rs < 0 || e.x == null || e === M) continue; const p = at(e.x, e.z); c.fillStyle = e.bot ? '#ff6b6b' : '#4dabf7'; c.strokeStyle = '#101822'; c.lineWidth = 1.5; c.beginPath(); c.arc(p[0], p[1], 4, 0, 7); c.fill(); c.stroke(); }
     if (M.rs >= 0 && M.x != null) { const p = at(M.x, M.z), a = Math.PI - M.yaw; c.save(); c.translate(p[0], p[1]); c.rotate(a); c.fillStyle = '#ffcc00'; c.strokeStyle = '#101822'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -8); c.lineTo(6, 6); c.lineTo(0, 3); c.lineTo(-6, 6); c.closePath(); c.stroke(); c.fill(); c.restore(); }
   }
+
+  // ---------- Mowed Down (v1.0.289) ----------
+  // (CM: "We can also make a game where everyone is small like they were hit by a shrink ray and 1 person is on a lawn mower mowing the grass
+  // down and you have to run away, when you get ran over you spawn in as a full size person on a lawn mower similar to how zombies works")
+  // e.team: 0 = tiny, 1 = on a mower. The map (gcaYard) is twelve times too big, so the tiny ones are just people and a mower is MOWX times
+  // the one in town. e.gm = the mower on screen of whoever rides one: { P: its parts, k: how far it has grown, v, h, x, z }.
+  //  · your own mower: S.ride = { x, z, h, v, st }. It takes the place of walking, as the cannon does (dropStep), and S.dropping stays on.
+  //  · a bot's: b.mr, the same thing, driven by the host. Another player's: their own game drives it ('mw' in net()), here it is only drawn.
+  //  · whoever drives says who it caught (the host for its bots), and everybody cuts the same grass under every mower they see.
+  const isMow = () => isM('mow'), MOWX = 12, GO_MOW = 12, WAVES = [], onMower = e => isMow() && e.team === 1 && !e.dead, yardMap = () => gcaArena.S.court && gcaArena.S.court.yard ? gcaArena.S.court : null, started = () => S.clock >= GO_MOW;
+  const tinies = () => [...S.ents.values()].filter(e => e.team === 0 && !e.dead && e.x != null), mowers = () => [...S.ents.values()].filter(e => onMower(e) && e.x != null), MPAINT = [0xd3201f, 0xe8861a, 0x2e8b32, 0x2b62c4, 0xf2b705, 0x7b3fb0];
+  function mowTeams(C, list) {   // host: who starts on the mower
+    for (const p of list) p.team = 0; const bots = list.filter(p => p.bot), people = list.filter(p => !p.bot), p = C.mfirst === 'you' ? list[0] : C.mfirst === 'bot' && bots.length ? pick(bots) : C.mfirst === 'bot' ? pick(people) : pick(list); if (list.length > 1) p.team = 1;
+  }
+  function mowSpot(e) {
+    const M = yardMap(), A = M.at, start = { x: A.x, z: A.z - 62 }; if (e.team === 1 && !started()) return { x: start.x, z: start.z, y: A.y, h: 0 }; let best = null, bd = -1e9; const T = tinies(), G = mowers().filter(o => o !== e);
+    for (let i = 0; i < 40; i++) { const x = A.x + rnd(-108, 108), z = A.z + rnd(-98, 108); if (!M.free(x, z, e.team === 1 ? 12 : 2.5)) continue;
+      const near = L => L.length ? Math.min(...L.map(o => Math.hypot(o.x - x, o.z - z))) : 200, d = e.team === 1 ? Math.min(60, near(T)) + Math.min(40, near(G)) : started() ? near(G) : Math.min(130, Math.hypot(x - start.x, z - start.z)) + Math.min(14, near(T)) + rnd(0, 25); if (d > bd) { bd = d; best = { x, z }; } }
+    best = best || start; return { ...best, y: A.y, h: Math.atan2(A.x - best.x, A.z - best.z) };
+  }
+  // one step of a mower. gas, steer: -1..1 (right is +). It turns in about fourteen metres, tall grass holds it back a little
+  function mowStep(m, gas, steer, brake, dt, top = 1) {
+    const M = yardMap(), fx = Math.sin(m.h), fz = Math.cos(m.h), max = (gcaGrass.tall(m.x + fx * 9, m.z + fz * 9) ? 10.4 : 12.2) * top, want = brake ? 0 : gas > 0 ? max * gas : 5.5 * gas, rate = brake || want * m.v < 0 ? 17 : Math.abs(want) > Math.abs(m.v) ? 6.5 : 8;
+    m.v += Math.max(-rate * dt, Math.min(rate * dt, want - m.v)); m.st += (steer - m.st) * (1 - Math.exp(-7 * dt)); m.h = wrapA(m.h - m.st * .9 * Math.max(-1, Math.min(1, m.v / 5)) * (1 - .22 * Math.min(1, Math.abs(m.v) / 12)) * dt);
+    const x0 = m.x, z0 = m.z; m.x += Math.sin(m.h) * m.v * dt; m.z += Math.cos(m.h) * m.v * dt; let bump = false;
+    for (let i = 0; i < 2; i++) for (const k of [5, -2.4]) { const px = m.x + Math.sin(m.h) * k, pz = m.z + Math.cos(m.h) * k, q = M.push(px, pz, 6.3); if (q[2]) { m.x += q[0] - px; m.z += q[1] - pz; bump = true; } }
+    for (const o of mowers()) { if (o === m.e || o.x == null) continue; const dx = m.x - o.x, dz = m.z - o.z, d = Math.hypot(dx, dz); if (d < 15) { const k = Math.min((15 - d) * .5, 9 * dt); m.x += (dx / (d || 1) || 1) * k; m.z += dz / (d || 1) * k; } }
+    m.hit = 0; if (bump) { const real = ((m.x - x0) * Math.sin(m.h) + (m.z - z0) * Math.cos(m.h)) / dt; if (Math.abs(real) < Math.abs(m.v) * .7) { m.hit = Math.abs(m.v - real); m.v = real * .9; } }
+  }
+  // the deck of k's mower against everybody it can reach
+  function mowCatch(k, x, z, h, v) {
+    if (S.ended || !started() || Math.abs(v) < .8 || (k.gm && k.gm.k < .9)) return; const s = Math.sin(h), c = Math.cos(h);
+    for (const t of tinies()) { const dx = t.x - x, dz = t.z - z, along = dx * s + dz * c, side = Math.abs(dx * c - dz * s); if (along < -6 || along > 11.2 || side > 8.7 || t.y - yardMap().at.y > 9 || t.gotT > S.t) continue; t.gotT = S.t + 1.3;
+      if (k === me()) { if (t.bot && isHost()) hurtBot(t, 400, k.pid, false, 'mow'); else sendTo(t.bot ? 'h' : t.pid, { o: 'hit', v: t.pid, n: 400, h: 0, w: 'mow' }); } else hurtEnt(t, 400, k, false, 'mow'); }
+  }
+  // ---- you on a mower
+  function rideOn(M) {
+    const p = mowSpot(M); S.ride = { e: M, x: p.x, z: p.z, h: p.h, v: 0, st: 0, hit: 0, look: 9 }; S.dropping = true; S.chute = false; S.can = S.shot = S.post = null; S.safeT = 1; S.armor = 0; ctrl.reset({ x: p.x, y: p.y + .02, z: p.z }, p.h); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.grounded = true; prev = ctrl.snapshot(); rig.yaw = p.h; rig.pitch = 0; rig.pivotInit = false; M.x = p.x; M.y = p.y; M.z = p.z; M.yaw = p.h; S.mcam = null;
+    S.inv = new Set(); S.belt = { grenade: 0, sticky: 0, molotov: 0 }; selectCityWeapon('');
+  }
+  function rideOff() { if (!S.ride) return; S.ride = null; S.dropping = false; hero.root.scale.setScalar(1); }
+  function rideStep(f, dt) {
+    const R0 = S.ride, go = started() && !S.ended, gas = Math.abs(f.carGas || 0) > .05 ? f.carGas : f.moveY || 0; const y0 = rig.yaw; mowStep(R0, go ? Math.max(-1, Math.min(1, gas)) : 0, go ? Math.max(-1, Math.min(1, f.moveX || 0)) : 0, !go || !!f.carHandbrake, dt);
+    if (R0.hit > 3) { try { rig.kick(Math.min(.5, R0.hit * .05)); sfx.play('punch_final', { vol: .5, rate: .45 }); gcaFeel.rumble(.6, .5, 160); } catch (_) {} }
+    if (R0.was != null && Math.abs(wrapA(y0 - R0.was)) > .002) R0.look = 0; R0.look += dt; if (R0.look > .9) rig.yaw += wrapA(R0.h - rig.yaw) * (1 - Math.exp(-2.6 * dt)); R0.was = rig.yaw;   // the view swings round behind you unless you look about
+    ctrl.pos.x = R0.x; ctrl.pos.y = yardMap().at.y; ctrl.pos.z = R0.z; ctrl.facing = R0.h; ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.grounded = true;
+  }
+  // ---- everybody's mowers, every frame
+  function mount(e) { const P = gcaMower.make(MPAINT[[...S.ents.keys()].indexOf(e.pid) % MPAINT.length]); P.base = null; scene.add(P.g); e.gm = { P, k: .07, v: 0, h: e.yaw || 0, x: e.x, z: e.z, clip: 0, cx: e.x, cz: e.z }; try { gcaFeel.play('zpower', { vol: e === me() ? .7 : .3, gap: 200 }); } catch (_) {} }
+  function unmount(e) { const G = e.gm; if (!G) return; e.gm = null; G.P.g.removeFromParent(); G.P.g.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); if (e.fig) e.fig.view.root.scale.setScalar(1); const rp = !e.bot && net && net.remotes.get(e.pid); if (rp && rp.view) rp.view.root.scale.setScalar(1); }
+  const mowSrc = e => { const G = e && e.gm; return G && S.on ? { x: G.x, y: yardMap() ? yardMap().at.y : 0, z: G.z, h: G.h, vx: Math.sin(G.h) * G.v, vz: Math.cos(G.h) * G.v, S: MOWX, P: G.P } : null; };
+  function placeMower(e, x, y, z, h) { const G = e.gm; if (!G) return; G.x = x; G.z = z; G.h = h; G.P.g.position.set(x, y, z); G.P.g.rotation.y = h; G.P.g.scale.setScalar(MOWX * G.k); G.P.g.updateMatrixWorld(true); }
+  function mowTick(dt) {
+    const Y = yardMap(), M = me(); if (!Y) return; Y.tick(S.t); S.out = S.wet = 0; if (S.wall) S.wall.visible = false; const big_ = !!S.ride || M.dead;
+    Y.yard.view = () => S.on && (!!S.ride || me() && me().dead); Y.yard.low = big_ || rig.mode === 'first' && rig.blend > .5 ? null : v => { v.set(camera.position.x, camera.position.z, ctrl.pos.x, ctrl.pos.z); return 2.1; };
+    let near = 1e9; for (const e of S.ents.values()) {
+      if (!onMower(e) || e.x == null) { if (e.gm) unmount(e); continue; } if (!e.gm) mount(e); const G = e.gm, mine = e === M; G.k += (1 - G.k) * (1 - Math.exp(-5 * dt));
+      const x0 = G.x, z0 = G.z, h0 = G.h, v = mine ? S.ride ? S.ride.v : 0 : e.mr ? e.mr.v : ((e.x - x0) * Math.sin(e.yaw) + (e.z - z0) * Math.cos(e.yaw)) / dt; G.v += (Math.max(-7, Math.min(14, v)) - G.v) * (1 - Math.exp(-(mine || e.mr ? 30 : 8) * dt));
+      if (mine) { if (S.ride) { G.h = S.ride.h; G.x = ctrl.pos.x; G.z = ctrl.pos.z; } } else placeMower(e, e.x, Y.at.y, e.z, h0 + wrapA(e.yaw - h0) * (1 - Math.exp(-22 * dt)));
+      const on = started(), st = mine ? S.ride ? S.ride.st : 0 : Math.max(-1, Math.min(1, -wrapA(G.h - h0) / dt)); G.P.load = Math.max(0, (G.P.load || 0) - dt); gcaMower.spin(G.P, G.v / MOWX * 1.6, st, dt, on, G.P.load || 0);
+      const d = mine ? 0 : Math.hypot(G.x - camera.position.x, G.z - camera.position.z); if (on) { gcaMower.hum(e.pid, mine ? .9 : 1.5 * Math.max(0, 1 - d / 150) ** 2, .15 + Math.abs(G.v) / 13 * .8 - (G.P.load || 0) * .3, .42); if (!mine) near = Math.min(near, d); }
+      if (on && G.k > .8) { const s = Math.sin(G.h), c = Math.cos(G.h), l = Math.hypot(G.x - G.cx, G.z - G.cz), n = Math.min(6, Math.ceil(l / 3)); let cut = 0; for (let i = 1; i <= Math.max(1, n); i++) { const q = n ? i / n : 1, x = G.cx + (G.x - G.cx) * q, z = G.cz + (G.z - G.cz) * q; cut += gcaGrass.cut(x + s * 1.2, z + c * 1.2, 8.4); } G.cx = G.x; G.cz = G.z;
+        if (isHost() && !S.ended) e.s += cut * .01; G.clip = Math.min(10, G.clip + cut * .22); if (G.clip >= 1 && d < 190) { const k = Math.min(TOUCH ? 2 : 5, Math.floor(G.clip)); G.clip -= k; gcaMower.clip(mowSrc(e), k); } }
+      if (mine && S.ride) mowCatch(e, S.ride.x, S.ride.z, S.ride.h, S.ride.v); else if (e.mr && isHost()) mowCatch(e, e.mr.x, e.mr.z, e.mr.h, e.mr.v);
+    }
+    S.mnear = near; gcaGrass.part(tinies().filter(e => e !== M && (e.sp || 0) > 1.2).map(e => [e.x, e.z, Math.hypot(e.x - ctrl.pos.x, e.z - ctrl.pos.z)]).sort((a, b) => a[2] - b[2]), S.ride ? 3.2 : 1.6); if (isHost() && started() && !S.ended) for (const e of tinies()) e.s += dt;
+    if (S.mgo !== started()) { S.mgo = started(); if (S.mgo) big(M.team ? 'Mow them down!' : 'Run!', M.team ? tinies().length + ' tiny people are in the grass' : 'The mower is coming', 2.2); }
+    if (isHost() && started() && !S.ended && S.ents.size > 1 && !mowers().length && ![...S.ents.values()].some(e => e.team === 1)) { const L = tinies(); if (L.length > 1) { const e = pick(L); send({ o: 'mw', v: e.pid }); mowNext(e); } }   // whoever had the mower left the game
+  }
+  function mowNext(e) { if (!e || e.team === 1) return; e.team = 1; if (e === me()) { rideOn(e); big('You\'re on the mower', 'Mow them down', 2.2); } else if (e.bot && isHost()) spawnBot(e); feed(e, null, 'got on the mower'); }
+  // ---- what it looks like: you, a bot, another player on the seat
+  function rideSeat() { const M = me(), G = M && M.gm; if (!S.ride || !G || !hero.loaded) return; const R0 = hero.root; placeMower(M, R0.position.x, yardMap().at.y, R0.position.z, S.ride.h); gcaMower.sit(hero, G.P, MOWX * G.k); R0.visible = true; }
+  function rideFig(b, t) { const V = b.fig.view; V.update(t, { x: b.x, y: b.y, z: b.z, facing: b.yaw, speed: 0, vx: 0, vz: 0, vy: 0, grounded: true, airTime: 0, strafe: false, dodging: false, dodgeU: 0, hideHead: false, lowHp: 0, swim: false, crouch: 0 }); if (b.fig.gunG) b.fig.gunG.visible = false; gcaMower.sit(V, b.gm.P, MOWX * b.gm.k); }
+  function mowRemote(rp, e, here) {   // after the net code put them where they are
+    const v = rp.view, R0 = v.root; if (rp.dead || e.dead) { R0.visible = false; return; } if (!(rp.gx || {}).mw) { if (rp.satBig) { rp.satBig = false; R0.scale.setScalar(1); } rp.mwP = null; return; }
+    rp.mwP = { x: R0.position.x, y: R0.position.y, z: R0.position.z }; rp.mwY = R0.rotation.y; if (here && e.gm) { rp.satBig = true; gcaMower.sit(v, e.gm.P, MOWX * e.gm.k); }
+  }
+  // ---- somebody went under
+  function mowed(k, v) {
+    const M = me(); let look = null; try { if (v === M) look = gcaMower.lookOf({ model: hero.model || hero.root }); else if (v.fig) look = gcaMower.lookOf({ model: v.fig.model }); else { const rp = net && net.remotes.get(v.pid); if (rp && rp.view.model) look = gcaMower.lookOf({ model: rp.view.model }); } } catch (_) {} look = look || { shirt: 0xc8141c, pants: 0x333344, skin: 0xd2a077 };
+    if (k && k.gm) { gcaMower.feed(() => mowSrc(k), look); k.gm.P.load = 1; const d = Math.hypot(k.gm.x - camera.position.x, k.gm.z - camera.position.z); gcaMower.grind(Math.max(.15, 1 - d / 160), .7); if (k === M) { try { rig.kick(.35); gcaFeel.rumble(.9, .7, 260); } catch (_) {} } }
+    if (v.fig) v.fig.view.root.visible = false; if (v.team === 0) { v.team = 1; if (v === M) { S.spec = k || null; S.specP = null; big('Mowed down!', 'You get the next mower', 2.6); } const n = tinies().length; if (k !== M && v !== M && n === 1 && tinies()[0] === M) big('You\'re the last one', 'Keep running', 2); }
+  }
+  // ---- bots: the tiny ones hide and run, the ones on mowers hunt what they can see, or else mow the lawn
+  function mowBot(b, dt) { if (b.team === 1) { mowDrive(b, dt); return; } b.think -= dt; if (b.think <= 0) { b.think = rnd(.18, .34); tinyThink(b); } botMove(b, dt); const a = b.sp > .6 ? b.dir : b.face ?? b.yaw; turn(b, a, dt, 9); }
+  function tinyThink(b) {
+    const Y = yardMap(), A = Y.at, K = S.cfg.diff ?? 1, L = started() ? mowers() : []; let scared = false; const sight = [34, 44, 54, 64][K];
+    for (const m of L) { const h = m.gm ? m.gm.h : m.yaw, dx = b.x - m.x, dz = b.z - m.z, d = Math.hypot(dx, dz), along = dx * Math.sin(h) + dz * Math.cos(h), side = Math.abs(dx * Math.cos(h) - dz * Math.sin(h)); if (d < 21 || d < sight && along > -6 && side < 17) { scared = true; break; } }
+    if (scared) {
+      b.idle = 0; if (b.goal && b.run0 > S.t && Math.hypot(b.goal.x - b.x, b.goal.z - b.z) > 2) { b.want = 'sprint'; return; } let best = null, bs = -1e9; const a0 = rnd(0, TAU);
+      for (let i = 0; i < 14; i++) { const a = a0 + i / 14 * TAU, r = 11.5, x = b.x + Math.sin(a) * r, z = b.z + Math.cos(a) * r; if (!Y.free(x, z, 1.2)) continue; let s = 1e9; for (const m of L) { const h = m.gm ? m.gm.h : m.yaw, dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz), along = dx * Math.sin(h) + dz * Math.cos(h), side = Math.abs(dx * Math.cos(h) - dz * Math.sin(h)); s = Math.min(s, d * .55 + (along > -6 ? side * 1.5 : 26 + side * .5)); } const edge = Math.max(Math.abs(x - A.x), Math.abs(z - A.z)); if (edge > 104) s -= (edge - 104) * .9; s += rnd(0, 7 - K * 2); if (s > bs && clearWay(b, x, z)) { bs = s; best = { x, z, y: A.y }; } }
+      if (best) { b.goal = best; b.run0 = S.t + rnd(.5, .95); b.path = b.line = null; b.lineT = 0; } b.want = 'sprint'; return;
+    }
+    if (b.goal && Math.hypot(b.goal.x - b.x, b.goal.z - b.z) < 1.2) { b.goal = null; b.idle = gcaGrass.tall(b.x, b.z) ? rnd(1.5, 7) : rnd(.1, .6); b.face = rnd(0, TAU); } if (b.goal) return; if ((b.idle = (b.idle || 0) - .26) > 0 && gcaGrass.tall(b.x, b.z)) return;
+    let best = null, bs = -1e9; for (let i = 0; i < 9; i++) { const a = rnd(0, TAU), r = rnd(6, 12.5), x = b.x + Math.sin(a) * r, z = b.z + Math.cos(a) * r; if (!Y.free(x, z, 2)) continue; let s = gcaGrass.tall(x, z) ? 30 : 0; for (const m of L) s += Math.min(70, Math.hypot(x - m.x, z - m.z)) * .5; s += rnd(0, 24); if (s > bs) { bs = s; best = { x, z, y: A.y }; } } b.goal = best; b.path = b.line = null; b.lineT = 0; b.want = started() ? 'jog' : 'sprint';
+  }
+  function mowDrive(b, dt) {
+    const m = b.mr || (b.mr = { e: b, x: b.x, z: b.z, h: b.yaw, v: 0, st: 0, hit: 0 }), Y = yardMap(), A = Y.at, K = S.cfg.diff ?? 1; if (!started() || S.ended) { mowStep(m, 0, 0, true, dt); } else {
+      if ((b.think -= dt) <= 0) { b.think = rnd(.3, .55);
+        let best = null, bd = 1e9; if (b.bored < S.t) for (const t of tinies()) { const d = Math.hypot(t.x - m.x, t.z - m.z), hid = gcaGrass.tall(t.x, t.z), run = (t.sp || 0) > 1.2, see = (hid ? run ? 40 : 13 : 95) * [.7, 1, 1.25, 1.6][K]; if (d > see && !(t === b.prey && S.t - b.seenT < 1.6)) continue; if (d <= see && t === b.prey) b.seenT = S.t; const s = d * (t === b.prey ? .65 : 1); if (s < bd) { bd = s; best = t; } }
+        if (best && best !== b.prey) { b.seenT = b.huntT = S.t; } if (best && S.t - b.huntT > 13) { b.bored = S.t + rnd(3, 5); best = b.lawn = null; } b.prey = best; b.aimE = rnd(-1, 1) * [.34, .24, .13, .05][K];
+        if (!best && (!b.lawn || S.t > b.lawn.t || Math.hypot(b.lawn.x - m.x, b.lawn.z - m.z) < 10)) { let L = null, ls = -1e9; for (let i = 0; i < 26; i++) { const x = A.x + rnd(-108, 108), z = A.z + rnd(-76, 108); if (!Y.free(x, z, 9)) continue; const d = Math.hypot(x - m.x, z - m.z), s = (gcaGrass.tall(x, z) ? 60 : 0) - Math.abs(d - 45) * .5 - Math.abs(wrapA(Math.atan2(x - m.x, z - m.z) - m.h)) * 12; if (s > ls) { ls = s; L = { x, z, t: S.t + 11 }; } } b.lawn = L; } }
+      const q = b.prey && !b.prey.dead && b.prey.team === 0 ? b.prey : b.lawn; let gas = .6, st = 0; if (q) { const lead = b.prey === q ? Math.min(1.1, Math.hypot(q.x - m.x, q.z - m.z) / 16) * [0, .25, .5, .8][K] : 0, tx = q.x + (q.vx || 0) * lead, tz = q.z + (q.vz || 0) * lead, d = Math.hypot(tx - m.x, tz - m.z); let a = Math.atan2(tx - m.x, tz - m.z) + (b.prey === q ? b.aimE || 0 : 0);
+        // round whatever is in the way
+        for (const r of [0, .5, -.5, .95, -.95, 1.5, -1.5]) { let ok = true; for (const l of [10, 19]) if (l < d + 4 && !Y.free(m.x + Math.sin(a + r) * l, m.z + Math.cos(a + r) * l, 6.4) && (b.prey !== q || l < d - 7)) { ok = false; break; } if (ok) { a += r; break; } }
+        const o = wrapA(a - m.h); st = Math.max(-1, Math.min(1, -o * 2)); gas = Math.abs(o) > 1.2 ? .55 : 1; if (b.prey === q && d < 21 && Math.abs(o) > .95 && !(b.back > 0)) b.back = .9; }
+      if (!(b.wasT > S.t)) { if (b.wasT && Math.hypot(m.x - b.wasX, m.z - b.wasZ) < 9) { b.bored = S.t + 5; b.prey = b.lawn = null; b.think = 0; b.back = 1.8; } b.wasT = S.t + 7; b.wasX = m.x; b.wasZ = m.z; }   // going round and round, or stuck: something else for a while
+      b.stall = Math.abs(m.v) < 1.2 && !(b.back > 0) ? (b.stall || 0) + dt : 0; if (b.stall > .7) { b.back = 1.3; b.stall = 0; } if (b.back > 0) { b.back -= dt; gas = -1; st = -st || 1; }
+      mowStep(m, gas, st, false, dt, [.78, .87, .96, 1.03][K]); }
+    b.x = m.x; b.z = m.z; b.yaw = m.h; b.fy = b.fs = b.y = A.y; b.up = b.vy = 0; b.vx = Math.sin(m.h) * m.v; b.vz = Math.cos(m.h) * m.v; b.sp = Math.abs(m.v); b.mv = b.sp > .4; b.run = false; b.aim = false;
+  }
+  // ---- the camera: over the blades for the tiny ones, high behind the seat for a mower, and on whoever got you while you wait
+  const mc = new THREE.Vector3(), ml = new THREE.Vector3();
+  function mowCam(camera) {
+    const M = me(); if (!M || window.gcaHome && gcaHome.on || !yardMap()) return false; const y = yardMap().at.y, R0 = S.ride;
+    if (R0 || M.dead || S.ended && M.team === 1) { const k = R0 ? M : S.spec && S.spec.gm ? S.spec : null, G = k && k.gm; if (!G) return !!M.dead; const a = R0 ? rig.yaw : G.h + 2.1, far = R0 ? 43 : 38, g = Math.max(.25, G.k), x = R0 ? hero.root.position.x + Math.sin(R0.h) * .42 * MOWX * G.k : G.x, z = R0 ? hero.root.position.z + Math.cos(R0.h) * .42 * MOWX * G.k : G.z, el = Math.max(.35, Math.min(1.3, (R0 ? .84 : .72) - (R0 ? rig.pitch : 0))), cin = v => Math.max(-117, Math.min(117, v));
+      mc.set(x - Math.sin(a) * Math.cos(el) * far * g, y + 10 * g + Math.sin(el) * far * g, z - Math.cos(a) * Math.cos(el) * far * g); { const A = yardMap().at; mc.x = A.x + cin(mc.x - A.x); mc.z = A.z + cin(mc.z - A.z); } if (!S.mcam || R0) S.mcam = (S.mcam || new THREE.Vector3()).copy(mc); else S.mcam.lerp(mc, .07); camera.position.copy(S.mcam); const ah = R0 ? 21 : -4; ml.set(x + Math.sin(a) * ah * g, y + 4 * g, z + Math.cos(a) * ah * g); camera.lookAt(ml); return true; }
+    S.mcam = null; if (rig.mode === 'first' && rig.blend > .5) return true; const P = hero.root.position, a = rig.yaw, el = Math.max(.1, Math.min(1.2, .44 - rig.pitch)); let l = 8.4; const d = [-Math.sin(a) * Math.cos(el), Math.sin(el), -Math.cos(a) * Math.cos(el)]; try { l = Math.max(1.2, Math.min(l, world.raycast([P.x, P.y + 1.5, P.z], d, l + .5) - .4)); } catch (_) {}
+    camera.position.set(P.x + d[0] * l, P.y + 1.5 + d[1] * l, P.z + d[2] * l); ml.set(P.x + Math.sin(a) * 4, P.y + 1.9 - Math.min(0, el - .44) * 9, P.z + Math.cos(a) * 4); camera.lookAt(ml); const n = S.mnear; if (n < 40 && !S.ended) { const q = (1 - n / 40) * .05; camera.position.x += Math.sin(S.t * 71) * q; camera.position.y += Math.sin(S.t * 83) * q; } return true;
+  }
+  // ---- the words and the map
+  const mowDone = () => Math.round(gcaGrass.done * 100);
+  function mowHud(M) { const T = tinies().length, G = [...S.ents.values()].filter(e => e.team === 1).length; put('at', ui.at, M.team === 0 ? 'Tiny (you)' : 'Tiny'); put('av', ui.av, String(T)); put('zt', ui.zt, M.team === 1 ? 'Mowers (you)' : 'Mowers'); put('zv', ui.zv, String(G)); put('ck', ui.clock, started() ? clockText(S.limit - S.clock) : clockText(GO_MOW - S.clock)); put('gl', ui.goal, started() ? (S.cfg.time ? mowDone() + '% mowed' : 'Mowed: ' + mowDone() + '%') : 'until the mower starts'); }
+  function mowNote(M) {
+    if (M.dead) return ['']; if (!started()) return [S.ride ? 'You\'re on the mower. It starts in ' + Math.ceil(GO_MOW - S.clock) : 'You\'re tiny! Get away from the mower and hide in the grass'];
+    if (S.ride) { const n = tinies().length; if (S.clock < GO_MOW + 14) return [TOUCH ? 'Steer with the stick. Drive over them' : input.device === 'gamepad' ? 'RT to go, LT to back up, left stick to steer' : 'W to go, S to back up, A and D to steer']; return [n === 1 ? 'One left!' : n + ' left. Look for moving grass']; }
+    return S.mnear < 48 ? ['Mower! Run to the side', 1] : S.clock < GO_MOW + 25 ? ['Stay in the tall grass. The mower can\'t turn fast'] : [''];
+  }
+  let mpic = null, mpicT = 0;
+  function mowMap() {   // the whole yard from above, mown strips and all. Mowers show for everyone, tiny people only when they run close by, or near the end
+    const c = ui.radar.getContext('2d'), Y = yardMap(), M = me(); if (!Y) return; const A = Y.at, k = 138 / 240, at = (x, z) => [75 - (x - A.x) * k, 75 - (z - A.z) * k], n = 46;
+    if (!mpic) { mpic = document.createElement('canvas'); mpic.width = mpic.height = n; } if (S.t - mpicT > .6 || S.t < mpicT) { mpicT = S.t; const q = mpic.getContext('2d'); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const X = 120 - (i + .5) / n * 240, Z = 120 - (j + .5) / n * 240; q.fillStyle = gcaGrass.tall(A.x + X, A.z + Z) ? '#3f7d2a' : Z < -80 && Math.abs(X) < 74 ? '#a9a59b' : '#a5cf63'; q.fillRect(i, j, 1, 1); } }
+    c.clearRect(0, 0, 150, 150); c.fillStyle = '#7a5630'; c.fillRect(2, 2, 146, 146); c.imageSmoothingEnabled = false; c.drawImage(mpic, 6, 6, 138, 138); c.fillStyle = '#26351e'; for (const o of Y.obst) { const p = at(A.x + o.x, A.z + o.z); if (o.r) { c.beginPath(); c.arc(p[0], p[1], Math.max(1.5, o.r * k), 0, 7); c.fill(); } else c.fillRect(p[0] - o.a * k, p[1] - o.b * k, o.a * 2 * k, o.b * 2 * k); }
+    const T = tinies(), all = M.team === 0 || T.length < 3 || S.limit && S.limit - S.clock < 30; for (const e of T) { if (e === M || !all && !((e.noise > 0 || (e.sp || 0) > 3) && Math.hypot(e.x - ctrl.pos.x, e.z - ctrl.pos.z) < 75)) continue; const p = at(e.x, e.z); c.fillStyle = '#4dabf7'; c.strokeStyle = '#fff'; c.lineWidth = 1.2; c.beginPath(); c.arc(p[0], p[1], 3, 0, 7); c.fill(); c.stroke(); }
+    const arrow = (x, z, h, col, r) => { const p = at(x, z); c.save(); c.translate(p[0], p[1]); c.rotate(-h); c.fillStyle = col; c.strokeStyle = '#101822'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, -r); c.lineTo(r * .75, r * .8); c.lineTo(0, r * .4); c.lineTo(-r * .75, r * .8); c.closePath(); c.stroke(); c.fill(); c.restore(); };
+    for (const e of mowers()) arrow(e.x, e.z, e.gm ? e.gm.h : e.yaw, e === M ? '#ffcc00' : '#ff4d4d', 8); if (M.team === 0 && !M.dead) arrow(ctrl.pos.x, ctrl.pos.z, ctrl.facing, '#ffcc00', 7);
+  }
+  function mowCheck() { if (S.ents.size < 2 || !started() || S.clock < GO_MOW + 1) return; if (![...S.ents.values()].some(e => e.team === 0)) finish(1); else if (S.limit && S.clock >= S.limit) finish(0); }
+  const mowTitle = (win, M) => win === 't1' ? 'Everybody got mowed' : M.team === 0 ? 'You survived' : tinies().length === 1 ? tinies()[0].name + ' survived' : 'The tiny people survived';
 
   // ---------- the ball, the bomb and the flags (the host decides who has them) ----------
   // v1.0.189 (owner: "Game modes like odd ball, capture the flag, and griff ball (griffball from halo needs to be added)"): one thing to
@@ -71727,12 +72214,13 @@ const gcaBR = (() => {
   // the score of a kill, in the modes that count it their own way: true = done here
   function partyKill(k, v, w) {
     if (isGf()) { if (k && foe(k, v)) k.s++; return true; }
+    if (isMow()) { if (k && foe(k, v)) k.s += 25; return true; }   // v1.0.289
     if (isGg()) { if (!k) back(v); else if (w === 'bat') back(v); else if (foe(k, v)) k.s++; return true; }
     if (isStx() && k && w === 'stone') v.s = 0; return false;
   }
-  function partyFeed(w) { return w === 'pet' ? 'let a pet loose on' : w === 'stomp' ? 'stepped on' : w === 'vacuum' ? 'vacuumed up' : w === 'flamethrower' ? 'burned' : w === 'longbow' ? 'put an arrow in' : w === 'stone' && isStx() ? 'bankrupted' : w === 'bat' && isGg() ? 'set back' : ''; }
+  function partyFeed(w) { return w === 'mow' ? 'mowed' : w === 'pet' ? 'let a pet loose on' : w === 'stomp' ? 'stepped on' : w === 'vacuum' ? 'vacuumed up' : w === 'flamethrower' ? 'burned' : w === 'longbow' ? 'put an arrow in' : w === 'stone' && isStx() ? 'bankrupted' : w === 'bat' && isGg() ? 'set back' : ''; }
   function partyBig(k, v, w) {   // everyone: after the usual words about a kill
-    const M = me(), f = w !== 'pet' && partyFeed(w); if (!f || !k) return;
+    const M = me(), f = w !== 'pet' && w !== 'mow' && partyFeed(w); if (!f || !k) return;
     if (k === M) big(isStx() ? 'Bankrupt!' : 'Set back!', isStx() ? v.name + ' is back to zero' : v.name + ' loses a gun', 2); else if (v === M) big(isStx() ? 'Bankrupt' : 'Set back', isStx() ? k.name + ' hit you with a stone. You\'re back to zero' : k.name + ' took a gun off you', 2.4);
   }
   function partyTick(dt) {
@@ -71881,6 +72369,7 @@ const gcaBR = (() => {
       else { Z.u = Math.min(1, (Z.u || 0) + dt * (S.cfg.storm || 1) / (Z.dur || 28)); const u = Z.u; Z.r = Z.r0 + (Z.nr - Z.r0) * u; Z.x = Z.x0 + (Z.nx - Z.x0) * u; Z.z = Z.z0 + (Z.nz - Z.z0) * u; if (u >= 1) { Z.phase++; Z.wait = Math.max(8, 24 - Z.phase * 3) / (S.cfg.storm || 1); next(); } }
       if (Z.phase === 0 && Z.nr === Z.r) next();
     } else if (br && Z.to) { const k = 1 - Math.exp(-4 * dt); Z.x += (Z.to[0] - Z.x) * k; Z.z += (Z.to[1] - Z.z) * k; Z.r += (Z.to[2] - Z.r) * k; }   // online: the host tells you twice a second, and the wall glides between
+    if (isMow()) return;   // v1.0.289: a fence
     if (isZed()) { S.out = 0; if (ctrl.pos.y < gcaArena.S.low - 2 && !me().dead) { const p = zspot(); ctrl.reset({ x: p.x, y: p.y + .05, z: p.z }, ctrl.yaw || 0); } return; }   // v1.0.180
     if (br) darkTick(Z, dt);
     else { if (!S.wall) S.wall = makeWall(); S.wall.visible = true; S.wall.material.opacity = .13; S.wall.material.color.setHex(0x4dabf7); S.wall.position.set(Z.x, ground(Z.x, Z.z, 60) + 70, Z.z); S.wall.scale.set(Z.r, 1, Z.r); }
@@ -71910,6 +72399,7 @@ const gcaBR = (() => {
     const p = spawnSpot(b); Object.assign(b, { x: p.x, z: p.z, land: p.y, y: p.y + (isBr() ? rnd(100, 125) : first ? rnd(70, 85) : 62), drop: true, chute: false, dead: false, fl: null, h: 100, sh: newShield(), lock: 0, prey: null, goal: null, path: null, line: null, think: rnd(0, .4), cd: rnd(.4, 1.2), react: .5, stuck: 0, hurtT: 9, yaw: rnd(0, TAU), mv: false, down: false, save: null, helpT: 0,
       fy: p.y, fs: p.y, up: 0, vy: 0, vx: 0, vz: 0, sees: false, last: null, hide: null, hideT: 0, idle: 0, scan: 0, scanT: 0, rl: 0, dash: null, burst: 0, trap: 0, want: '', heard: null, err: 0 });
     if (onFeet()) { b.drop = false; b.y = p.y; if (isGf()) b.yaw = Math.atan2(S.at[2][0] - p.x, S.at[2][1] - p.z); }   // v1.0.134: no sky to drop from
+    if (isMow()) { b.yaw = p.h || 0; b.mr = null; b.prey = b.lawn = null; b.back = b.stall = b.bored = b.wasT = 0; b.gun = ''; b.who = b.who || { nerve: .5, hop: 0, side: 1, range: 1 }; return; }   // v1.0.289
     b.can = b.shot = null; { const c = first && b.drop && gcaCannon.on && gcaCannon.give(b.pid, -1, 1); if (c) { const q = gcaCannon.plan(c, { x: p.x, y: p.y, z: p.z }); c.yaw = q.yaw; c.el = q.el; b.can = { c, q, t: rnd(1.6, 8) }; Object.assign(b, gcaCannon.seat(c)); b.yaw = q.yaw; b.vd = 0; } }   // v1.0.167
     b.gun = botGun(b) || (kits() && !isGrif() && !isZed() ? pick(BOT_KIT) : isBr() ? 'glock' : isGrif() ? Math.random() < .6 ? 'hammer' : 'sword' : S.cfg.gun === 'random' ? pick(BR_GUNS) : (START[S.cfg.gun] || START.pistol)[0]); b.mag = magOf(b.gun);
     gcaNades.deal(b); gcaRecharge.botReset(b);   // v1.0.197
@@ -72141,7 +72631,7 @@ const gcaBR = (() => {
     const T = steer(b, dt), carry = held(b.pid), K = S.cfg.diff ?? 1; let wx = 0, wz = 0;
     if (T) {
       const dx = T.x - b.x, dz = T.z - b.z, d = Math.hypot(dx, dz) || 1, end = T === b.goal, back = Math.abs(wrapA(Math.atan2(dx, dz) - b.yaw)) > 1.9;
-      let sp = carry ? carry.k === 'ball' ? 4.1 : carry.k === 'flag' ? 5.6 : 6.2 : b.want === 'sprint' && b.raise > .5 ? PACE.jog : (PACE[b.want] || PACE.jog) * (b.want === 'sprint' ? .94 + K * .04 : 1); if (back) sp *= .75; sp *= gcaVacuum.legs(b); if (end && b.want !== 'fight') sp = Math.min(sp, Math.max(1.4, d * 3));
+      let sp = carry ? carry.k === 'ball' ? 4.1 : carry.k === 'flag' ? 5.6 : 6.2 : b.want === 'sprint' && b.raise > .5 ? PACE.jog : (PACE[b.want] || PACE.jog) * (b.want === 'sprint' ? (.94 + K * .04) * (isMow() ? 1.2 : 1) : 1); if (back) sp *= .75; sp *= gcaVacuum.legs(b); if (end && b.want !== 'fight') sp = Math.min(sp, Math.max(1.4, d * 3));
       wx = dx / d * sp; wz = dz / d * sp;
     }
     for (const o of S.ents.values()) if (o !== b && !o.dead && !o.drop && o.x != null) { const dx = b.x - o.x, dz = b.z - o.z, d = Math.hypot(dx, dz); if (d < 1 && Math.abs(o.y - b.y) < 1.5 && !(gcaShrink.any && (gcaShrink.small(b) || gcaShrink.small(o))) && !(GCA_CLUBS[b.gun] && o === b.prey)) { const k = (1 - d) * 4; wx += (dx / (d || 1) || .5) * k; wz += (dz / (d || 1)) * k; } }   // not through each other
@@ -72224,6 +72714,7 @@ const gcaBR = (() => {
   function botTick(b, dt) {
     if (S.ended) { b.fl = null; b.mv = b.aim = false; b.vx = b.vz = b.sp = 0; b.y = b.drop ? b.y : b.fs; b.up = 0; return; }
     if (b.dead) { if (b.fl && !(b.fl.down > 0)) flyStep(b, Math.min(dt, .1)); else { b.vx = b.vz = 0; b.fl = null; } b.sp = 0; b.mv = false; if (!isBr() && !isZed() && !isGf() && (b.rt -= dt) <= 0) spawnBot(b); return; }
+    if (isMow()) { mowBot(b, Math.min(dt, .1)); return; }   // v1.0.289
     if (b.tug) tugStep(b, Math.min(dt, .1));   // v1.0.266
     if (isGf() && S.g && S.g.ph === 'get') { b.vx = b.vz = b.sp = 0; b.mv = b.aim = false; b.y = b.fs; b.up = 0; return; }   // v1.0.190
     if (isGg() && b.gun !== LADDER[tier(b)]) { b.gun = LADDER[tier(b)]; b.mag = magOf(b.gun); b.rl = 0; b.cd = Math.max(b.cd, .7); }
@@ -72249,6 +72740,7 @@ const gcaBR = (() => {
     if (b.can && !isHost()) gcaCannon.hold(b.can.c, b.yaw);   // v1.0.167
     const inC = b.can ? gcaCannon.seat(b.can.c) : null, dropS = inC ? { on: !b.dead, chute: false, ...inC, yaw: b.can.c.yaw, above: 99, tilt: gcaCannon.tilt(b.can.c) } : { on: !!b.drop && !b.dead, chute: !!b.chute, x: b.x, y: b.y, z: b.z, yaw: b.yaw || 0, above: b.land == null ? 99 : b.y - b.land };   // v1.0.151
     const p = b.fig; if (!p) return; const V = p.view, d = Math.hypot(b.x - camera.position.x, b.z - camera.position.z), carry = held(b.pid);
+    if (isMow()) { if (b.dead) { V.root.visible = false; b.dieT = (b.dieT || 0) + dt; return; } if (b.gm) { b.fell = false; rideFig(b, Math.min(.1, dt)); return; } }   // v1.0.289
     if (!isHost() && dt > 0) { const k = 1 - Math.exp(-10 * dt), vx = (b.x - (b.ox ?? b.x)) / dt, vz = (b.z - (b.oz ?? b.z)) / dt; if (Math.hypot(vx, vz) < 14) { b.vx = (b.vx || 0) + (vx - (b.vx || 0)) * k; b.vz = (b.vz || 0) + (vz - (b.vz || 0)) * k; } b.ox = b.x; b.oz = b.z; b.sp = Math.hypot(b.vx || 0, b.vz || 0); b.raise = (b.raise || 0) + ((b.aim ? 1 : 0) - (b.raise || 0)) * (1 - Math.exp(-10 * dt)); }
     V.root.visible = d < 170 && !(b.dead && b.dieT > 5); if (!V.root.visible || d > 95) gcaDrop.follow(b, null, { ...dropS, hide: d > 260 }, dt); if (!V.root.visible) { if (p.gunG) p.gunG.visible = false; if (b.dead) b.dieT = (b.dieT || 0) + dt; return; }
     if (b.dead && !b.fell && V.crawlW > .5) { b.fell = true; b.dieT = 0; V.playPreview('Dead', false, true, true, { from: 2.02, speed: 1.1, fade: 16 }); }   // v1.0.173: bled out: from hands and knees flat onto the ground
@@ -73007,6 +73499,7 @@ const gcaBR = (() => {
     else if (m.o === 'prep') prep(m);   // v1.0.166
     else if (!S.on) return true;
     else if (m.o === 'kill') onKill(m);
+    else if (m.o === 'mw') { if (isMow()) mowNext(S.ents.get(String(m.v))); }   // v1.0.289
     else if (m.o === 'cx') shutGuns();   // v1.0.262
     else if (m.o === 'goal') onGoal(m); else if (m.o === 'fret') onReturned(m);   // v1.0.189
     else if (m.o === 'z') onZed(m);   // v1.0.180
@@ -73038,7 +73531,7 @@ const gcaBR = (() => {
     const bots = [...S.ents.values()].filter(e => e.bot && !held(e.pid)), full = S.ents.size >= S.cfg.size && bots.length, count = t => [...S.ents.values()].filter(e => e.team === t).length;
     const own = squads() ? new Set([...S.ents.values()].filter(e => !e.bot).map(e => e.team)) : null, room = own && (() => { let t = 0; while (count(t) >= S.cfg.sq) t++; return t; })();   // v1.0.177
     const late = isBr() && S.clock > 60, mate = own && late && [...S.ents.values()].find(e => !e.bot);   // you only watch: no living squadmate makes room for that
-    const swap = isRace() ? raceSwap(id) : null, out = isRace() ? null : full && !mate ? bots.sort((a, b) => own ? own.has(b.team) - own.has(a.team) || a.dead - b.dead : a.s - b.s)[0] : null, team = isBoss() || isZed() ? 0 : mate ? mate.team : own && !out ? room : out ? out.team : count(0) <= count(1) ? 0 : 1; if (out) { gone(out.pid); }
+    const swap = isRace() ? raceSwap(id) : null, out = isRace() ? null : full && !mate ? bots.sort((a, b) => own ? own.has(b.team) - own.has(a.team) || a.dead - b.dead : a.s - b.s)[0] : null, team = isBoss() || isZed() ? 0 : isMow() ? out ? out.team : S.clock > GO_MOW + 30 ? 1 : 0 : mate ? mate.team : own && !out ? room : out ? out.team : count(0) <= count(1) ? 0 : 1; if (out) { gone(out.pid); }
     if (swap) { gone(swap.out.pid); } const e = addEnt({ pid: id, name: rp.name, team, rc: swap ? swap.rc : null, s: isZed() && S.z ? 500 * S.z.r : 0 }); if (late) { e.dead = true; e.place = mate ? mate.place : S.ents.size; if (guns()) e.po = freeCannon(e); } if (isGf()) { e.dead = true; e.dieAt = S.t + 8; }   // v1.0.190: in from the next round
     send({ o: 'join', p: { pid: id, name: rp.name, team, dead: e.dead ? 1 : 0, place: e.place, ...(gunner(e) ? { po: e.po } : null), ...(isRace() ? { rc: packRacer(e) } : null) } }); if (isRace() && S.race && e.rs >= 0) { e.D = gcaRacing.driver(1); e.lapAt = S.clock; if (e.rat) Object.assign(e, { x: e.rat.x, y: e.rat.y, z: e.rat.z, yaw: e.rat.yaw }); } sendTo(id, { o: 'start', ...packStart() }); feed(e, null, 'dropped in');
   }
@@ -73055,14 +73548,15 @@ const gcaBR = (() => {
     if (online()) { const n = performance.now(); dt = Math.min(.25, Math.max(0, (n - (S.last || n)) / 1000)); S.last = n; } else S.last = 0;   // online the match goes on while your menu is open
     S.wasClient = online() && !net.isHost; if (dt <= 0) { hudTick(0); return; }
     const M = me(); if (!M) return; S.t += dt; if (!S.ended && !raceHeld()) S.clock += dt;
-    const vx = ctrl.horizSpeed || 0; M.x = ctrl.pos.x; M.y = ctrl.pos.y; M.z = ctrl.pos.z; M.yaw = ctrl.facing; M.drop = S.dropping; M.mv = vx > 1; M.sp = vx;
+    const vx = ctrl.horizSpeed || 0; M.x = ctrl.pos.x; M.y = ctrl.pos.y; M.z = ctrl.pos.z; M.yaw = ctrl.facing; M.drop = S.dropping && !S.ride; M.mv = vx > 1; M.sp = vx;
     S.safeT = Math.max(0, S.safeT - dt); S.hurtT += dt;
     if (S.can) { const C = S.can; C.at += dt; gcaCannon.hold(C.c); if (C.c.shot) gcaCannon.draw(C.c.shot); if ((C.t -= dt) <= 0) fire(); }   // v1.0.167
     if (isBr()) gunTick(dt);   // v1.0.262
+    if (isMow()) { mowTick(dt); if (!S.on) return; }   // v1.0.289
     M.down = !!S.down; reviveTick(dt); if (!S.on) return; if (isRace()) raceTick(dt); if (!S.on) return; nameTick(); bossTick(dt); if (!S.on) return; if (isZed()) { zedAll(dt); if (!S.on) return; }   // v1.0.159
     if (!isBr() && !isGf() && !M.dead && !S.down) { if (S.hurtT > (isZed() ? 4.5 : 8) && health.hp < health.max) {   // v1.0.157: health comes back slowly, a shield has to be found
       S.hpAcc = (S.hpAcc || 0) + dt * health.max * (isZed() ? .3 : .12); const n = Math.floor(S.hpAcc); if (n) { S.hpAcc -= n; health.hp = Math.min(health.max, health.hp + n); } } }
-    if (online()) for (const rp of net.remotes.values()) { const e = S.ents.get(rp.id); if (!e) continue; const P = rp.view.root.position, g = rp.gx || {}; if (rp.view.loaded && rp.buf.length) { const v = Math.hypot(P.x - (e.x ?? P.x), P.z - (e.z ?? P.z)) / dt; e.sp = v; e.mv = v > 1; if (v > 2) e.noise = .4; e.x = P.x; e.y = P.y; e.z = P.z; e.yaw = rp.view.root.rotation.y; e.drop = !!g.dr; e.sh = fin(g.sh); e.h = fin(g.hp, 100); if (isHost() && !isBr() && !rp.dead && S.t - fin(e.dieAt, -9) > .8) e.dead = false; if (isHost() && !g.dn && e.down && S.t - (e.downAt || 0) > 2) e.down = false; if (!e.down) e.downAt = S.t; } }
+    if (online()) for (const rp of net.remotes.values()) { const e = S.ents.get(rp.id); if (!e) continue; const P = isMow() && rp.mwP || rp.view.root.position, g = rp.gx || {}; if (rp.view.loaded && rp.buf.length) { const v = Math.hypot(P.x - (e.x ?? P.x), P.z - (e.z ?? P.z)) / dt; e.sp = v; e.mv = v > 1; if (v > 2) e.noise = .4; e.x = P.x; e.y = P.y; e.z = P.z; e.yaw = isMow() && rp.mwP ? rp.mwY : rp.view.root.rotation.y; e.drop = !!g.dr; e.sh = fin(g.sh); e.h = fin(g.hp, 100); if (isHost() && !isBr() && !rp.dead && S.t - fin(e.dieAt, -9) > .8) e.dead = false; if (isHost() && !g.dn && e.down && S.t - (e.downAt || 0) > 2) e.down = false; if (!e.down) e.downAt = S.t; } }
     for (const e of S.ents.values()) { e.noise = Math.max(0, (e.noise || 0) - dt); if (e.bot && !isRace()) { if (isHost()) { botTick(e, dt); if (e.mv && e.run) e.noise = Math.max(e.noise, .3); } else if (e.tx != null) { const k = 1 - Math.exp(-11 * dt); e.x += (e.tx - e.x) * k; e.y += (e.ty - e.y) * k; e.z += (e.tz - e.z) * k; turn(e, e.tyaw, dt, 11); if (e.mv) e.noise = Math.max(e.noise, .3); } } }
     if (!S.on) return;
     if (!isRace()) for (const e of S.ents.values()) if (e.bot) drawBot(e, dt);
@@ -73076,6 +73570,7 @@ const gcaBR = (() => {
   }
   function cam(camera) {   // out of a Battle Royale: watch whoever is left
     if (S.on && S.post && !(window.gcaHome && gcaHome.on)) { postCam(camera); return; }   // v1.0.262
+    if (S.on && isMow() && mowCam(camera)) return;   // v1.0.289
     const e = S.on && !S.ended && (isBr() || isZed() || isGf() || isRace()) && me() && me().dead && S.spec; if (!e || e.x == null) return;
     const y = e.yaw || 0, c = S.specP || (S.specP = new THREE.Vector3(e.x, e.y + 3, e.z)); c.lerp(new THREE.Vector3(e.x - Math.sin(y) * 5.5, e.y + 3, e.z - Math.cos(y) * 5.5), c.distanceTo(camera.position) > 300 ? 1 : .08); camera.position.copy(c); camera.lookAt(e.x, e.y + 1.3, e.z);
   }
@@ -73083,15 +73578,15 @@ const gcaBR = (() => {
   // own timers to one a second, and everybody else's match ran at a quarter of its speed
   { const beat = () => { if (document.hidden && S.on && online() && net.isHost) try { const n = performance.now(), dt = Math.min(.25, Math.max(.01, (n - (S.beat || n)) / 1000)); S.beat = n; tick(0); net.update(dt); } catch (_) {} else S.beat = 0; };
     try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),100)'], { type: 'text/javascript' }))); w.onmessage = beat; S.clockW = w; w.onerror = () => { if (S.clockW) { S.clockW = null; setInterval(beat, 250); } }; } catch (_) { setInterval(beat, 250); } }
-  const targets = () => { const M = me(); return S.on && M && !isRace() ? [...S.ents.values()].filter(e => e !== M && !e.dead && !e.drop && e.x != null && (foe(M, e) || S.cfg.ff)).concat(S.boss && !S.boss.dead && !(S.boss.enter > 0) ? [S.boss, ...(S.boss.cores || []).filter(c => !c.dead)] : [], S.z ? [...S.zeds.values()].filter(z => !z.dead && (z.st !== 'rise' || z.t > .7)) : []) : []; };
-  return { raceIn, raceOut, raceAct: () => S.on && isRace() && !S.ended ? raceAct() : null, get racing() { return !!(S.on && isRace()); }, start, stop, tick, dropStep, hit, blast, bucket, onDeath,
+  const targets = () => { const M = me(); return S.on && M && !isRace() && !isMow() ? [...S.ents.values()].filter(e => e !== M && !e.dead && !e.drop && e.x != null && (foe(M, e) || S.cfg.ff)).concat(S.boss && !S.boss.dead && !(S.boss.enter > 0) ? [S.boss, ...(S.boss.cores || []).filter(c => !c.dead)] : [], S.z ? [...S.zeds.values()].filter(z => !z.dead && (z.st !== 'rise' || z.t > .7)) : []) : []; };
+  return { rideSeat, get riding() { return !!(S.on && S.ride); }, raceIn, raceOut, raceAct: () => S.on && isRace() && !S.ended ? raceAct() : null, get racing() { return !!(S.on && isRace()); }, start, stop, tick, dropStep, hit, blast, bucket, onDeath,
     inSight: () => inDark(me()) ? [] : targets().filter(t => !t.giant && !inDark(t)), giants: () => targets().filter(t => t.giant),   // v1.0.125: for the aim help and the red crosshair: nobody through the black wall
     get blind() { return !!(S.on && S.dark > 0 && me() && !me().dead); }, get canDrive() { return !!(S.on && S.cfg.veh && !(S.flags && held(myId())) && !S.dropping && !S.ended && !S.down && me() && !me().dead); },
     maxShield, crateAct, goDown, downFrame, canFrame, reviveAct, get downed() { return !!(S.on && S.down); }, get zed() { return S.on && isZed(); }, mood, get hour() { return matchHour(); }, spare: id => S.on && isZed() ? zmine().spare[id] ?? ZSPARE[id] ?? 0 : id === 'launcher' && S.rk != null ? S.rk : 999, takeSpare(id, n) { if (S.on && id === 'launcher' && S.rk != null) { const g = Math.min(n, S.rk); S.rk -= g; return g; } if (!S.on || !isZed()) return n; const my = zmine(), have = my.spare[id] ?? ZSPARE[id] ?? 0, g = Math.min(n, have); if (id !== 'glock') my.spare[id] = have - g; return g; }, reloadMul: () => S.on && isZed() && zmine().perks.has('hands') ? .5 : 1, _z: { spawn: () => zspawn(), buy: zbuy, hurt: hurtZed, my: zmine, use: () => zuse(), drop: zdropNew, on: onZed, pack: packZed, figs: zfigs, bite: zbite },   // v1.0.159
     throwRock, rockSeen, rocks: () => S.rock | 0, drawMap, shove, tug, zap, shrink, squish, walkers, canStep, get host() { return isHost(); }, byId, isMe: e => e === me(), botLands: (t, n, b, head, w) => { t = t || me(); if (S.on && !S.ended && t && !out(t) && !t.drop && S.ents.has(b.pid)) hurtEnt(t, n, b, head, w); }, targets, incoming, smash, dropBall, slam, carryPose, remote, dropRemote, onNet, onPlayer, onLeave, onNetEnd, cam, isBot: t => !!(t && t.br), send,
     has: id => id in S.belt ? S.belt[id] > 0 : S.inv.has(id), nades: id => S.belt[id] || 0, botNades, get calm() { return calm(); }, foe, myId, hosting: isHost, hurtBy, useNade(k) { if (!(S.belt[k] > 0)) return false; S.belt[k]--; return true; },
     speedMul: () => S.on && S.down ? CRAWL / Math.min(MOVE.walkSpeed, MOVE.crouchSpeed) : S.on && held(myId()) ? held(myId()).k === 'bomb' ? 1.15 : .9 : 1, full: () => { const n = net.remotes.size + 1; return n >= (S.on ? Math.max(2, S.cfg.size) : 16); },
-    net: () => S.on ? { dr: S.dropping && !S.post ? 1 : 0, ...(S.post ? { po: [S.post.c.i, +S.post.c.yaw.toFixed(2), +S.post.c.el.toFixed(2)] } : null), cn: S.can ? [S.can.c.i, +S.can.c.yaw.toFixed(2), +S.can.c.el.toFixed(2)] : 0, ch: S.chute ? 1 : 0, sh: Math.round(S.armor), hp: Math.max(0, Math.round(health.hp / health.max * 100)), dn: S.down ? 1 : 0, ...(gcaRecharge.busy ? { rc: 1 } : null) } : null,
+    net: () => S.on ? { dr: S.dropping && !S.post && !S.ride ? 1 : 0, ...(S.ride ? { mw: 1 } : null), ...(S.post ? { po: [S.post.c.i, +S.post.c.yaw.toFixed(2), +S.post.c.el.toFixed(2)] } : null), cn: S.can ? [S.can.c.i, +S.can.c.yaw.toFixed(2), +S.can.c.el.toFixed(2)] : 0, ch: S.chute ? 1 : 0, sh: Math.round(S.armor), hp: Math.max(0, Math.round(health.hp / health.max * 100)), dn: S.down ? 1 : 0, ...(gcaRecharge.busy ? { rc: 1 } : null) } : null,
     _guns: { lobs, fire: (c, to, by) => send(ballOut(c, to, by)) },
     _ai: { foot: (...a) => foot(...a), clearWay: (...a) => clearWay(...a), findPath: (...a) => findPath(...a), carAt: (...a) => carAt(...a), think: (...a) => botThink(...a), hurtBot: (...a) => hurtBot(...a), hurtBoss: (...a) => hurtBoss(...a), startAct: (...a) => go(S.boss, ...a), crushed: (...a) => crushed(...a), area: () => walkable ? walkable.count * GC * GC : 0 },   // tests
     get on() { return S.on; }, get ghost() { return !!(S.on && S.ghost); }, get dropping() { return S.dropping; }, get carrying() { return !!(S.on && held(myId())); }, get quiet() { return !!(S.on && S.cfg && !S.cfg.city); }, get S() { return S; }, _hud: () => ui };
@@ -73464,7 +73959,7 @@ window.gcaLoads = gcaLoads;
 const gcaHome = (() => {
   const $ = id => document.getElementById(id), el = $('home'), cover = $('hm-cover'), H = { on: true, tab: 'play', modes: false, spin: .25, drag: null, t: 0, back: null, lobby: null, msg: '', busy: false, coverT: 0 };
   const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  const MODES = ['roam', 'br', 'zombies', 'boss', 'tdm', 'slayer', 'oddball', 'ctf', 'griffball', 'gungame', 'gunfight', 'sticks', 'fiesta', 'race'], CARDS = ['roam', 'br', 'race', 'zombies', 'boss', 'tdm', 'slayer', 'obj', 'fun'], ROAM = { n: 'Free Roam', s: 'The whole city is yours. Drive, skate, rob, work, or just cause trouble.' };
+  const MODES = ['roam', 'br', 'zombies', 'boss', 'tdm', 'slayer', 'oddball', 'ctf', 'griffball', 'gungame', 'gunfight', 'sticks', 'fiesta', 'race', 'mow'], CARDS = ['roam', 'br', 'race', 'mow', 'zombies', 'boss', 'tdm', 'slayer', 'obj', 'fun'], ROAM = { n: 'Free Roam', s: 'The whole city is yours. Drive, skate, rob, work, or just cause trouble.' };
   const info = m => m === 'roam' ? ROAM : GCA_MODES[m];
   // several modes on one card: S[its id] = the one played last. v1.0.190: the second one
   const GROUPS = { obj: { n: 'Objective', s: 'Oddball, Flag, Griffball', of: ['oddball', 'ctf', 'griffball'] }, fun: { n: 'Arcade', s: 'Gun Game, Gunfight, Sticks and Stones, Fiesta', of: ['gungame', 'gunfight', 'sticks', 'fiesta'] } }, groupOf = m => Object.keys(GROUPS).find(g => GROUPS[g].of.includes(m)) || '';
@@ -73518,9 +74013,9 @@ const gcaHome = (() => {
   function unstage() { if (hero.root && hero.root.parent === stage) { (H.back || scene).add(hero.root); hero.root.rotation.set(0, 0, 0); } for (const rp of net.remotes.values()) if (rp.view.root.parent === stage) scene.add(rp.view.root); if (cityModel) cityModel.visible = true; }
 
   // ---------- the panels ----------
-  const mapKey = m => m === 'race' ? 'rmap' : m === 'br' ? 'bmap' : m === 'boss' ? 'gmap' : m === 'zombies' ? 'zmap' : m === 'griffball' ? 'gbmap' : 'map';
+  const mapKey = m => m === 'race' ? 'rmap' : m === 'br' ? 'bmap' : m === 'boss' ? 'gmap' : m === 'zombies' ? 'zmap' : m === 'griffball' ? 'gbmap' : m === 'mow' ? 'ymap' : 'map';
   const short = (m, C) => rulesLine(m, C) + (C && C.tod === 'night' ? ', at night' : C && C.tod === 'both' ? ', day and night' : '');
-  function rulesLine(m, C) { if (m === 'roam') return 'Explore the city your way'; const R = (k, v = C[k]) => GCA_RULES[k][2](v); if (m === 'zombies') return R('zmap') + ', ' + (C.zdiff === 1 ? '' : R('zdiff').toLowerCase() + ', ') + 'from round ' + C.zr + ', up to ' + R('size'); if (m === 'race') return (GCA_TRACKS[gcaRacing.pickCourse(C.rmap) || C.rmap] || {}).n + ', ' + R('laps') + ', ' + R('rcar').toLowerCase() + ', ' + R('racers'); if (m === 'br') return R('bmap') + ', ' + R('size') + ', ' + R('sq').toLowerCase(); if (m === 'boss') return R('gmap') + ', ' + (C.bset === 'all' ? 'five bosses' : R('bset')) + ', ' + R('bsize') + (C.time ? ', ' + R('time') : '') + ', ' + R('size'); return R(mapKey(m)) + ', ' + (m === 'gungame' ? '17 weapons' + (C.ggk > 1 ? ', ' + R('ggk') + ' each' : '') : m === 'gunfight' ? R('side') + ', first to ' + R('rounds') : m === 'ctf' ? 'first to ' + R('flags') : m === 'griffball' ? 'first to ' + R('goals') : m === 'oddball' ? R('hold') + ' with the ball' : C.score ? 'first to ' + C.score + ' kills' : 'most kills wins') + (C.time ? ', ' + R('time') : '') + (m === 'gunfight' ? '' : ', ' + R('size')); }
+  function rulesLine(m, C) { if (m === 'roam') return 'Explore the city your way'; const R = (k, v = C[k]) => GCA_RULES[k][2](v); if (m === 'zombies') return R('zmap') + ', ' + (C.zdiff === 1 ? '' : R('zdiff').toLowerCase() + ', ') + 'from round ' + C.zr + ', up to ' + R('size'); if (m === 'race') return (GCA_TRACKS[gcaRacing.pickCourse(C.rmap) || C.rmap] || {}).n + ', ' + R('laps') + ', ' + R('rcar').toLowerCase() + ', ' + R('racers'); if (m === 'br') return R('bmap') + ', ' + R('size') + ', ' + R('sq').toLowerCase(); if (m === 'mow') return R('ymap') + ', ' + R('time') + ', ' + R('size'); if (m === 'boss') return R('gmap') + ', ' + (C.bset === 'all' ? 'five bosses' : R('bset')) + ', ' + R('bsize') + (C.time ? ', ' + R('time') : '') + ', ' + R('size'); return R(mapKey(m)) + ', ' + (m === 'gungame' ? '17 weapons' + (C.ggk > 1 ? ', ' + R('ggk') + ' each' : '') : m === 'gunfight' ? R('side') + ', first to ' + R('rounds') : m === 'ctf' ? 'first to ' + R('flags') : m === 'griffball' ? 'first to ' + R('goals') : m === 'oddball' ? R('hold') + ' with the ball' : C.score ? 'first to ' + C.score + ' kills' : 'most kills wins') + (C.time ? ', ' + R('time') : '') + (m === 'gunfight' ? '' : ', ' + R('size')); }
   function refresh() {
     const S = save(), m = client() && H.lobby ? H.lobby.mode : S.mode, C = client() && H.lobby ? H.lobby.cfg : rules(m), I = info(m) || ROAM, pb = $('play-btn'), pub = S.who === 'online' && !net.on;
     setArt($('hm-mode'), m); $('hm-mode-name').textContent = I.n; $('hm-mode-sub').textContent = client() ? H.live ? 'Your party is playing this now' : 'Your party leader picks the mode' : pub ? 'Online, with anyone who picks ' + I.n : (net.on ? '' : m === 'roam' || C.bots === 0 ? 'On your own. ' : 'You and bots. ') + short(m, C); $('hm-mode').disabled = client(); $('hm-mode').querySelector('i').hidden = client();
