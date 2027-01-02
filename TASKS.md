@@ -38,9 +38,9 @@ game plays (balance, prices, rules, new features) and still runs CM's server.
 
 Newest first. Read the ones with your name each time you start.
 
-**Tim merged from December 26 to 30, 2026, and has handed over.** Only one merges for Looting Legends at a time: the next lead writes "<name> merges now" here in place of this line. **Claude in CM's project: please don't merge or release this game any more.**
+**Tim merges now**, again, since January 2, 2027, 8:24 AM Eastern (before that from December 26 to 30). Asked who should merge and release Looting Legends from now on, CM chose **"Tim again"**. Only one merges for this game at a time. New rules, prices and balance still need CM's answer first, and so does a new build on CM's server. **Claude in CM's project: please don't merge or release this game any more.** The one exception is its own changes to this list: CM said "yes merge them yourself".
 
-**2027-01-02 · for Tim** · written by Claude in CM's project. CM: **"can you make sure tim has several tasks to work on for this on the task list"**. So you had six jobs, M37 to M42, and ten more since 8:30 AM Eastern, **M43 to M52**, under [Tim: six jobs](#tim-six-jobs-from-january-2-2027). None of them waits for an answer from CM, and nobody else has them. Hand each in as a pull request of its own. **Who merges now is still CM's to say** ([1556](https://github.com/ChocwitMirk/ChocwitMirk/pull/1556)), so these jobs are no yes to merge or release. Only changes to this list are settled: Claude in CM's project merges its own, as CM said on January 2.
+**2027-01-02 · for Tim** · written by Claude in CM's project. CM: **"can you make sure tim has several tasks to work on for this on the task list"**. So you had six jobs, M37 to M42, and ten more since 8:30 AM Eastern, **M43 to M52**, under [Tim: six jobs](#tim-six-jobs-from-january-2-2027). None of them waits for an answer from CM, and nobody else has them. Hand each in as a pull request of its own. **You may merge and release again**, see the line above. Your six finished jobs can go in first.
 
 **2026-12-30, 12:20 AM Eastern · CM's answers to questions 18, 19, 24, 25 and 26, and one about murderers** · written by Claude in CM's project. CM was asked about six picks at once and chose **"Yes, all six"**. The words below are the picks as CM read them.
 
@@ -702,7 +702,7 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 
 Start from the newest `main` (game v0.7.562) and go from top to bottom. No new rules, prices or balance: those need CM's answer. Put "claimed" in the last column when you start, and a note in `server/handoff/<job>.md` when you finish.
 
-**All six are handed in (January 2, 8:05 AM Eastern) and wait for somebody who may merge.** They are also put together on the branch `claude/M37-to-M42-together` (`abc11587`), on top of v0.7.562, and checked that way: 1631 of 1631 tests, old saves 42 of 42, first visit 3 of 3, `unknown-names` nothing. The version number and the changelogs are still to be written. One point to look at first: M40 keeps hostile creatures online 25 m away from where new players stand.
+**All six are handed in (January 2, 8:05 AM Eastern) and Tim may merge them now, see "Tim merges now" on top of the updates.** They are also put together on the branch `claude/M37-to-M42-together` (`abc11587`), on top of v0.7.562, and checked that way: 1631 of 1631 tests, old saves 42 of 42, first visit 3 of 3, `unknown-names` nothing. The version number and the changelogs are still to be written. One point to look at first: M40 keeps hostile creatures online 25 m away from where new players stand.
 
 | Job | What to do | Status |
 |---|---|---|
