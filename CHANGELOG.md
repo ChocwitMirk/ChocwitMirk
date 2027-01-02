@@ -1,4 +1,4 @@
-## 2027-01-02 02:10 ET · Claude · GCA V1 v1.0.315: the owner's helicopter sound
+## 2027-01-02 02:10 ET · Claude · GCA V1 v1.0.314: the owner's helicopter sound
 3: "here is the helicopter sound"
 - **Every helicopter uses it:** the one you fly, the police ones and the army ones. The army's is a little slower and deeper.
 - The recording swings from ear to ear, so it was made one even loop on whole blade beats. The game places it: on the side the helicopter is on, louder and clearer as it comes closer.

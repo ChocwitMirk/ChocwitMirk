@@ -20,4 +20,4 @@ The owner supplied these sound effects (Pixabay / Freesound community uploads, g
 
 **Engines, starters, tyres and the rotor (v1.0.310):** `eng_*`, `start_*` and `tyre_skid` are cut by `tools/gca-engines/bake.py` from recordings already in this folder:
 321224 (car idle), 188962 (car), 437781 (V8 idle), 490819 (diesel and the starts), 362035 (race car, also motorcycles), 99317 (motorcycle idle) and 6098 (tyres). The game no longer plays those recordings themselves.
-**The helicopter (v1.0.315):** `heli_blades` is cut by the same tool from dragon-studio-helicopter-sound-8d-372463.mp3, which the owner sent (in `tools/gca-engines/src/`). Its name follows Pixabay's download pattern; the page link is built from the name and was not opened (unverified): https://pixabay.com/sound-effects/helicopter-sound-8d-372463/
+**The helicopter (v1.0.314):** `heli_blades` is cut by the same tool from dragon-studio-helicopter-sound-8d-372463.mp3, which the owner sent (in `tools/gca-engines/src/`). Its name follows Pixabay's download pattern; the page link is built from the name and was not opened (unverified): https://pixabay.com/sound-effects/helicopter-sound-8d-372463/
