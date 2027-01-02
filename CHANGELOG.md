@@ -5,6 +5,7 @@ Owner, with twelve recordings: "here are some sounds for random people that walk
 - Six people of their own walk around town, one at a time: the Flood Guy (pink polo, horseshoe hair, little white dog on a leash), Gerald, Mildred, Tiffany, Randy and Big Tony. They walk up to you, turn to you and talk in their own recorded voice, two recordings each. Walk away and they stop at the next pause, come back and they go on from there.
 - New Story card on the home screen: the open city where the Flood Guy finds you first, then the others.
 - New in the wardrobe: a pink and a black polo with a real collar, and the Bald on Top hair.
+- Leashes ("the leash isnt line up properly"): the hand closes round a handle loop, and a soft leash hangs from it to the back of the dog's collar. Everybody who walks a dog has it, in the hand on the dog's side (`gcaLeash`).
 - Includes v1.0.316 (below).
 
 Files: games/gca-v1/index.html (gcaFolk, collar() in gcaTrim, ring() in gcaHair), games/gca-v1/assets/voice/folk-*.mp3, games/gca-v1/assets/modes/story.webp.
