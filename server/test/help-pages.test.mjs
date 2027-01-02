@@ -50,3 +50,9 @@ test('the pets help names every order of the wheel', () => {
   const help = plain(page.slice(page.indexOf("if (this.tab === 'help') {"), page.indexOf("if (this.tab === 'pad') {")));
   for (const o of ['Follow', 'Movement', 'Behaviour', 'Distance', 'Rename', 'Pet info', 'Group', 'Let go', 'Ride']) assert.ok(help.includes(o), o);
 });
+
+test('M52: the help says how to keep a fallen pet, and how far from somebody else you build', () => {
+  const help = plain(page.slice(page.indexOf("if (this.tab === 'help') {"), page.indexOf("if (this.tab === 'pad') {")));
+  assert.match(help, /its body stays for 10 minutes/); assert.match(page, /Use an empty soul shard by its body to keep its soul \(10 minutes\)/); assert.match(help, /Mortis/);
+  assert.match(page, /const STAY_OFF = 12;/); assert.match(plain(buildGuide(null)), /nobody builds within 12 metres of somebody else's building, friends neither/);
+});
