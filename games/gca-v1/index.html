@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.305</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.311</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29817,7 +29817,7 @@ function monsterParts({FAR,S,rbox,lathe,both,hw,skin}){const y=S.mt.r,top=S.sill
     const hy=1.12+S.lift;rbox(0,hy+.06,1.55,.46,.16,.5,.03,'chrome');rbox(0,hy+.2,1.58,.56,.15,.56,.05,'dark');rbox(0,hy+.2,1.86,.48,.09,.02,.01,'under');for(let i=0;i<4;i++)both(s=>rod([s*.26,hy+.04,1.38+i*.13],[s*.4,hy-.03,1.38+i*.13],.025,'chrome'));}}
 /** flames from the front wheels back over the doors, and over the bonnet */
 function flames({a,S,Y,T,hw,C,pcol}){const V=Y.side,lick=(P,f)=>{a.beginPath();a.moveTo(...P[0]);for(let i=1;i<P.length;i+=2)a.quadraticCurveTo(...P[i],...P[i+1]);a.closePath();a.fillStyle=f;a.fill();};
-  const g=a.createLinearGradient(V(hw,0)[0],0,V(-1.3,0)[0],0);if(pcol!=null&&pcol!==0xf4f4f2){g.addColorStop(0,tint(pcol,.45));g.addColorStop(1,tint(pcol,-.1));}else{g.addColorStop(0,'#ffd33a');g.addColorStop(.45,'#ff9a24');g.addColorStop(1,'#f0531c');}const core=pcol!=null&&pcol!==0xf4f4f2?tint(pcol,.6):'#ffd94f',edge=pcol!=null&&pcol!==0xf4f4f2?tint(pcol,-.75):'#3a0d06';   // v1.0.310: flames in any colour
+  const g=a.createLinearGradient(V(hw,0)[0],0,V(-1.3,0)[0],0);if(pcol!=null&&pcol!==0xf4f4f2){g.addColorStop(0,tint(pcol,.45));g.addColorStop(1,tint(pcol,-.1));}else{g.addColorStop(0,'#ffd33a');g.addColorStop(.45,'#ff9a24');g.addColorStop(1,'#f0531c');}const core=pcol!=null&&pcol!==0xf4f4f2?tint(pcol,.6):'#ffd94f',edge=pcol!=null&&pcol!==0xf4f4f2?tint(pcol,-.75):'#3a0d06';   // v1.0.311: flames in any colour
   const body=(k,fill,o)=>{const z=u=>lerp(hw+.1,-1.25,u),y=v=>lerp(S.sill,C.y0-.02,v),p=(u,v)=>{const c=[.3,.45],q=V(z(c[0]+(u-c[0])*k),y(c[1]+(v-c[1])*(k*.9+.1)));return [q[0],q[1]];};
     lick([p(-.05,.1),p(-.05,.5),p(-.02,.82),p(.12,.95),p(.28,.8),p(.4,.66),p(.52,.9),p(.5,.74),p(.43,.6),p(.6,.72),p(.78,.66),p(.62,.58),p(.5,.46),p(.75,.56),p(1,.36),p(.72,.42),p(.55,.3),p(.7,.3),p(.86,.14),p(.6,.18),p(.4,.1),p(.2,.0),p(-.05,.1)],fill);};
   a.save();a.beginPath();const c0=V(-hw,C.y0),c1=V(hw+.1,S.sill);a.rect(c0[0],c0[1],c1[0]-c0[0]+20,c1[1]-c0[1]);a.clip();body(1.05,edge);body(1,g);body(.66,core);a.restore();
@@ -30112,7 +30112,7 @@ function solid(name,det){const LITE=det>0,FAR=det>1;
 const hexOf=c=>'#'+(c&0xffffff).toString(16).padStart(6,'0');
 function tint(c,k){const f=v=>Math.round(k<0?v*(1+k):v+(255-v)*k);return 'rgb('+f(c>>16&255)+','+f(c>>8&255)+','+f(c&255)+')';}
 /** the picture for one shape in one colour (map), and how shiny each bit is (orm: red lacquer, green rough, blue metal) */
-/** v1.0.310: a custom paint job (gcaTune, the car garage): the finish, and the pattern drawn over the plain coat before the seams, the glass and the lamps */
+/** v1.0.311: a custom paint job (gcaTune, the car garage): the finish, and the pattern drawn over the plain coat before the seams, the glass and the lamps */
 function customArt(a,put,line,S,Y,o){
   const C=S.cab,hw=S.L/2,c=hexOf(o.pcol),top=C.y0+.02,sd=(z0,y0,z1,y1)=>x=>{const p=Y.side(z0,y1),q=Y.side(z1,y0);x.rect(p[0],p[1],q[0]-p[0],q[1]-p[1]);},T=(z,x)=>Y.top(z,x),[r,m,k]=o.fin;
   const along=(x0,x1)=>{put(x=>{const p=T(-hw-.12,x0),q=T(hw+.12,x1);x.rect(p[0],p[1]-(x0?0:2.5),q[0]-p[0],q[1]-p[1]+(x0?0:2.5));},c,r,m,k);for(const V of [Y.front,Y.rear])put(x=>{const p=V(x0,C.h+.4),q=V(x1,S.sill);x.rect(p[0]-(x0?0:2),p[1],q[0]-p[0]+(x0?0:2),q[1]-p[1]);},c,r,m,k);};
@@ -30598,7 +30598,7 @@ class Vehicles {
   /** library-objects.js hands over each car it draws: { obj (THREE.Group), x, y, z, yaw, len, wid, axisYaw } */
   add(c) {
     const car = { ...c, netKey: Math.round(c.x) + ',' + Math.round(c.z), heading: c.yaw + (c.axisYaw || 0), speed: 0, steerNow: 0, vx:0, vz:0, yawRate:0, drift:0, roll:0, pitch:0 };
-    for (const k of ['ownId', 'tk', 'tankK', 'fusion', 'tune', '_tp', '_tSig', '_nSig', '_ownMats', '_sprayU', '_bodyCol']) delete car[k];   // v1.0.310: a copy of your own car starts out as a plain one
+    for (const k of ['ownId', 'tk', 'tankK', 'fusion', 'tune', '_tp', '_tSig', '_nSig', '_ownMats', '_sprayU', '_bodyCol']) delete car[k];   // v1.0.311: a copy of your own car starts out as a plain one
     Object.assign(car,{shockPitch:0,shockRoll:0,pitchImpulse:0,rollImpulse:0,collisionAge:99,coasting:false});
     if (!car.isMower) try { gcaPolishCar(car); } catch (e) { console.warn('GCA car polish:', e); }
     this.list.push(car);
@@ -30759,7 +30759,7 @@ class Vehicles {
     // Arcade help on top: speed-sensitive steering, a gentle counter-steer while sliding, and a drift that holds its angle on the
     // throttle (handbrake or left trigger + steer to start one). Below walking pace it falls back to plain kinematic steering.
     const {world}=this.ctx;
-    const tk=c.tk,base=roadTune[c.family]||roadTune.sedan,tune=tk?{...base,power:base.power*tk.p,top:base.top*tk.t,grip:base.grip*tk.g,brakes:base.brakes*tk.b}:base,fam=c.family||'sedan';   // v1.0.310: what you bought at the car garage
+    const tk=c.tk,base=roadTune[c.family]||roadTune.sedan,tune=tk?{...base,power:base.power*tk.p,top:base.top*tk.t,grip:base.grip*tk.g,brakes:base.brakes*tk.b}:base,fam=c.family||'sedan';   // v1.0.311: what you bought at the car garage
     const sea=this._water(c,dt),dead=!!c.flooded,wet=sea?sea.k:0;   // v1.0.154
     const gas=dead?0:clamp(f.carGas ?? f.moveY ?? 0,-1,1),steer=clamp(f.moveX||0,-1,1);
     const hb=!!(f.carHandbrake??f.jumpHeld),boost=!!f.carBoost&&gas>.1&&!hb&&wet<.3;c.boosting=boost;c.hbOn=hb;
@@ -36421,7 +36421,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.305';   // v1.0.305: a new view in the helicopter: further back, and you can zoom from close up to very far. v1.0.304: riding mowers are a rare find and have no door to open. v1.0.303: a pier, a bait shop that sells rods, worms and fishing licenses, and a fish market that buys your catch. v1.0.302: smaller heads, a waist and slimmer legs, clean collars, belts, hems and prints; new dogs, cats and farm animals. v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.301: new planes, and boats on the island that drive like boats. // v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.295: all the cars modelled anew in one style: pillars and glass, lamps and grilles in the bodywork, deep wheels, lacquer. v1.0.294: God Mode has a Versus game, 2 to 4 teams. // v1.0.293: the lobby and the pictures of the modes. // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
+const VERSION = '1.0.311';   // v1.0.311: a car garage in the city: custom paint, faster engines, bigger tanks and the fusion core; cars you pay for are yours to keep. v1.0.307: swimming in first person no longer shows your own back. v1.0.306: walls and roofs no longer flash, in the city and on the match maps. v1.0.305: a new view in the helicopter: further back, and you can zoom from close up to very far. v1.0.304: riding mowers are a rare find and have no door to open. v1.0.303: a pier, a bait shop that sells rods, worms and fishing licenses, and a fish market that buys your catch. v1.0.302: smaller heads, a waist and slimmer legs, clean collars, belts, hems and prints; new dogs, cats and farm animals. v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.301: new planes, and boats on the island that drive like boats. // v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.295: all the cars modelled anew in one style: pillars and glass, lamps and grilles in the bodywork, deep wheels, lacquer. v1.0.294: God Mode has a Versus game, 2 to 4 teams. // v1.0.293: the lobby and the pictures of the modes. // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -41371,7 +41371,7 @@ const gcaDowntown = (() => {
   const LOTS = {
     big: { car: true, poly: [[12, 36], [88, 36], [88, 60], [70, 60], [70, 82], [12, 82]] },        // the large parking lot
     bigIn: { car: true, poly: box(3, 45, 12.2, 53) }, bigOut: { car: true, poly: box(60, 3, 68, 36.2) },
-    garage: { car: true, poly: box(13, 81.9, 40.8, 84.8) },   // v1.0.310: the drive up to the car garage
+    garage: { car: true, poly: box(13, 81.9, 40.8, 84.8) },   // v1.0.311: the drive up to the car garage
     bowl: { car: true, poly: box(-46, 37, -13, 52) }, bowlIn: { car: true, poly: box(-13.2, 45, -3, 53) },
     back: { car: true, poly: box(12, -62, 86, -46) }, backIn: { car: true, poly: box(3, -58, 12.2, -50) },   // behind the hospital and the police station
   };
@@ -41572,8 +41572,8 @@ const gcaDowntown = (() => {
       dirt: m({ map: tex(256, (c, S) => { c.fillStyle = '#a07a4c'; c.fillRect(0, 0, S, S); speck(c, S, 5000, .09); }, 4) }, -1),
       path: m({ map: tex(256, (c, S) => { c.fillStyle = '#cdbb98'; c.fillRect(0, 0, S, S); speck(c, S, 5000, .07); }, 4) }, -1),
       walk: m({ map: tex(512, slabs('#bdb9b0', 'rgba(70,68,64,.45)', 4), 6) }, -2), plaza: m({ map: tex(512, slabs('#cfc6b4', 'rgba(80,72,60,.5)', 6), 6) }, -3),
-      asphalt: m({ map: tex(512, (c, S) => { c.fillStyle = '#44464a'; c.fillRect(0, 0, S, S); speck(c, S, 9000, .06); }, 9) }, -4), lot: m({ map: tex(512, (c, S) => { c.fillStyle = '#515357'; c.fillRect(0, 0, S, S); speck(c, S, 9000, .06); }, 9) }, -4),
-      brick: m({ map: tex(512, brick(8, 34), 3.2) }, -5), kerb: m({ color: 0xd9d6cd, roughness: .85 }, -6), white: m({ color: 0xf2f2ee, roughness: .8 }, -8), yellow: m({ color: 0xf2bd2a, roughness: .8 }, -8), blue: m({ color: 0x2f6fd0, roughness: .8 }, -7), red: m({ color: 0xd23b34, roughness: .8 }, -7),
+      asphalt: m({ map: tex(512, (c, S) => { c.fillStyle = '#44464a'; c.fillRect(0, 0, S, S); speck(c, S, 9000, .06); }, 9) }, -4.5), lot: m({ map: tex(512, (c, S) => { c.fillStyle = '#515357'; c.fillRect(0, 0, S, S); speck(c, S, 9000, .06); }, 9) }, -4),
+      brick: m({ map: tex(512, brick(8, 34), 3.2) }, -5), kerb: m({ color: 0xd9d6cd, roughness: .85 }, -6), white: m({ color: 0xf2f2ee, roughness: .8 }, -8.5), yellow: m({ color: 0xf2bd2a, roughness: .8 }, -8), blue: m({ color: 0x2f6fd0, roughness: .8 }, -7), red: m({ color: 0xd23b34, roughness: .8 }, -7),
     };
   }
   const LEVEL = { dirt: .008, path: .008, walk: .014, plaza: .02, asphalt: .028, lot: .026, brick: .032, kerb: .036, blue: .038, red: .038, white: .044, yellow: .044 };
@@ -41848,7 +41848,7 @@ const gcaHear=(()=>{
   return {at,gun,blast,load,tick,_live:live};
 })();
 window.gcaHear=gcaHear;
-let gcaCars=null;try{gcaCars=window.installGcaCarSystem?window.installGcaCarSystem({THREE,vehicles,ctrl,scene:()=>scene,camera:()=>camera,rig:()=>rig,get health(){return health;},hurt:(a,f,o)=>hurt(a,f,o),peds:()=>cityPedestrians,sfxGain:()=>settings.data.sfxVolume??.8,gasStations:()=>window.gcaStreet&&gcaStreet.gas&&gcaStreet.gas.down?[]:window.__gcaGas||[],kick:(n)=>{try{rig&&rig.kick&&rig.kick(n);}catch(_){}},crime:(k,p,c)=>{try{if(c&&c.playerCaused&&window.gcaPolice)window.gcaPolice.crime('carBomb',{x:p.x,y:p.y,z:p.z},{loud:true,throttle:1});}catch(e){console.warn('GCA car crime:',e);}},ragdollPed:(p,vx,vy,vz,dmg)=>{const P=cityPedestrians;if(!P.startBody||p.rag)return false;const lethal=dmg>=p.hp;if(!lethal)P.hit(p,Math.ceil(dmg));P.startBody(p,vx,vz,null,false,lethal);return true;}}):null;}catch(e){console.warn("GCA car systems off:",e);}
+let gcaCars=null;try{gcaCars=window.installGcaCarSystem?window.installGcaCarSystem({cash:{gold:()=>inv.gold,pay:n=>inv.spendGold(n),say:(t,s)=>hud.toast(t,s)},THREE,vehicles,ctrl,scene:()=>scene,camera:()=>camera,rig:()=>rig,get health(){return health;},hurt:(a,f,o)=>hurt(a,f,o),peds:()=>cityPedestrians,sfxGain:()=>settings.data.sfxVolume??.8,gasStations:()=>window.gcaStreet&&gcaStreet.gas&&gcaStreet.gas.down?[]:window.__gcaGas||[],kick:(n)=>{try{rig&&rig.kick&&rig.kick(n);}catch(_){}},crime:(k,p,c)=>{try{if(c&&c.playerCaused&&window.gcaPolice)window.gcaPolice.crime('carBomb',{x:p.x,y:p.y,z:p.z},{loud:true,throttle:1});}catch(e){console.warn('GCA car crime:',e);}},ragdollPed:(p,vx,vy,vz,dmg)=>{const P=cityPedestrians;if(!P.startBody||p.rag)return false;const lethal=dmg>=p.hp;if(!lethal)P.hit(p,Math.ceil(dmg));P.startBody(p,vx,vz,null,false,lethal);return true;}}):null;}catch(e){console.warn("GCA car systems off:",e);}
 ctrl.reset(SPAWN, SPAWN.facing);
 
 // ---------- renderer
@@ -51684,7 +51684,7 @@ input.onLockFailed = () => { if (!lockTipShown) { lockTipShown = true; hud.toast
 let lockTipShown = false;
 input.onLockChange = (locked) => {
   hud.setLocked(locked);
-  if (!locked && !armory.open && !menu.open && hud.started && !(window.gcaBR && gcaBR.S.ended) && !invUI.open && !npcs.talking && !gcaGarage.on && !voyage && reportEl.hidden) menu.show(true);
+  if (!locked && !armory.open && !menu.open && hud.started && !(window.gcaBR && gcaBR.S.ended) && !invUI.open && !npcs.talking && !gcaGarage.on && !(performance.now() < gcaGarage.G.calm) && !voyage && reportEl.hidden) menu.show(true);
 };
 // a name is needed before you play: typed once, remembered, and editable on this screen next time
 function nameReady() {
@@ -52596,7 +52596,7 @@ function frameBody(now) {
 
   // UI-level presses
   const menuPressed = input.takeUiEdge('menu');
-  if (gcaGarage.on) { gcaGarage.frame(f, dt); acc = 0; renderFrame(dt); return; }   // v1.0.310: the car garage's screen
+  if (gcaGarage.on) { gcaGarage.frame(f, dt); acc = 0; renderFrame(dt); return; }   // v1.0.311: the car garage's screen
   if (!reportEl.hidden && reportEl.dataset.kind === 'quest') {
     if (menuPressed) reportEl.hidden = true;
     input.takeEdges();
@@ -57279,7 +57279,7 @@ const gcaJail=(()=>{
     const door=bx(21.9,0,5,22,2.3,7,mats.exit,false).me;
     // the crawlway (behind the cells) and the evidence room (off it)
     bx(.5,0,-3,22,.02,-.3,mats.tunnel,false);bx(-1,0,-3.4,14,H,-3,mats.wall);bx(18,0,-3.4,23,H,-3,mats.wall);bx(21.6,0,-3.4,23,H,-.3,mats.wall);bx(-1,0,-3.4,.5,H,-.3,mats.wall);
-    bx(-1,2.4,-3.4,23,H,-.3,mats.tunnel);   // the crawlway's low ceiling
+    bx(-.98,2.4,-3.38,22.98,H,-.32,mats.tunnel);   // the crawlway's low ceiling
     bx(13.6,0,-7.5,14,H,-3.4,mats.wall);bx(18,0,-7.5,18.4,H,-3.4,mats.wall);bx(13.6,0,-8,18.4,H,-7.5,mats.wall);
     const outGrate=bx(21.55,.3,-2.6,21.6,1.6,-.7,mats.grate,false).me;
     for(const [x0,z0] of [[14.2,-7.3],[14.2,-5]]){bx(x0,0,z0,x0+.5,2.2,z0+1.6,mats.shelf);for(let k=0;k<3;k++)bx(x0+.05,.3+k*.7,z0+.2,x0+.45,.6+k*.7,z0+1.3,mats.box,false);}
@@ -57375,13 +57375,13 @@ const gcaJail=(()=>{
     const bx=(u0,y0,v0,u1,y1,v1,m,solid)=>{const me=new THREE.Mesh(geo,m);me.scale.set(u1-u0,y1-y0,v1-v0);me.position.set((u0+u1)/2,(y0+y1)/2,(v0+v1)/2);me.castShadow=me.receiveShadow=true;g.add(me);
       if(solid){const A=W(u0,v0),B=W(u1,v1);stationBoxes.push(world.addBox(Math.min(A.x,B.x),Y+y0,Math.min(A.z,B.z),Math.max(A.x,B.x),Y+y1,Math.max(A.z,B.z),{color:'none',tag:'police'}));}return me;};
     const H=4.2,D=1.4;   // wall height, door half width
-    bx(-7,-.15,-6,7,.04,6,floor,false);                                   // the floor
+    bx(-6.98,-.15,-5.98,6.98,.04,5.98,floor,false);                                   // the floor
     if(GD()){bx(-7,0,-6,3,H,-5.7,brick,true);bx(4.6,0,-6,7,H,-5.7,brick,true);bx(3,2.5,-6,4.6,H,-5.7,brick,true);const j=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.5),new THREE.MeshStandardMaterial({color:0xffffff}));j.position.set(3.8,2.85,-5.68);j.material.map=(()=>{const q=document.createElement('canvas');q.width=256;q.height=80;const c=q.getContext('2d');c.fillStyle='#1f3d8a';c.fillRect(0,0,256,80);c.fillStyle='#fff';c.font='bold 52px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('JAIL',128,42);const t=new THREE.CanvasTexture(q);t.colorSpace=THREE.SRGBColorSpace;return t;})();g.add(j);}else bx(-7,0,-6,7,H,-5.7,brick,true);bx(-7,0,-6,-6.7,H,6,brick,true);bx(6.7,0,-6,7,H,6,brick,true);   // back and side walls
     bx(-7,0,5.7,-D,H,6,brick,true);bx(D,0,5.7,7,H,6,brick,true);bx(-D,2.9,5.7,D,H,6,brick,true);    // the front, with the doorway
     bx(-7.3,H,-6.3,7.3,H+.35,6.3,M(0x3b4252),true);                         // the roof
     bx(-7.05,H-.6,6,7.05,H-.2,6.08,dark,false);                             // a blue band along the front
     for(const u of [-4.6,4.6])bx(u-1.4,1.2,5.98,u+1.4,2.6,6.06,glass,false);  // windows
-    bx(-D-.12,0,5.95,-D,2.9,6.12,trim,false);bx(D,0,5.95,D+.12,2.9,6.12,trim,false);bx(-D-.12,2.9,5.95,D+.12,3.02,6.12,trim,false);
+    bx(-D-.12,0,5.95,-D+.02,2.9,6.12,trim,false);bx(D-.02,0,5.95,D+.12,2.9,6.12,trim,false);bx(-D-.12,2.88,5.95,D+.12,3.02,6.12,trim,false);
     bx(-2.4,-.02,6,2.4,.12,8,M(0xadb5bd),false);                            // the front step
     // inside: the front desk, a bench, a notice board, a ceiling light panel
     bx(-3.5,0,.2,1.5,1.1,1,wood,true);bx(-3.6,1.1,.1,1.6,1.16,1.1,M(0x2b2b2b),false);
@@ -63516,7 +63516,7 @@ const gcaFoster=(()=>{
       for(const s of [-1,1]){const sw=new THREE.Shape();const x0=HX-DECK-QD;sw.moveTo(0,0);for(let i=1;i<=12;i++){const u=i/12;sw.lineTo(u*QD,prof(u));}sw.lineTo(QD,0);sw.lineTo(0,0);
         const sm=new THREE.Mesh(new THREE.ShapeGeometry(sw),paint[(side>0?0:1)]);sm.material.side=THREE.DoubleSide;if(side>0){sm.position.set(x0,0,s*(HZ-1));}else{sm.scale.x=-1;sm.position.set(-x0,0,s*(HZ-1));}g.add(sm);}
       // a rail on the deck so you don't fall off the back
-      box(side>0?HX-.12:-HX,QH,-HZ+1,side>0?HX:-HX+.12,QH+.9,HZ-1,coping,true);
+      box(side>0?HX-.12:-HX-.01,QH-.01,-HZ+.99,side>0?HX+.01:-HX+.12,QH+.9,HZ-.99,coping,true);
     }
     qp(1);qp(-1);
     // the funbox in the middle: up, flat, down
@@ -63637,7 +63637,7 @@ const gcaDowntownTown = (() => {
     const hole = door ? [[door.u - door.w / 2, door.u + door.w / 2, 0, door.h]] : [];
     wall(K, e, n, w, p.v0, h, o.wall, door && door.side === 'n' ? hole : [], sd); wall(K, e, p.v1, w, s, h, o.wall, door && door.side === 's' ? hole : [], sd); wall(K, e, p.v0, p.u0, p.v1, h, o.wall, o.west || [], sd); wall(K, p.u1, p.v0, w, p.v1, h, o.wall, [], sd);
     // the roof: solid from the ceiling up, so nothing falls into the rooms
-    K.box(e, h - .3, n, w, h, s, L.roof); K.box(p.u0, o.ceil, p.v0, p.u1, o.ceil + .12, p.v1, L.dark); K.solid(e, o.ceil, n, w, h, s);
+    K.box(e + .02, h - .3, n + .02, w - .02, h, s - .02, L.roof); /* v1.0.306: its edge lay in the same place as the wall's face, and the two flashed through each other */ K.box(p.u0, o.ceil, p.v0, p.u1, o.ceil + .12, p.v1, L.dark); K.solid(e, o.ceil, n, w, h, s);
     for (const b of [[e - .12, n - .12, w + .12, n + .18], [e - .12, s - .18, w + .12, s + .12], [e - .12, n, e + .18, s], [w - .18, n, w + .12, s]]) { K.box(b[0], h - .1, b[1], b[2], h + .55, b[3], o.trim); K.solid(b[0], h - .1, b[1], b[2], h + .55, b[3]); }
     // a plinth and window bands
     const base = o.base || L.dark, pl = (a, b, c, d) => K.box(a, 0, b, c, .45, d, base); if (door && door.side === 'n') { pl(e - .06, n - .06, door.u - door.w / 2 - .1, n); pl(door.u + door.w / 2 + .1, n - .06, w + .06, n); } else pl(e - .06, n - .06, w + .06, n); if (door && door.side === 's') { pl(e - .06, s, door.u - door.w / 2 - .1, s + .06); pl(door.u + door.w / 2 + .1, s, w + .06, s + .06); } else pl(e - .06, s, w + .06, s + .06); if (!o.west) pl(e - .06, n, e, s); pl(w, n, w + .06, s);
@@ -63688,7 +63688,7 @@ const gcaDowntownTown = (() => {
     for (const [u, m] of [[u0, blue], [u1 - .06, pink]]) for (const h of [3.2, 4.6]) K.box(u, h, v0, u + .06, h + .07, v1, m);
     const S = F + LEN, pins = [];
     for (let k = 0; k < 10; k++) {
-      const c = -44.4 + 3.2 * k; K.box(c - HALF, y - .04, F, c + HALF, y + .02, S + 1, lane); for (const s of [-1, 1]) { K.box(c + s * .65 - .12, y - .07, F, c + s * .65 + .12, y - .04, S + 1, gut); K.box(c + s * .85 - .04, y - .05, F, c + s * .85 + .04, y + .06, S + 1, purple); K.box(c + s * .85 - .04, y, S - .45, c + s * .85 + .04, y + 1.1, S + 1.6, dark); }
+      const c = -44.4 + 3.2 * k; K.box(c - HALF, y - .04, F, c + HALF, y + .02, S + 1, lane); for (const s of [-1, 1]) { K.box(c + s * .65 - .12, y - .07, F, c + s * .65 + .12, y - .04, S + 1, gut); K.box(c + s * .85 - .04, y - .05, F, c + s * .85 + .04, y + .06, S + 1, purple); K.box(c + s * .85 - .05, y, S - .45, c + s * .85 + .05, y + 1.1, S + 1.6, dark); }
       K.box(c - .9, y, S + 1.7, c + .9, y + 1.2, S + 1.76, dark); const m = board([{ t: 'LANE ' + (10 - k), c: k % 2 ? '#29e0ff' : '#ff4fd8' }], 1.7, .5, '#12001f', '#fff', 1); K.sign(m, c, y + 1.4, S - .47, Math.PI);
       for (let q = 0; q < 7; q++) K.box(c + (q - 3) * .14 - .025, y + .02, F + 4.5 + Math.abs(q - 3) * .3, c + (q - 3) * .14 + .025, y + .0225, F + 4.68 + Math.abs(q - 3) * .3, dark);
       if (Math.abs(c + 31.6) > .1) { for (let r = 0; r < 4; r++) for (let q = 0; q <= r; q++) pins.push([c + (q - r / 2) * .3048, S + r * .3048 * .866]); }
@@ -63698,7 +63698,7 @@ const gcaDowntownTown = (() => {
         const sc = board([{ t: 'LANES ' + (9 - k) + ' + ' + (10 - k), k: 1, c: '#ffd43b' }, { t: 'STRIKE!  X  /  9  -', k: .8, c: '#7dffb0' }], 2.6, .9, '#0b1f3a', '#fff', 1); K.sign(sc, b, 3.7, F - .6, Math.PI);
       }
     }
-    K.box(u0, y + 1.7, S - .45, u1, H, S - .38, purple); K.sign(board([{ t: 'GLITCH LANES', c: '#ffd43b' }], 14, 2.2, '#2a1650', '#fff', 1), -30, 3.5, S - .5, Math.PI); K.box(u0, y, F - .03, u1, y + .022, F + .03, L.red);
+    K.box(u0, y + 1.7, S - .45, u1, H, S - .38, purple); K.sign(board([{ t: 'GLITCH LANES', c: '#ffd43b' }], 14, 2.2, '#2a1650', '#fff', 1), -30, 3.5, S - .5, Math.PI); K.box(u0, y, F - .03, u1, y + .027, F + .03, L.red);
     const prof = [[0, 0], [.026, 0], [.045, .04], [.06, .11], [.058, .16], [.04, .23], [.028, .27], [.03, .31], [.034, .34], [.028, .37], [0, .38]].map((q) => new THREE.Vector2(q[0], q[1])), I = new THREE.InstancedMesh(new THREE.LatheGeometry(prof, 12), M(0xffffff, { roughness: .25 }), pins.length), m4 = new THREE.Matrix4(); pins.forEach((q, i) => I.setMatrixAt(i, m4.makeTranslation(X(q[0]), Y + y + .02, Z(q[1])))); I.computeBoundingSphere(); K.g.add(I);
     // the shoe counter to the right as you come in, arcade machines to the left
     K.box(-43.4, y, 58.6, -37.6, y + 1.05, 59.3, purple, true); K.box(-43.5, y + 1.05, 58.5, -37.5, y + 1.12, 59.4, L.white); K.sign(board('SHOES · SNACKS', 4.6, .7, '#0b1f3a', '#ffd43b', 1), -40.5, 3, v0 + .06, 0); K.box(-43.4, y + .5, v0, -37.6, y + .55, v0 + .35, L.wood); K.box(-43.4, y + 1.3, v0, -37.6, y + 1.35, v0 + .35, L.wood); for (let i = 0; i < 9; i++) for (const h of [.55, 1.35]) K.box(-43.2 + i * .62, y + h, v0 + .05, -42.85 + i * .62, y + h + .14, v0 + .32, i % 2 ? L.red : L.white);
@@ -63711,7 +63711,7 @@ const gcaDowntownTown = (() => {
     // the south wall is the police station's: only the two ends show
     wall(K, p.u0 - t, n, p.u1 + t, p.v0, h, L.conc, [], true); wall(K, p.u0 - t, p.v0, p.u0, p.v1, h, L.conc, [], true); wall(K, p.u1, p.v0, p.u1 + t, p.v1, h, L.conc, [], true); K.box(p.u0 - t, 0, p.v1, 71, h, p.v1 + t, L.conc, true); K.box(85, 0, p.v1, p.u1 + t, h, p.v1 + t, L.conc, true);   // v1.0.285: solid; the cells inside don't fill the whole block
     K.box(71, 4.5, p.v1, 85, h, p.v1 + t, L.conc);
-    K.box(p.u0 - t, h - .3, n, p.u1 + t, h, p.v1 + t, L.roof); K.solid(p.u0 - t, 3.6, n, p.u1 + t, h, p.v1 + t); K.box(p.u0 - t - .1, h - .1, n - .1, p.u1 + t + .1, h + .4, n + .15, L.grey); K.box(p.u0 - t - .1, h - .1, n, p.u0 + .1, h + .4, p.v1 + t, L.grey); K.box(p.u1 - .1, h - .1, n, p.u1 + t + .1, h + .4, p.v1 + t, L.grey);
+    K.box(p.u0 - t + .02, h - .3, n + .02, p.u1 + t - .02, h + .01, p.v1 + t - .02, L.roof); K.solid(p.u0 - t, 3.6, n, p.u1 + t, h, p.v1 + t); K.box(p.u0 - t - .1, h - .1, n - .1, p.u1 + t + .1, h + .4, n + .15, L.grey); K.box(p.u0 - t - .1, h - .1, n, p.u0 + .1, h + .4, p.v1 + t + .02, L.grey); K.box(p.u1 - .1, h - .1, n, p.u1 + t + .1, h + .4, p.v1 + t + .02, L.grey);
     const slit = (u0, v0, u1, v1, du, dv) => { K.box(u0, 2.5, v0, u1, 3.5, v1, L.dark); for (let k = 0; k < 4; k++) { const f = (k + .5) / 4, a = u0 + (u1 - u0) * f, b = v0 + (v1 - v0) * f; du ? K.box(a - .03, 2.45, v0 - .04, a + .03, 3.55, v1 + .04, bar) : K.box(u0 - .04, 2.45, b - .03, u1 + .04, 3.55, b + .03, bar); } };
     for (let u = 69; u < 90; u += 3.6) slit(u - .7, n - .06, u + .7, n, 1, 0); for (const v of [-39, -34.5, -30]) { slit(p.u0 - t - .06, v - .7, p.u0 - t, v + .7, 0, 1); slit(p.u1 + t, v - .7, p.u1 + t + .06, v + .7, 0, 1); }
     // coils of wire along the roof's edge
@@ -63727,7 +63727,7 @@ const gcaDowntownTown = (() => {
     outside(K, p, { h: 13, ceil: H, wall: L.clad, trim: L.white, base: blue, solid: true, door: { side: 's', u: du, w: 4, h: 2.8 }, windows: [[1.3, 3, 1.7, 3.1], [5.1, 6.8, 1.9, 3.1], [8.9, 10.6, 1.9, 3.1]] });
     K.box(p.u0 - .24, 4.2, s + .16, p.u1 + .24, 4.6, s + .24, blue); K.box(p.u0 - .24, 8, s + .16, p.u1 + .24, 8.2, s + .22, blue);
     // the emergency entrance: a deep canopy ambulances stop under
-    K.box(38, 3.5, s, 52, 4, s + 6, L.white); K.solid(38, 3.5, s, 52, 4, s + 6); K.box(37.95, 3.55, s + 6, 52.05, 3.95, s + 6.06, L.red); for (const u of [38.6, 51.4]) K.mesh(new THREE.CylinderGeometry(.22, .22, 3.5, 14), L.white, u, 1.75, s + 5.4, .24, 3.5);
+    K.box(38, 3.5, s + .04, 52, 4, s + 6, L.white); K.solid(38, 3.5, s, 52, 4, s + 6); K.box(37.95, 3.55, s + 6, 52.05, 3.95, s + 6.06, L.red); for (const u of [38.6, 51.4]) K.mesh(new THREE.CylinderGeometry(.22, .22, 3.5, 14), L.white, u, 1.75, s + 5.4, .24, 3.5);
     const em = board('EMERGENCY', 8, 1, '#d62f2f', '#ffffff', .8); K.sign(em, 45, 4.55, s + 5.95, 0); K.box(40.9, 4, s + 5.8, 49.1, 5.1, s + 5.92, L.red); const nm = board([{ t: 'GLITCH CITY GENERAL', k: 1.2, c: '#1d5f9e' }, { t: 'HOSPITAL', k: .7, c: '#d62f2f' }], 15, 2.1, '#f7fafb', '#fff', .35); K.sign(nm, 45, 11.6, s + .3, 0);
     for (const u of [34.2, 55.8]) { K.box(u - .35, 10.4, s + .16, u + .35, 12.6, s + .32, L.red); K.box(u - 1.1, 11.15, s + .16, u + 1.1, 11.85, s + .32, L.red); } K.box(51, 13, -37, 57, 15, -32, L.grey); K.solid(51, 13, -37, 57, 15, -32); K.box(33, 13, -30, 37, 14.3, -26, L.steel); K.solid(33, 13, -30, 37, 14.3, -26);
     // inside: the floor, white walls, the ceiling and its lights
@@ -64324,7 +64324,7 @@ const gcaIsleTown = (() => {
     { const p = [], n = [], uv = [], ix = []; prof.forEach(([a, y], i) => { const g = Math.atan2(y - wallH + .4, a / half * 2.6); for (const v of [v0, v1]) { p.push(X(uc + a), Y + y, Z(v)); n.push(-Math.cos(g), -Math.sin(g), 0); uv.push(v, i * 2.2); } if (i) { const b = i * 2; ix.push(b - 2, b, b - 1, b, b + 1, b - 1); } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); const m = conc.clone(); m.side = THREE.DoubleSide; const o = new THREE.Mesh(g, m); o.castShadow = true; T.g.add(o); }
     for (const s of [-1, 1]) k.box(uc + s * 10.4 - .45, 0, v0 - .6, uc + s * 10.4 + .45, .06, v1 + .6, conc); k.solid(uc - half - 1, 6.9, v0, uc + half + 1, top, v1); for (let v = v0 + 5; v < v1 - 2; v += 8) for (const s of [-1, 1]) k.box(uc + s * 4.4 - .25, 6.35, v - 1.3, uc + s * 4.4 + .25, 6.45, v + 1.3, L.lamp); for (const f of [.12, .37, .63, .88]) k.light(uc, 5.4, v0 + (v1 - v0) * f, 0xffe2b0, 60, 42);
     // the two mouths: a concrete front with an arch cut out, and its name over it
-    const name = K.board('GLITCH CITY TUNNEL', 9, .9, '#8f9498', '#23272d', .15); for (const [v, s] of [[v0, -1], [v1, 1]]) { const sh = new THREE.Shape(); sh.moveTo(-16.5, 0); sh.lineTo(-16.5, 3); sh.lineTo(-12.5, top + 1); sh.lineTo(12.5, top + 1); sh.lineTo(20, 4.6); sh.lineTo(26, 1.6); sh.lineTo(26, 0); sh.lineTo(half, 0); for (const [a, y] of prof.slice().reverse()) sh.lineTo(a, y); sh.lineTo(-half, 0); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 1.2, bevelEnabled: false }), conc); m.position.set(X(uc), Y, Z(v - .6)); m.castShadow = m.receiveShadow = true; T.g.add(m);
+    const name = K.board('GLITCH CITY TUNNEL', 9, .9, '#8f9498', '#23272d', .15); for (const [v, s] of [[v0, -1], [v1, 1]]) { const sh = new THREE.Shape(); sh.moveTo(-16.5, 0); sh.lineTo(-16.5, 3); sh.lineTo(-12.5, top + 1); sh.lineTo(12.5, top + 1); sh.lineTo(20, 4.6); sh.lineTo(26, 1.6); sh.lineTo(26, 0); sh.lineTo(half - .03, 0); for (const [a, y] of prof.slice().reverse()) sh.lineTo(a * (half - .03) / half, y - .03); sh.lineTo(-half + .03, 0); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 1.2, bevelEnabled: false }), conc); m.position.set(X(uc), Y, Z(v - .6)); m.castShadow = m.receiveShadow = true; T.g.add(m);
       k.box(uc - 12.8, top + 1, v - .75, uc + 12.8, top + 1.3, v + .75, L.stone); k.solid(uc - 12.5, 6.9, v - .6, uc + 12.5, top + 1.3, v + .6); k.solid(uc - 16.5, 0, v - .6, uc - half, 3, v + .6); k.solid(uc + half, 0, v - .6, uc + 20, 4.6, v + .6); k.solid(uc + 20, 0, v - .6, uc + 26, 1.6, v + .6); const q = name.clone(); q.position.set(X(uc), Y + 7.9, Z(v + s * .66)); q.rotation.y = s > 0 ? 0 : Math.PI; T.g.add(q); } k.done();
     // the hill it runs under: grass, steep on the airport's side, an easy walk up from the sea
     const C = [[-17, 0], [-13.6, 5.2], [-11.7, top], [11.7, top], [19, 4.9], [27, 0]], g = '#56692b', g2 = '#53662a', E = pen(uc, 0, Math.PI / 2, undefined, 0), n = 10, S0 = v0 + .6, S1 = v1 - .6; for (let j = 0; j < n; j++) { const b0 = S0 + (S1 - S0) * j / n, b1 = S0 + (S1 - S0) * (j + 1) / n, Pn = pen(uc, 0, Math.PI / 2, square(uc, (b0 + b1) / 2), 0); for (let i = 1; i < C.length; i++) { const [a, y] = C[i - 1], [c, z] = C[i]; Pn.quad([[-a, y, b0], [-c, z, b0], [-c, z, b1], [-a, y, b1]], i % 2 ? g : g2, [0, 1, 0]); } }
@@ -66918,7 +66918,7 @@ const gcaSpray=(()=>{
 })();
 window.gcaSpray=gcaSpray;
 
-// ===================== v1.0.310: your own cars: paint, upgrades and the list they are saved in (gcaTune) =====================
+// ===================== v1.0.311: your own cars: paint, upgrades and the list they are saved in (gcaTune) =====================
 // (owner: "There needs to be a garage you can take cars to and have custom paint jobs done and upgrades to them to make them faster or run
 // longer without needing gas (eventually you can buy a fusion core that will power your vehcile without needing to buy gas but they are $100k)")
 // The one way a car is saved, for this garage and for the garages at home (gcaHomes):
@@ -67010,14 +67010,14 @@ const gcaTune = (() => {
 })();
 window.gcaTune = gcaTune;
 
-// ===================== v1.0.310: Glitch Customs, the car garage (gcaGarage) =====================
+// ===================== v1.0.311: Glitch Customs, the car garage (gcaGarage) =====================
 // South side of the big parking lot, three bays and an office. Drive into any bay and stop, press Use (X on a controller): paint, upgrades
 // and your own cars, with the car turning in front of you. On foot the counter in the office gives back any car of yours, lost ones too.
 const gcaGarage = (() => {
   const D = gcaDowntown, X = D.X, Z = D.Z, Y = D.Y, P = D.PLOTS.garage, BAYS = [17.9, 24.5, 31.1], DESK = [36.9, 91.2];
   const G = { on: false, car: null, tab: 'paint', row: 0, want: null, el: null, a: 0, drag: 0, rep: 0, dir: '', fog: 0 };
   const ENGINE = [2500, 6000, 12000], GRIP = [1500, 3500, 8000], FUEL = [1000, 2500, 6000], CORE = 100000, FIX = 150, BODY = 200;
-  const COLS = [['Racing red', 0xc8141c], ['Deep red', 0x6e0d16], ['Orange', 0xf26a12], ['Gold', 0xc9952c], ['Yellow', 0xf2c200], ['Lime', 0x8fd61b], ['Green', 0x1f8a3b], ['Forest green', 0x12432a], ['Teal', 0x0e8f8a], ['Sky blue', 0x4db2f0], ['Blue', 0x1d4ed8], ['Midnight blue', 0x0c1d47], ['Purple', 0x6a2bbf], ['Violet', 0xa46bff], ['Hot pink', 0xff3d9a], ['Light pink', 0xffb3d1], ['White', 0xf4f4f2], ['Silver', 0xaeb5bd], ['Grey', 0x5d646d], ['Black', 0x0e0f12], ['Brown', 0x56361f], ['Sand', 0xcdb78c]];
+  const COLS = [['Racing red', 0xc8141c], ['Deep red', 0x6e0d16], ['Orange', 0xf26a12], ['Gold', 0xc9952c], ['Yellow', 0xf2c200], ['Lime', 0x8fd61b], ['Green', 0x1f8a3b], ['Forest green', 0x12432a], ['Teal', 0x0e8f8a], ['Sky blue', 0x4db2f0], ['Blue', 0x1d4ed8], ['Midnight blue', 0x0c1d47], ['Purple', 0x6a2bbf], ['Violet', 0xa46bff], ['Hot pink', 0xff3d9a], ['Light pink', 0xffb3d1], ['White', 0xf4f4f2], ['Silver', 0xaeb5bd], ['Gray', 0x5d646d], ['Black', 0x0e0f12], ['Brown', 0x56361f], ['Sand', 0xcdb78c]];
   const $ = (n) => '$' + Math.round(n).toLocaleString('en-US'), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), css = (c) => '#' + c.toString(16).padStart(6, '0'), cl = (v, a, b) => Math.max(a, Math.min(b, v));
   const tc = new THREE.Color(), hsl = (c) => { const o = {}; tc.set(c).getHSL(o, THREE.SRGBColorSpace); return o; }, fromHsl = (o) => tc.setHSL(((o.h % 1) + 1) % 1, cl(o.s, 0, 1), cl(o.l, .04, .96), THREE.SRGBColorSpace).getHex(THREE.SRGBColorSpace);
   const inBay = (x, z) => { const u = x - X(0), v = z - Z(0); return u > P.u0 + .5 && u < 34.3 && v > P.v0 - .6 && v < P.v1 - .4; }, inMatch = () => !!(window.gcaBR && gcaBR.on);
@@ -67029,10 +67029,10 @@ const gcaGarage = (() => {
   }
   // ---------- opening and closing ----------
   function open(c) {
-    ui(); G.on = true; G.car = c; G.tab = c ? 'paint' : 'cars'; G.row = 0; G.a = .7; G.drag = 0; G.dir = ''; G.want = c ? { ...gcaTune.stock(), ...c.tune } : null; if (c) { c.speed = c.vx = c.vz = 0; c.coasting = false; }
+    ui(); G.on = true; G.calm = performance.now() + 800; G.car = c; G.tab = c ? 'paint' : 'cars'; G.row = 0; G.a = .7; G.drag = 0; G.dir = ''; G.want = c ? { ...gcaTune.stock(), ...c.tune } : null; if (c) { c.speed = c.vx = c.vz = 0; c.coasting = false; c.z = Math.min(c.z, Z(90.6)); vehicles._place(c); }
     try { if (document.pointerLockElement) document.exitPointerLock(); input.keys.clear(); input.takeEdges(); } catch (_) {} document.body.classList.add('gca-garage-on'); G.el.hidden = false; draw();
   }
-  function close() { if (!G.on) return; G.on = false; if (G.car) gcaTune.apply(G.car, G.car.ownId ? gcaTune.rec(G.car.ownId).tune : G.was || null); G.was = null; G.car = null; G.el.hidden = true; document.body.classList.remove('gca-garage-on'); try { input.keys.clear(); input.takeEdges(); } catch (_) {} }
+  function close() { if (!G.on) return; G.on = false; G.calm = performance.now() + 800; if (G.car) gcaTune.apply(G.car, G.car.ownId ? gcaTune.rec(G.car.ownId).tune : G.was || null); G.was = null; G.car = null; G.el.hidden = true; document.body.classList.remove('gca-garage-on'); try { input.keys.clear(); input.takeEdges(); if (!TOUCH && input.device === 'keyboard' && hud.started && !menu.open) input.requestLock(); } catch (_) {} }
   const mine = () => { const c = G.car; return c.ownId ? gcaTune.rec(c.ownId).tune : G.was || (G.was = gcaTune.clean(c.tune)); };   // what it really has, not what you are trying on
   const pay = (n) => { if (inv.spendGold(n)) return true; hud.toast(`That costs ${$(n)}. You have ${$(inv.gold)}.`, 2); return false; };
   const sound = (id, v) => { try { streetSound.play(id, v); } catch (_) {} };
@@ -67046,11 +67046,12 @@ const gcaGarage = (() => {
     sound('376874', .2); G.fog = 1; hud.toast(`🎨 New paint!${n ? ` (-${$(n)})` : ''}${lost ? ' The cops lost track of your car.' : ''}`, 2.6); draw();
   }
   const turn = (list, i, d) => (i + d + list.length) % list.length;
-  function colourRow(label, key) { const w = G.want, c = w[key], i = COLS.findIndex((q) => q[1] === c), name = c == null ? 'As it came' : i < 0 ? 'Your own mix' : COLS[i][0]; return { label, val: `<i class="sw" style="background:${c == null ? 'linear-gradient(135deg,#777,#ddd)' : css(c)}"></i>${name}`, go: (d) => { w[key] = COLS[i < 0 ? (d > 0 ? 0 : COLS.length - 1) : turn(COLS, i, d)][1]; preview(); } }; }
-  function mixRow(label, key, part, step) { const w = G.want, o = hsl(w[key] ?? 0x888888); return { label, sub: true, bar: o[part], hue: part === 'h', val: '', go: (d) => { const q = G.mix && G.mix.c === w[key] ? G.mix.o : o; q[part] = part === 'h' ? q.h + d * step : cl(q[part] + d * step, part === 'l' ? .04 : 0, part === 'l' ? .96 : 1); if (part === 'h' && q.s < .05) q.s = .7; w[key] = fromHsl(q); G.mix = { c: w[key], o: q }; preview(); } }; }
+  const born = () => { const k = gcaTune.kitOf(G.car); return k && Number.isFinite(k.col) ? k.col : 0x8d939b; };   // the colour it came with
+  function colourRow(label, key) { const w = G.want, c = w[key], i = COLS.findIndex((q) => q[1] === c), name = c == null ? 'As it came' : i < 0 ? 'Your own mix' : COLS[i][0]; return { label, val: `<i class="gsw" style="background:${css(c ?? born())}"></i>${name}`, go: (d) => { w[key] = COLS[i < 0 ? (d > 0 ? 0 : COLS.length - 1) : turn(COLS, i, d)][1]; preview(); } }; }
+  function mixRow(label, key, part, step) { const w = G.want, o = hsl(w[key] ?? born()); return { label, sub: true, bar: o[part], hue: part === 'h', val: '', go: (d) => { const q = G.mix && G.mix.c === w[key] ? G.mix.o : o; q[part] = part === 'h' ? q.h + d * step : cl(q[part] + d * step, part === 'l' ? .04 : 0, part === 'l' ? .96 : 1); if (part === 'h' && q.s < .05) q.s = .7; w[key] = fromHsl(q); G.mix = { c: w[key], o: q }; preview(); } }; }
   function paintRows() {
-    const w = G.want, kit = !!gcaTune.kitOf(G.car), F = gcaTune.FIN, A = gcaTune.PAT, R = [colourRow('Colour', 'col'), mixRow('Mix: shade', 'col', 'h', .02), mixRow('Mix: strength', 'col', 's', .06), mixRow('Mix: light', 'col', 'l', .04)];
-    if (kit) { R.push({ label: 'Finish', val: F[w.fin][0], price: w.fin ? $(F[w.fin][1]) : '', go: (d) => { w.fin = turn(F, w.fin, d); preview(); } }, { label: 'Pattern', val: A[w.pat][0], price: w.pat ? $(A[w.pat][1]) : '', go: (d) => { w.pat = turn(A, w.pat, d); preview(); } }); if (w.pat) R.push(colourRow('Pattern colour', 'pcol')); }
+    const w = G.want, kit = !!gcaTune.kitOf(G.car), F = gcaTune.FIN, A = gcaTune.PAT, R = [colourRow('Color', 'col'), mixRow('Mix: shade', 'col', 'h', .02), mixRow('Mix: strength', 'col', 's', .06), mixRow('Mix: light', 'col', 'l', .04)];
+    if (kit) { R.push({ label: 'Finish', val: F[w.fin][0], price: w.fin ? $(F[w.fin][1]) : '', go: (d) => { w.fin = turn(F, w.fin, d); preview(); } }, { label: 'Pattern', val: A[w.pat][0], price: w.pat ? $(A[w.pat][1]) : '', go: (d) => { w.pat = turn(A, w.pat, d); preview(); } }); if (w.pat) R.push(colourRow('Pattern color', 'pcol')); }
     R.push({ label: differs() ? 'Paint it' : 'Pick a new look', btn: true, price: differs() ? cost() ? $(cost()) : 'free' : '', act: buyPaint }); if (!gcaTune.plain(w)) R.push({ label: 'Back to how it came', btn: true, soft: true, act: () => { Object.assign(w, { col: null, fin: 0, pat: 0 }); G.row = 0; preview(); } }); return R;
   }
   // ---------- the upgrades ----------
@@ -67085,18 +67086,19 @@ const gcaGarage = (() => {
 #gca-garage header{display:flex;align-items:center;padding:14px 16px 10px;gap:10px}#gca-garage header b{font:900 21px/1 system-ui,sans-serif;letter-spacing:.02em}#gca-garage header span{margin-left:auto;color:#8ff0a4;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
 #gca-garage button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;text-align:left}#gca-garage .x{width:34px;height:34px;border-radius:8px;background:#2b2f38;text-align:center;font-size:17px}
 #gca-garage nav{display:flex;gap:6px;padding:0 16px 10px}#gca-garage nav button{flex:1;text-align:center;padding:9px 4px;border-radius:8px;background:#252932;color:#b9bfca}#gca-garage nav button.on{background:#e5383b;color:#fff}
-#gca-garage .rs{flex:1;overflow-y:auto;padding:0 10px 8px;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#4a505c transparent}
+#gca-garage .rs{scroll-padding-bottom:58px;flex:1;overflow-y:auto;padding:0 10px 8px;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#4a505c transparent}
 #gca-garage .r{display:flex;align-items:center;gap:8px;min-height:46px;padding:6px 8px 6px 12px;border-radius:8px;cursor:pointer;border:2px solid transparent}#gca-garage .r.on{background:#2b303a;border-color:#e5383b}#gca-garage .r.sub{min-height:34px;padding-top:2px;padding-bottom:2px;color:#b9bfca;font-size:14px}
 #gca-garage .r .l{flex:1;min-width:0}#gca-garage .r small{display:block;color:#aab1bd;font-weight:500;font-size:13px;margin-top:2px}#gca-garage .r .p{color:#8ff0a4;font-weight:800;white-space:nowrap}
-#gca-garage .r.btn{background:#e5383b;margin-top:8px;justify-content:center}#gca-garage .r.btn .p{color:#fff}#gca-garage .r.btn.on{background:#f0484b;border-color:#fff}#gca-garage .r.btn.soft{background:#2b303a}
+#gca-garage .r.btn{background:#e5383b;margin-top:8px;justify-content:center}#gca-garage .r.btn .p{color:#fff}#gca-garage .r.btn.on{background:#f0484b;border-color:#fff}#gca-garage .r.btn.soft{background:#2b303a}#gca-garage .r.btn:not(.soft){position:sticky;bottom:0;z-index:1}
 #gca-garage .ar{display:flex;align-items:center;gap:4px;width:56%}#gca-garage .ar button{width:32px;height:32px;border-radius:7px;background:#3a404c;text-align:center;flex:none}#gca-garage .ar .v{flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gca-garage .r.sub .ar button{height:26px}
-#gca-garage .sw{display:inline-block;width:16px;height:16px;border-radius:5px;margin-right:7px;vertical-align:-2px;border:1px solid rgba(255,255,255,.35)}
+#gca-garage .gsw{display:inline-block;width:16px;height:16px;border-radius:5px;margin-right:7px;vertical-align:-2px;border:1px solid rgba(255,255,255,.35)}
 #gca-garage .bar{flex:1;height:8px;border-radius:4px;background:#3a404c;position:relative}#gca-garage .bar.hue{background:linear-gradient(90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red)}#gca-garage .bar i{position:absolute;top:-4px;width:6px;height:16px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 0 1px #0006}
-#gca-garage .pip{display:inline-block;width:20px;height:7px;border-radius:3px;background:#444b58;margin-left:4px;vertical-align:2px}#gca-garage .pip.y{background:#ffb703}#gca-garage .r.core .l b{color:#7fe3ff}
+#gca-garage .pip{display:inline-block;width:20px;height:7px;border-radius:3px;background:#444b58;margin-left:4px;vertical-align:2px}#gca-garage b+.pip{margin-left:10px}#gca-garage .pip.y{background:#ffb703}#gca-garage .r.core .l b{color:#7fe3ff}
 #gca-garage footer{padding:9px 16px 11px;color:#aab1bd;font-size:13px;font-weight:500;background:#14161b}
+body.gca-garage-on #toast{left:66%;max-width:60vw;z-index:70}
 #gca-garage .fog{position:absolute;inset:0;pointer-events:none;opacity:0}
-body.gca-garage-on #gca-gauges,body.gca-garage-on #gca-radio,body.gca-garage-on #gca-carname,body.gca-garage-on .touch-ui{visibility:hidden}
-@media (max-height:480px){#gca-garage .pn{top:8px;bottom:8px}#gca-garage header{padding:8px 12px 6px}#gca-garage nav{padding:0 12px 6px}#gca-garage nav button{padding:6px 4px}#gca-garage .r{min-height:40px}#gca-garage footer{display:none}}`; document.head.append(st);
+body.gca-garage-on :is(#gca-gauges,#gca-radio,#gca-dial,#gca-carname,#touch,#tl,#lock-hint,#quest-hud,#interaction-prompt,#vitals,#gca-replay-btn,#gca-cell,#gca-nades,#gca-bucks){visibility:hidden!important}
+@media (max-height:480px){#gca-garage .pn{top:8px;bottom:8px}#gca-garage header{padding:8px 12px 6px}#gca-garage nav{padding:0 12px 6px}#gca-garage nav button{padding:6px 4px}#gca-garage .r{min-height:38px;padding-top:3px;padding-bottom:3px}#gca-garage .r.sub{min-height:30px}#gca-garage footer{display:none}}`; document.head.append(st);
     const el = G.el = document.createElement('div'); el.id = 'gca-garage'; el.hidden = true; el.innerHTML = '<div class="fog"></div><div class="pn"><header><b>GLITCH CUSTOMS</b><span></span><button class="x" data-a="close" aria-label="Close">✕</button></header><nav></nav><div class="rs"></div><footer></footer></div>'; document.body.append(el);
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; e.stopPropagation(); const a = b.dataset.a, n = +b.dataset.n; if (a === 'close') close(); else if (a === 'tab') tab(b.dataset.t); else { G.row = n; const r = rows()[n]; if (!r) return; if (a === 'dec' || a === 'inc') r.go(a === 'inc' ? 1 : -1); else if (r.act) r.act(); else draw(); } });
     let px = null; el.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pn')) px = e.clientX; }); window.addEventListener('pointermove', (e) => { if (px === null || !G.on) return; G.drag -= (e.clientX - px) * .008; px = e.clientX; }); window.addEventListener('pointerup', () => { px = null; });
@@ -67109,7 +67111,7 @@ body.gca-garage-on #gca-gauges,body.gca-garage-on #gca-radio,body.gca-garage-on 
   }
   function draw() {
     if (!G.on) return; const R = rows(), el = G.el, Q = (s) => el.querySelector(s); G.row = cl(G.row, 0, R.length - 1); Q('header span').textContent = $(inv.gold); Q('nav').innerHTML = TABS().map(([k, n]) => `<button data-a="tab" data-t="${k}" class="${k === G.tab ? 'on' : ''}">${n}</button>`).join('');
-    Q('.rs').innerHTML = R.map((r, i) => `<div class="r${i === G.row ? ' on' : ''}${r.sub ? ' sub' : ''}${r.btn ? ' btn' : ''}${r.soft ? ' soft' : ''}${r.core ? ' core' : ''}" data-a="row" data-n="${i}">${r.btn ? '' : '<div class="l">'}${r.sw != null ? `<i class="sw" style="background:${css(r.sw)}"></i>` : ''}<b>${r.label}</b>${r.pips ? Array.from({ length: r.pips[1] }, (_, k) => `<i class="pip${k < r.pips[0] ? ' y' : ''}"></i>`).join('') : ''}${r.note ? `<small>${r.note}</small>` : ''}${r.btn ? '' : '</div>'}${r.price && !r.go ? `<span class="p">${r.price}</span>` : ''}${r.go ? `<div class="ar"><button data-a="dec" data-n="${i}" aria-label="Previous">◀</button>${r.bar != null ? `<div class="bar${r.hue ? ' hue' : ''}"><i style="left:${(r.bar * 100).toFixed(1)}%"></i></div>` : `<div class="v">${r.val}</div>`}<button data-a="inc" data-n="${i}" aria-label="Next">▶</button></div>` : ''}</div>`).join('');
+    Q('.rs').innerHTML = R.map((r, i) => `<div class="r${i === G.row ? ' on' : ''}${r.sub ? ' sub' : ''}${r.btn ? ' btn' : ''}${r.soft ? ' soft' : ''}${r.core ? ' core' : ''}" data-a="row" data-n="${i}">${r.btn ? '' : '<div class="l">'}${r.sw != null ? `<i class="gsw" style="background:${css(r.sw)}"></i>` : ''}<b>${r.label}</b>${r.pips ? Array.from({ length: r.pips[1] }, (_, k) => `<i class="pip${k < r.pips[0] ? ' y' : ''}"></i>`).join('') : ''}${r.note ? `<small>${r.note}</small>` : ''}${r.btn ? '' : '</div>'}${r.price && !r.go ? `<span class="p">${r.price}</span>` : ''}${r.go ? `<div class="ar"><button data-a="dec" data-n="${i}" aria-label="Previous">◀</button>${r.bar != null ? `<div class="bar${r.hue ? ' hue' : ''}"><i style="left:${(r.bar * 100).toFixed(1)}%"></i></div>` : `<div class="v">${r.val}</div>`}<button data-a="inc" data-n="${i}" aria-label="Next">▶</button></div>` : ''}</div>`).join('');
     const on = Q('.r.on'); if (on) on.scrollIntoView({ block: 'nearest' }); const d = input.device; Q('footer').textContent = d === 'gamepad' ? 'D-pad: choose and change · A: buy · LB RB: tabs · B: leave' : d === 'touch' ? 'Drag beside the panel to look round the car' : 'Arrows: choose and change · Enter: buy · Q E: tabs · Esc: leave · Drag to look round';
   }
   /** once a frame while it is open: the controller, and the car that turns (the world stands still) */
@@ -67124,7 +67126,7 @@ body.gca-garage-on #gca-gauges,body.gca-garage-on #gca-radio,body.gca-garage-on 
   const eye = new THREE.Vector3(), at = new THREE.Vector3(), side = new THREE.Vector3();
   function cam(camera, dt) {
     if (!G.on || !G.car) return; const c = G.car, h = Math.min(3.2, c._hgt || 1.5), L = Math.max(4.2, (c.len || 4.4) * .62 + 3), portrait = camera.aspect < 1; G.a += dt * (Math.abs(G.drag) < .001 ? .12 : 0); if (G.a + G.drag > 90) G.a -= Math.PI * 2;
-    const a = c.heading + .55 + Math.sin(G.a) * .55 + G.drag; eye.set(c.x + Math.sin(a) * L, c.y + h * .55 + .75, c.z + Math.cos(a) * L); eye.x = cl(eye.x, X(P.u0 + .6), X(P.u1 - .6)); eye.z = cl(eye.z, Z(P.v0 - 9), Z(P.v1 - .6)); at.set(c.x, c.y + h * .42, c.z);
+    const a = c.heading + .55 + Math.sin(G.a) * .55 + G.drag; eye.set(c.x + Math.sin(a) * L, c.y + h * .55 + 1.05, c.z + Math.cos(a) * L); eye.x = cl(eye.x, X(P.u0 + .6), X(P.u1 - .6)); eye.z = cl(eye.z, Z(P.v0 - 9), Z(P.v1 - 1.35)); at.set(c.x, c.y + h * .42, c.z);
     side.subVectors(at, eye).setY(0).normalize(); camera.up.set(0, 1, 0); camera.position.copy(eye); camera.lookAt(at); camera.fov = portrait ? 78 : 58; camera.setViewOffset(innerWidth, innerHeight, -innerWidth * .16, 0, innerWidth, innerHeight); G.off = true;
   }
   function uncam(camera) { if (G.off && !(G.on && G.car)) { G.off = false; camera.clearViewOffset(); } }
@@ -67137,14 +67139,14 @@ body.gca-garage-on #gca-gauges,body.gca-garage-on #gca-radio,body.gca-garage-on 
     k.box(u0, -.3, v0, u1, .03, v1, floor); k.solid(u0, -.3, v0, u1, .03, v1);
     // walls, pillars between the bays, the beam over the doors, the roof
     k.box(u0, 0, v1 - .3, u1, T, v1, wall, true); k.box(u0, 0, v0, u0 + .3, T, v1, wall, true); k.box(u1 - .3, 0, v0, u1, T, v1, wall, true); k.box(u0 + .3, 0, v1 - .34, u1 - .3, H, v1 - .3, white); k.box(u0 + .3, 0, v0, u0 + .34, H, v1 - .3, white); k.box(u1 - .34, 0, v0, u1 - .3, H, v1 - .3, white);
-    for (const u of [21.2, 27.8, 34.4]) { k.box(u - .3, 0, v0, u + .3, H, v0 + .4, trim, true); k.box(u - .34, 0, v0 - .04, u + .34, .9, v0 + .44, yellow); } k.box(u0 - .05, 3.95, v0 - .06, u1 + .05, T, v0 + .3, wall, true); k.box(u0 - .08, 3.9, v0 - .1, u1 + .08, 4.06, v0 + .3, trim); k.box(u0, H, v0, u1, H + .1, v1, M(0xeceef0, { emissive: 0x8d9094, emissiveIntensity: .55 })); k.solid(u0, H, v0, u1, T, v1); k.box(u0, T - .25, v0, u1, T, v1, L.roof); for (const b of [[u0 - .1, v0 - .1, u1 + .1, v0 + .2], [u0 - .1, v1 - .2, u1 + .1, v1 + .1], [u0 - .1, v0, u0 + .2, v1], [u1 - .2, v0, u1 + .1, v1]]) k.box(b[0], T - .05, b[1], b[2], T + .25, b[3], trim);
+    for (const u of [21.2, 27.8, 34.4]) { k.box(u - .3, 0, v0, u + .3, H, v0 + .4, trim, true); k.box(u - .34, 0, v0 - .04, u + .34, .9, v0 + .44, yellow); } k.box(u0 - .05, 3.95, v0 - .06, u1 + .05, T, v0 + .3, wall, true); k.box(u0 - .08, 3.9, v0 - .1, u1 + .08, 4.06, v0 + .3, trim); k.box(u0 + .04, H, v0 + .04, u1 - .04, H + .1, v1 - .04, M(0xeceef0, { emissive: 0x8d9094, emissiveIntensity: .55 })); k.solid(u0, H, v0, u1, T, v1); k.box(u0 + .04, T - .25, v0 + .04, u1 - .04, T + .01, v1 - .04, L.roof); for (const b of [[u0 - .1, v0 - .1, u1 + .1, v0 + .2], [u0 - .1, v1 - .2, u1 + .1, v1 + .1], [u0 - .1, v0, u0 + .2, v1], [u1 - .2, v0, u1 + .1, v1]]) k.box(b[0], T - .05, b[1], b[2], T + .25, b[3], trim);
     for (const u of BAYS) { k.box(u - 2.98, 3.6, v0 + .32, u + 2.98, 4.05, v0 + .72, steel); for (const s of [-1, 1]) { k.box(u + s * 2.75 - .05, .03, v0 + 1, u + s * 2.75 + .05, .036, v1 - 1.2, yellow); } k.box(u - 1.6, H - .06, 87, u - 1.3, H - .01, 94, lamp); k.box(u + 1.3, H - .06, 87, u + 1.6, H - .01, 94, lamp); k.light(u, 4.1, 90, 0xfff4e2, 16, 15); }
     sign([{ t: 'GLITCH CUSTOMS', k: 1.3, c: '#ffffff' }, { t: 'PAINT · ENGINES · FUSION CORES', k: .55, c: '#ffd43b' }], 13, 2.3, '#d62f32', '#fff', .6, 24.5, 6.9, v0 - .02, Math.PI); k.box(17.8, T, v0, 31.2, 8.15, v0 + .2, dark, true); for (const [i, t] of ['3', '2', '1'].entries()) sign(t, .8, .8, '#31353d', '#ffd43b', .5, BAYS[i], 4.85, v0 - .08, Math.PI);
     // bay 1: paint. Hoses, cans and a rack of colours on the wall
     sign('PAINT', 2.6, .7, '#ffffff', '#d62f32', .35, 17.9, 3.4, v1 - .36, Math.PI); k.box(15, .03, v1 - .9, 20.8, 1, v1 - .36, steel, true); for (let i = 0; i < 14; i++) { const c = COLS[(i * 3) % COLS.length][1], u = 15.3 + i * .4; k.mesh(cv(.14, .3), M(c, { roughness: .4 }), u, 1.16, v1 - .62); k.mesh(cv(.142, .05), steel, u, 1.33, v1 - .62); } for (let j = 0; j < 2; j++) for (let i = 0; i < 11; i++) k.box(15.25 + i * .5, 1.9 + j * .5, v1 - .38, 15.65 + i * .5, 2.3 + j * .5, v1 - .36, M(COLS[i + j * 11][1], { roughness: .3 }));
     for (const v of [88, 92]) { k.mesh(new THREE.TorusGeometry(.32, .05, 8, 24).rotateY(Math.PI / 2), trim, u0 + .45, 1.9, v); k.box(u0 + .34, 1.75, v - .1, u0 + .5, 2.05, v + .1, dark); }
     // bay 2: a lift let into the floor, tool chests, a workbench
-    sign('ENGINES', 3, .7, '#ffffff', '#d62f32', .35, 24.5, 3.4, v1 - .36, Math.PI); for (const s of [-1, 1]) { k.box(24.5 + s * .85 - .22, .03, 87.6, 24.5 + s * .85 + .22, .05, 93.2, steel); k.box(24.5 + s * 2.95 - .12, .03, 90, 24.5 + s * 2.95 + .12, 3.2, 90.3, blue, true); k.box(24.5 + s * 2.6 - .35, .6, 90.05, 24.5 + s * 2.6 + .35, .72, 90.25, blue); }
+    sign('ENGINES', 3, .7, '#ffffff', '#d62f32', .35, 24.5, 3.4, v1 - .36, Math.PI); for (const s of [-1, 1]) { k.box(24.5 + s * .85 - .22, .03, 87.6, 24.5 + s * .85 + .22, .05, 93.2, steel); k.box(24.5 + s * 2.95 - .12, .03, 90, 24.5 + s * 2.95 + .12, .95, 90.3, blue, true); k.box(24.5 + s * 2.6 - .35, .6, 90.05, 24.5 + s * 2.6 + .35, .72, 90.25, blue); }
     for (const [u, c] of [[22.4, trim], [23.7, trim], [26.6, blue]]) { k.box(u - .55, .03, v1 - 1, u + .55, 1.1, v1 - .4, c, true); for (let i = 0; i < 5; i++) k.box(u - .48, .2 + i * .18, v1 - 1.02, u + .48, .34 + i * .18, v1 - 1, steel); } k.box(24.5, .8, v1 - .95, 25.9, .88, v1 - .4, L.wood); k.solid(24.5, 0, v1 - .95, 25.9, .88, v1 - .4); k.box(24.8, .88, v1 - .8, 25.5, 1.3, v1 - .45, dark); for (let i = 0; i < 7; i++) k.box(22 + i * .32, 1.7, v1 - .38, 22.07 + i * .32, 2.2 + (i % 3) * .12, v1 - .35, steel);
     // bay 3: tires
     sign('YOUR CARS', 3.4, .7, '#ffffff', '#d62f32', .35, 31.1, 3.4, v1 - .36, Math.PI); for (const [u, n] of [[28.7, 4], [29.5, 3], [32.6, 4], [33.4, 2]]) { for (let i = 0; i < n; i++) k.mesh(new THREE.TorusGeometry(.26, .12, 9, 22).rotateX(Math.PI / 2), rubber, u, .15 + i * .23, v1 - .8); k.solid(u - .38, 0, v1 - 1.18, u + .38, n * .23, v1 - .42); } for (let i = 0; i < 4; i++) { k.mesh(new THREE.TorusGeometry(.3, .11, 9, 24), rubber, 29.6 + i * 1, 2.3, v1 - .5); k.mesh(cv(.2, .12, 18).rotateX(Math.PI / 2), steel, 29.6 + i * 1, 2.3, v1 - .48); }
@@ -67155,7 +67157,7 @@ body.gca-garage-on #gca-gauges,body.gca-garage-on #gca-radio,body.gca-garage-on 
     // outside: a red band and the name along the sides, the back
     for (const u of [u0 - .03, u1]) k.box(u, 1.1, v0 + .1, u + .03, 1.5, v1 - .1, trim); k.box(u0 + .1, 1.1, v1, u1 - .1, 1.5, v1 + .03, trim); for (const [u, v, a] of [[u0 - .04, 90.3, -Math.PI / 2], [u1 + .04, 90.3, Math.PI / 2], [26.5, v1 + .04, 0]]) sign('GLITCH CUSTOMS', 7.5, 1.1, '#31353d', '#ffffff', .4, u, 3.2, v, a);
     // two barrels, cones, a sign over the lot's drive
-    for (const [u, c] of [[39.7, blue], [40.5, trim]]) { k.mesh(cv(.3, .88, 18), c, u, .44, v0 + .9, .3, .88); for (const y of [.3, .58]) k.mesh(cv(.312, .03, 18), c, u, y, v0 + .9); } k.done(); K.T.staff.push({ u: 36.9, v: 94, a: Math.PI, o: { shirt: '#d62f32', pants: '#2b2f38', shoes: '#111111' }, r: 34 }, { u: 21.6, v: 93.4, a: 2.4, o: { shirt: '#2463c9', pants: '#2463c9', shoes: '#222222' }, r: 34 }); G.built = true;
+    for (const [u, c] of [[39.7, blue], [40.5, trim]]) { k.mesh(cv(.3, .88, 18), c, u, .44, v0 + .9, .3, .88); for (const y of [.3, .58]) k.mesh(cv(.312, .03, 18), c, u, y, v0 + .9); } k.done(); K.T.staff.push({ u: 36.9, v: 94, a: Math.PI, o: { shirt: '#d62f32', pants: '#2b2f38', shoes: '#111111' }, r: 34 }, { u: 35.6, v: 86.6, a: Math.PI, o: { shirt: '#2463c9', pants: '#2463c9', shoes: '#222222' }, r: 34 }); G.built = true;
   }
   const places = () => [{ n: 'Glitch Customs (car garage)', x: X((P.u0 + P.u1) / 2), z: Z(88), cat: 'shop', icon: '🔧' }];
   return { G, interaction, open, close, press, frame, cam, uncam, build, places, inBay, rows, get on() { return G.on; } };
@@ -67381,7 +67383,11 @@ const gcaSwim=(()=>{
           try{waterFx&&waterFx.splash(x,W.wl,z,10,.5);}catch(_){}return;}}}
   }
   // each frame, after the hero is posed: lie forward into a stroke, bob while treading
+  // v1.0.307 (owner: "The body of your character shouldnt be seen when swimming if youre in first person because right now you see you back below you"):
+  // the stroke lies flat right under your eyes, so the whole figure is left out for as long as the head is (hideHead)
+  function unseen(){const m=hero.model,out=S.on&&!!hero.headHidden&&!health.dead;if(S.hid&&S.hid!==(out?m:null))S.hid.visible=true;S.hid=out&&m?m:null;if(S.hid)m.visible=false;}
   function frame(dt){
+    unseen();
     if(!S.on){if(S.pitch>.01&&hero.root){S.pitch=0;hero.root.rotation.x=0;}return;}
     const W=water();if(!W||!hero.root)return;
     if(hero.actions&&hero.actions.swim){   // v1.0.85: Looting Legends' swim clips: the stroke lies flat by itself, lift it to the surface
@@ -70164,7 +70170,7 @@ function renderFrame(dt) {
   try{gcaSewer.tick(dt);}catch(e){console.warn('GCA sewers:',e);}   // v1.0.85
   try{gcaRuin.tick(dt);}catch(e){console.warn('GCA ruin:',e);}   // v1.0.300
   try{gcaWork.tick(dt);}catch(e){console.warn('GCA work trucks:',e);}   // v1.0.85
-  try{gcaTune.tick(dt);}catch(e){console.warn('GCA car garage:',e);}   // v1.0.310
+  try{gcaTune.tick(dt);}catch(e){console.warn('GCA car garage:',e);}   // v1.0.311
   try{gcaSpray.tick(dt);}catch(e){console.warn('GCA paint shop:',e);}   // v1.0.85
   try{gcaFall.tick(dt);}catch(e){console.warn('GCA fall:',e);}   // v1.0.85
   try{gcaUnstick.tick(dt);}catch(e){console.warn('GCA unstick:',e);}   // v1.0.86: no cars inside buildings
@@ -70277,7 +70283,7 @@ function renderFrame(dt) {
   try { gcaHoodCam.cam(camera, dt); } catch (e) { console.warn('GCA hood cam:', e); }   // v1.0.77: first person in a car = the hood camera
   try { gcaDriveFx.cam(camera, dt); } catch (e) { console.warn('GCA drive cam:', e); }   // v1.0.58: speed feel
   try { gcaChopper.cam(camera, dt, vis); } catch (e) { console.warn('GCA helicopter cam:', e); }   // v1.0.305
-  try { gcaGarage.cam(camera, dt); } catch (e) { console.warn('GCA car garage view:', e); }   // v1.0.310
+  try { gcaGarage.cam(camera, dt); } catch (e) { console.warn('GCA car garage view:', e); }   // v1.0.311
   if (!gcaDowntown.on) try { gcaSnow.cam(camera, dt); } catch (e) { console.warn('GCA Glitch Peak view:', e); }   // v1.0.94: the far mountain, the fog drawn back near it
   try { gcaBR.cam(camera); } catch (e) { console.warn('GCA match cam:', e); }   // v1.0.121: watching the rest of a Battle Royale
   try { gcaDrop.cam(camera, dt); } catch (e) { console.warn('GCA drop cam:', e); }   // v1.0.151
@@ -71467,7 +71473,7 @@ const gcaYard = (() => {
     const all = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, envMapIntensity: .4, side: THREE.DoubleSide })); all.name = 'syard'; all.receiveShadow = all.castShadow = true; g.add(all); junk.push(geo, all.material);
     // ---- the lawn under the blades. Where it has been mown it turns a light green, from gcaGrass's own picture (240 m, like the yard)
     const tex = art(512, (c, W, r) => { c.fillStyle = '#4d6f2b'; c.fillRect(0, 0, W, W); for (let i = 0; i < 5200; i++) { c.strokeStyle = ['#5d8434', '#456627', '#6b9440', '#5a4a2c', '#3b5a22'][Math.floor(r() * 5)]; c.globalAlpha = .55; c.lineWidth = 1 + r() * 2; const x = r() * W, y = r() * W, a = r() * 7, l = 4 + r() * 12; for (const [ox, oy] of [[0, 0], [W, 0], [-W, 0], [0, W], [0, -W]]) { c.beginPath(); c.moveTo(x + ox, y + oy); c.lineTo(x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l); c.stroke(); } } });
-    tex.repeat.set(20, 20); const fm = new THREE.MeshStandardMaterial({ map: tex, roughness: .95, envMapIntensity: .25 }), mask = gcaGrass.mask(); fm.onBeforeCompile = sh => { sh.uniforms.gMown = { value: mask }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLawn;').replace('#include <project_vertex>', '#include <project_vertex>\nvLawn = (modelMatrix * vec4(transformed, 1.)).xz / 240.;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vLawn; uniform sampler2D gMown;').replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .7 + vec3(.2, .3, .055), smoothstep(.3, .7, texture2D(gMown, vLawn).r));'); };
+    tex.repeat.set(20, 20); const fm = new THREE.MeshStandardMaterial({ map: tex, roughness: .95, envMapIntensity: .25, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), mask = gcaGrass.mask(); fm.onBeforeCompile = sh => { sh.uniforms.gMown = { value: mask }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLawn;').replace('#include <project_vertex>', '#include <project_vertex>\nvLawn = (modelMatrix * vec4(transformed, 1.)).xz / 240.;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vLawn; uniform sampler2D gMown;').replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .7 + vec3(.2, .3, .055), smoothstep(.3, .7, texture2D(gMown, vLawn).r));'); };
     const lawn = new THREE.Mesh(new THREE.PlaneGeometry(H * 2, H * 2).rotateX(-Math.PI / 2), fm); lawn.name = 'gyard lawn'; lawn.receiveShadow = true; g.add(lawn); junk.push(lawn.geometry, fm, tex);
     // ---- dandelions, until somebody mows them
     const onPatio = (x, z) => z < PZ + .4 && Math.abs(x) < PX + .4, inside = (x, z, m) => obst.some(o => o.r ? Math.hypot(x - o.x, z - o.z) < o.r + m : Math.abs(x - o.x) < o.a + m && Math.abs(z - o.z) < o.b + m);
@@ -72047,7 +72053,7 @@ const gcaZedMap = (() => {
       for (let i = 0; i < 26; i++) { const side = i % 4, u = R(), o = 4.5 + R() * 9, x = side === 0 ? -o : side === 1 ? 40 + o : -4 + u * 48, z = side === 2 ? -o : side === 3 ? 32 + o : -4 + u * 40; if (WINS.some(w => Math.abs(w.nx ? z - w.z : x - w.x) < 2.2)) continue; box('concrete', x - .32, 0, z - .08, x + .32, .7 + R() * .35, z + .08, 0); } }
 
     const geo = m => { const q = M[m], G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(q.n, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(q.u, 2)); G.setIndex(q.i); return G; };
-    for (const m in M) { const o = new THREE.Mesh(geo(m), mat(m)); o.name = 's' + m; o.receiveShadow = true; g.add(o); }
+    for (const m in M) { const o = new THREE.Mesh(geo(m), mat(m)); o.name = 's' + m; const k = ['dark', 'wood', 'seat'].indexOf(m) + 1; if (k) Object.assign(o.material, { polygonOffset: true, polygonOffsetFactor: -k, polygonOffsetUnits: -k * 2 }); o.receiveShadow = true; g.add(o); }
 
     // ---------- the blocked doorways: planks, a cupboard and crates piled up, one group each ----------
     const doors = DOORS.map((d, i) => {
@@ -72154,6 +72160,36 @@ const gcaSolidGround = (() => {
   return { add };
 })();
 
+// ===================== v1.0.306: walls that flash (gcaLayers) =====================
+// (3: "some of the buildings flash and look odd with their textures when you walk close to them")
+// The match maps are full of walls as thin as paper: the outside and the inside are two flat pictures in exactly the same place, and both are drawn
+// from both sides. The graphics card then picks one of them anew for every spot and every step. assets/maps/<id>.layers.json (made by
+// tools/make-map-layers.mjs) names those triangles. Their corners get a mark, gFlat: which way the face looks, and its layer + 1. In the shader a marked
+// face seen from behind goes a hair further away, and one with a layer (a sign on a wall, a path on a field) a hair closer, so the same one always wins.
+// Only the depth changes: nothing moves, no extra draws, and the triangles keep their numbers and their order (the World Editor and the doors count them).
+const gcaLayers = (() => {
+  const get = id => fetch('assets/maps/' + id + '.layers.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  function patch(m) {
+    if (m.userData.gcaLayers) return; m.userData.gcaLayers = 1; const was = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+    m.onBeforeCompile = function (s, r) { if (was) was.call(this, s, r);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 gFlat;').replace('#include <project_vertex>', '#include <project_vertex>\n{ float gK = gFlat.w - 1.; if (dot(normalMatrix * gFlat.xyz, mvPosition.xyz) > 0.) gK -= 8.; gl_Position.z += projectionMatrix[3][2] * gK * .0007; }'); };
+    m.customProgramCacheKey = () => key + '|gcaLayers'; m.needsUpdate = true;
+  }
+  function mark(o, runs) {
+    const G = o.geometry, I = G.index, P = G.attributes.position; if (!I || !P) return; const N = P.count, src = [], flat = [], seen = new Map(), ix = Array.from(I.array), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(); let t = 0;
+    for (let i = 0; i + 2 < runs.length; i += 3) { t += runs[i]; for (let e = t + runs[i + 1]; t < e; t++) { if (t * 3 + 2 >= ix.length) return; const q = t * 3; a.fromBufferAttribute(P, ix[q]); b.fromBufferAttribute(P, ix[q + 1]).sub(a); c.fromBufferAttribute(P, ix[q + 2]).sub(a); b.cross(c).normalize(); const n = [Math.round(b.x * 127), Math.round(b.y * 127), Math.round(b.z * 127), runs[i + 2] + 1], k = ':' + n.join();
+      for (let j = 0; j < 3; j++) { const v = ix[q + j], w = v + k; let at = seen.get(w); if (at === undefined) { at = N + src.length; seen.set(w, at); src.push(v); flat.push(...n); } ix[q + j] = at; } } }
+    if (!src.length) return; const made = new THREE.BufferGeometry(); made.name = G.name; made.userData = G.userData;
+    for (const k in G.attributes) { const A = G.attributes[k], il = A.isInterleavedBufferAttribute, from = il ? A.data.array : A.array, step = il ? A.data.stride : A.itemSize, off = il ? A.offset : 0, z = A.itemSize, out = new from.constructor((N + src.length) * z);
+      for (let v = 0; v < N + src.length; v++) { const q = (v < N ? v : src[v - N]) * step + off; for (let j = 0; j < z; j++) out[v * z + j] = from[q + j]; } made.setAttribute(k, new THREE.BufferAttribute(out, z, A.normalized)); }
+    const F = new Int8Array((N + src.length) * 4); for (let v = 0; v < N; v++) F[v * 4 + 3] = 1; F.set(flat, N * 4); made.setAttribute('gFlat', new THREE.BufferAttribute(F, 4)); made.setIndex(new THREE.BufferAttribute(N + src.length > 65535 ? Uint32Array.from(ix) : Uint16Array.from(ix), 1));
+    made.boundingBox = G.boundingBox; made.boundingSphere = G.boundingSphere; o.geometry = made; G.dispose(); patch(o.material);
+  }
+  function put(root, list) { if (!list) return; const all = []; root.traverse(o => { if (o.isMesh) all.push(o); }); for (const o of all) { const r = list[o.userData.name || o.name]; if (r) mark(o, r); } }
+  return { get, put };
+})();
+window.gcaLayers = gcaLayers;
+
 const gcaArena = (() => {
   const S = { id: '', g: null, solid: null, spots: [], want: '', busy: null, X: 0, Z: 0 };
   const spot = v => ({ x: S.X + v[0] / 100, y: S.Y + v[1] / 100, z: S.Z + v[2] / 100 });
@@ -72211,8 +72247,9 @@ const gcaArena = (() => {
     if (GCA_COURTS[id]) { await new Promise(r => setTimeout(r, 60)); return S.want === id && court(id); }
     if (GCA_ZMAPS[id]) { await new Promise(r => setTimeout(r, 60)); return S.want === id && build(id); }   // v1.0.180: after the loading picture is up
     if (gcaMapInfo(id).planet) { await new Promise(r => setTimeout(r, 60)); return planet(id); }   // v1.0.287
-    const M = gcaMapInfo(id), file = M.file || id, K = M.k || 1, E = editsOf(file), [{ MeshoptDecoder }, buf] = await Promise.all([import('three/addons/libs/meshopt_decoder.module.js'), fetch('assets/maps/' + file + '.glb').then(r => { if (!r.ok) throw new Error(r.status + ' ' + file); return r.arrayBuffer(); })]);
-    const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const gltf = await L.parseAsync(buf, ''); if (S.want !== id) { return false; }
+    const M = gcaMapInfo(id), file = M.file || id, K = M.k || 1, E = editsOf(file), flats = gcaLayers.get(file), [{ MeshoptDecoder }, buf] = await Promise.all([import('three/addons/libs/meshopt_decoder.module.js'), fetch('assets/maps/' + file + '.glb').then(r => { if (!r.ok) throw new Error(r.status + ' ' + file); return r.arrayBuffer(); })]);
+    const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const gltf = await L.parseAsync(buf, ''); const thin = await flats; if (S.want !== id) { return false; }
+    try { gcaLayers.put(gltf.scene, thin); } catch (e) { console.warn('GCA map layers', id, e); }   // v1.0.306
     drop(); const ex = { ...gltf.asset.extras.gca }, g = new THREE.Group(); if (K !== 1) ex.spots = ex.spots.map(s => [s[0] * K, s[1] * K, s[2] * K, s[3]]); g.name = 'GCA match map ' + id; g.add(gltf.scene);
     const mine = await E; let rows, wins, steps; if (mine) { try { rows = gcaDoors.moved(id, gltf.scene, mine); wins = gcaDoors.moved(id, gltf.scene, mine, GCA_WINDOWS[id] || []); steps = gcaDoors.moved(id, gltf.scene, mine, GCA_STAIRS[id] || []); await change(gltf.scene, g, mine); } catch (e) { console.warn('GCA map changes', id, e); } if (S.want !== id) return false; }
     const floor0 = gcaSolidGround.add(file, g, K !== 1); S.X = GCA_MAP_AT.x; S.Z = GCA_MAP_AT.z; S.Y = (world.waterLevel || 0) + ex.base; g.scale.setScalar(K); g.position.set(S.X, S.Y, S.Z);   // v1.0.299: solid ground where the map has none
@@ -76952,8 +76989,8 @@ function installGcaCarSystem(ctx) {
         else if (!c.flooded) {
           if (c.fuel < CFG.fuel.sputter && gas > 0 && !braking) { const t = S.time; if (Math.sin(t * 11.3) + Math.sin(t * 6.1 + 1) > .7) { gas *= .1; if (!c._sp) { c._sp = true; SND.sputter(); } } else c._sp = false; }
           const boost = !!f.carBoost && gas > .1;
-          const burn = ((CFG.fuel.idle + CFG.fuel.throttle * Math.abs(braking ? 0 : gas) * (boost ? CFG.fuel.boostMul : 1)) * dt + CFG.fuel.perMeter * sp * dt) * (c.burnMul || 1) / (c.tankK || 1);   // v1.0.310: a bigger tank
-          c.fuel = c.fusion ? 1 : Math.max(0, c.fuel - (S.refuel ? 0 : burn));   // v1.0.310: the fusion core
+          const burn = ((CFG.fuel.idle + CFG.fuel.throttle * Math.abs(braking ? 0 : gas) * (boost ? CFG.fuel.boostMul : 1)) * dt + CFG.fuel.perMeter * sp * dt) * (c.burnMul || 1) / (c.tankK || 1);   // v1.0.311: a bigger tank
+          c.fuel = c.fusion ? 1 : Math.max(0, c.fuel - (S.refuel ? 0 : burn));   // v1.0.311: the fusion core
           if (c.fuel <= 0) { c.fuel = 0; c.eeGlitch = true; SND.die(); }
           f = Object.assign({}, f, { carGas: gas });
         }
@@ -76984,7 +77021,7 @@ function installGcaCarSystem(ctx) {
       if (c && !c.wrecked) {
         if (S.refuel && S.refuel.car === c) return { xDoor: true, label: 'Stop refueling', run: () => { S.refuel = null; } };
         if (!c.fusion && c.fuel < .97 && Math.hypot(c.vx, c.vz) < CFG.fuel.refuelMaxSpeed && stationNear(c.x, c.z, CFG.fuel.refuelMargin))
-          return { xDoor: true, label: `Fill up ($${Math.max(1, Math.round((1 - c.fuel) * 60 * (c.tankK || 1)))})`, run: () => { if (inv.gold < 1) { hud.toast('You have no money for gas.', 1.6); return; } S.refuel = { car: c, t: 0, owe: 0 }; } };   // v1.0.310: gas costs money, $60 for a whole tank; X on a controller, Y gets you out
+          return { xDoor: true, label: `Fill up ($${Math.max(1, Math.round((1 - c.fuel) * 60 * (c.tankK || 1)))})`, run: () => { if (ctx.cash.gold() < 1) { ctx.cash.say('You have no money for gas.', 1.6); return; } S.refuel = { car: c, t: 0, owe: 0 }; } };   // v1.0.311: gas costs money, $60 for a whole tank; X on a controller, Y gets you out
       }
     } catch (e) { console.warn('[GCA cars] interaction', e); }
     return origInteraction(P);
@@ -77000,7 +77037,7 @@ function installGcaCarSystem(ctx) {
     if (S.refuel) {
       const r = S.refuel, c = r.car;
       if (c !== d || c.wrecked || Math.hypot(c.vx, c.vz) > CFG.fuel.refuelMaxSpeed + .5 || !stationNear(c.x, c.z, CFG.fuel.refuelMargin + 1)) S.refuel = null;
-      else { r.t += dt; const had = c.fuel; c.fuel = Math.min(1, c.fuel + CFG.fuel.refuelRate * dt / (c.tankK || 1)); r.owe = (r.owe || 0) + (c.fuel - had) * 60 * (c.tankK || 1); while (r.owe >= 1) { r.owe--; if (!inv.spendGold(1)) { S.refuel = null; hud.toast('That is all the gas you can pay for.', 1.8); break; } } if (c.fuel > 0) c.eeGlitch = false; if ((r.t % .35) < dt) SND.pump(); if (c.fuel >= 1) { S.refuel = null; SND.chime(); } }
+      else { r.t += dt; const had = c.fuel; c.fuel = Math.min(1, c.fuel + CFG.fuel.refuelRate * dt / (c.tankK || 1)); r.owe = (r.owe || 0) + (c.fuel - had) * 60 * (c.tankK || 1); while (r.owe >= 1) { r.owe--; if (!ctx.cash.pay(1)) { S.refuel = null; ctx.cash.say('That is all the gas you can pay for.', 1.8); break; } } if (c.fuel > 0) c.eeGlitch = false; if ((r.t % .35) < dt) SND.pump(); if (c.fuel >= 1) { S.refuel = null; SND.chime(); } }
     }
     // smoke, fire, fuses, wreck hop
     for (const c of V.list) {

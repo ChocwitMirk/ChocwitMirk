@@ -1,3 +1,25 @@
+## 2027-01-02 00:54 ET · Claude · GCA V1 v1.0.311: a car garage with custom paint, upgrades and the fusion core
+3: "There needs to be a garage you can take cars to and have custom paint jobs done and upgrades to them to make them faster or run longer without needing gas (eventually you can buy a fusion core that will power your vehcile without needing to buy gas but they are $100k)"
+- **Glitch Customs**, on the south side of the big parking lot, with a wrench on the map. Drive into one of the three bays, stop and press E (X on a controller, the button on a phone).
+- **Paint:** 22 colors or your own mix, five finishes (gloss, metallic, matte, pearl, chrome) and seven patterns (two stripes, wide stripe, side stripe, two-tone, painted roof, flames, checkers) in any color. You see it on the car before you pay. $200 and up. New paint also loses the cops. Bikes and the work trucks take a color, not a pattern.
+- **Upgrades, three stages each:** engine ($2,500 / $6,000 / $12,000), tires and brakes ($1,500 / $3,500 / $8,000), fuel tank ($1,000 / $2,500 / $6,000: 1.5, 2.2 and 3 times as far). Damage fixed for $150.
+- **Fusion core, $100,000:** that vehicle never needs gas again.
+- **A car you pay for is yours.** The counter in the garage brings back any of your cars with its paint and parts, also after it was wrecked.
+- **Gas costs money now**, about $60 for a whole tank. It was free, so a bigger tank or a fusion core would have been worth nothing. Filling up is X on a controller: Y always got you out of the car, so refueling could not be used there.
+- How: `gcaTune` (the saved list `settings.data.gcaMyCars`; own, spawn, bring, park, set, apply) and `gcaGarage` (the building, its screen, its camera), `gcaCarKit.custom` for the paint. Others online are sent your car's paint.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: driving in and out, the whole screen with keyboard, a simulated controller and taps on a phone-sized screen, prices, leaving without paying, sedan 0 to 100 km/h from 4.6 s to 2.3 s and top speed from 146 to 189 km/h with every engine stage, gas use with each tank and the core, filling up with and without money, putting away and getting back a sedan, hatchback, coupe, sports car, motorcycle and dirt bike, no page errors. Not tested: two players online, a real phone or controller, the big uploaded vehicles (jeep, monster trucks, tank).
+- Rollback revision: `833c7ba` (v1.0.306). Branch `claude/gca-v1.0.310-car-garage`.
+
+## 2027-01-01 21:20 ET · Claude · GCA V1 v1.0.306: walls and roofs no longer flash
+3: "some of the buildings flash and look odd with their textures when you walk close to them"
+- **City:** on the bank, hospital, jail, bowling alley, Hip Hugger, Shred Shack and the three towers, the edge of the roof lay in exactly the same place as the wall, so a band under the roof flickered. The roof now ends 2 cm inside the wall. Same kind of fix for the jail's inside, the police station's door frame, the tunnel mouths, the skatepark's rails, the bowling lanes and the car parks.
+- **Match maps:** walls there are as thin as paper, with one picture for the outside and one for the inside in the same place, and the wrong one showed through. Now the side that faces you always wins. 19 of the 20 maps had such walls. Also the lawn of The Back Yard and some wall panels in the Rosewood Theater.
+- How: `gcaLayers` and `assets/maps/<id>.layers.json`, made by `tools/make-map-layers.mjs` (run it again after remaking a map's GLB). Only the drawing depth changes: walls you bump into, doors and the triangle numbers the World Editor uses are the same.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/maps/*.layers.json`, `games/gca-v1/tools/make-map-layers.mjs`, `CHANGELOG.md`.
+- Checked headless: ten city buildings and 48 wall spots on 12 maps with a camera moved by millimetres (the worst wall went from 45% of the picture flickering to 1%), collision identical on four maps, matches on Nuketown and Town 2, no page errors. Loading a map takes up to 0.25 s longer. Not tested: a real graphics card, a phone, the Planet map.
+- Rollback revision: `7a31a2f` (v1.0.305). Branch `claude/gca-v1.0.304-flashing-walls`.
+
 ## 2027-01-02 00:24 ET · Claude · GCA V1 v1.0.305: a better view in the helicopter
 3: "the view in the helicopter is really bad, it needs to be able to zoom out more away from it"
 - **Zoom, from 10 m to 75 m behind it** (it was fixed at 13 to 19 m): mouse wheel, D-pad up / down, or a pinch. V, R3 and the phone's Camera button step through near, middle, far, max and the cockpit. The distance is remembered.
