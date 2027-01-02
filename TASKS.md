@@ -702,6 +702,8 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 
 Start from the newest `main` (game v0.7.562) and go from top to bottom. No new rules, prices or balance: those need CM's answer. Put "claimed" in the last column when you start, and a note in `server/handoff/<job>.md` when you finish.
 
+**All six are handed in (January 2, 8:05 AM Eastern) and wait for somebody who may merge.** They are also put together on the branch `claude/M37-to-M42-together` (`abc11587`), on top of v0.7.562, and checked that way: 1631 of 1631 tests, old saves 42 of 42, first visit 3 of 3, `unknown-names` nothing. The version number and the changelogs are still to be written. One point to look at first: M40 keeps hostile creatures online 25 m away from where new players stand.
+
 | Job | What to do | Status |
 |---|---|---|
 | M37 | **Code.** Building with a controller in a low window (1100 x 620): the list of its buttons covers the lower middle, your own figure and half of the staircase you are placing. Move it aside while you build. The list of pieces already stands at the right since [L239](server/handoff/L239.md). From [L232](server/handoff/L232.md) | handed in, [1584](https://github.com/ChocwitMirk/ChocwitMirk/pull/1584), waits for a merge |
