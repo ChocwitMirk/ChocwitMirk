@@ -1,3 +1,16 @@
+## 2027-01-01 20:05 ET · Claude · GCA V1 v1.0.297: cars and buildings look right when damaged or destroyed
+3: "they just need to look a little less cheap", "I want all of the cars and buildings to look better when damaged or destroyed"
+- **Cars that are hit:** the metal bends where it was hit, with scraped paint. Windows crack and then break, and you see seats and a steering wheel inside. Bullets leave holes. A badly damaged car is sooty at the front. A repair or new paint makes it clean again.
+- **Cars that blow up:** a burnt, rusty shell with a sagging roof, a buckled hood, flat tires and glowing spots that cool down. Panels fly off, and sometimes a wheel. Before, it was the same clean car painted black. Works on every vehicle, also trucks, motorcycles, the tank and the monster trucks.
+- **Walls:** an explosion beside a wall leaves a hole with broken brick, cracks, soot, smoke and rubble. A second one in the same place makes it bigger. This is a picture on the wall: you can't walk through it. Works in matches too.
+- **Windows:** shots crack them, the third one breaks the pane. A car that hits a wall leaves cracks.
+- **Houses fall down:** the 635 houses on the island could not be destroyed at all. About five rockets bring one down. It comes apart into pieces, and the ruin with bits of wall stays and can be climbed. It is rebuilt after 10 minutes, once you are far away. The old city's buildings fall the same way. Downtown's big buildings (bank, hospital, offices) get holes but stay standing.
+- Houses don't fall in online matches, so that all players keep the same map. In free roam online the other players see the house fall. Somebody who joins later sees it still standing.
+- How: new modules `gcaBits` (loose pieces), `gcaWreck` (cars) and `gcaRuin` (walls, glass, houses) before `gcaWork`. They only touch a car or house once it is damaged.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless (software rendering): every vehicle type crashed, shot and blown up; copies of a damaged car are clean; holes downtown and on Nuketown; cracked and broken windows; a car into a wall; a house brought down with explosions, walked over and rebuilt; a house in the old city; a wreck at phone size; no page errors. A fallen house draws about 8% slower than a standing one there. Not tested: a real phone or controller, online with real people, frame rate on a real graphics card, the sounds by ear.
+- Rollback revision: `f98364a` (v1.0.295). Branch `claude/gca-v1.0.297-damage`.
+
 ## 2027-01-01 20:30 ET · Claude · GCA V1 v1.0.295: every car modelled anew in one style
 CM: "they just need to look a little less cheap. I want all of the cars to look better and have a simlar art style."
 - **All 18 car models are new** (street cars, police, van, box truck, pickup, the five neon cars): a shoulder line and hollow doors, a nose and tail that curve, lamps, grilles and bumpers set into the body, real pillars with the glass behind them, seats showing through it, deep wheels with brake discs, and lacquered paint.
