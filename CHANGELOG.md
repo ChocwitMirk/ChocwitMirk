@@ -1,4 +1,4 @@
-## 2027-01-02 00:55 ET · Claude · GCA V1 v1.0.312: buy a house and keep your cars in its garage
+## 2027-01-02 01:50 ET · Claude · GCA V1 v1.0.312: buy a house and keep your cars in its garage
 3: "You can buy a house as well and keep certain cars in the garage."
 - **80 houses on the island are for sale**, $8,000 to $45,500 by size, with a FOR SALE sign by the drive. Buy one at its sign.
 - **The garage is real.** When the house is yours its garage grows forward: room for two cars, or four where there is space beside the house (48 of the 80). The doors roll up when you drive or walk up. From the garage a doorway leads into the house.
@@ -6,10 +6,35 @@
 - The key rack on the wall sends a car to the car garage downtown when you want its place. In any bedroom of your house you can sleep until morning.
 - Your house can't be knocked down. It is on the map as "Your house".
 - How: `gcaHomestead` (new, after `gcaIndoors`). Saved in `settings.data.gcaHomes['isle-' + number]`; the cars are in `gcaTune`'s list with `home` set to the same key. `gcaIndoors` leaves its garage room open at the front (`h.home.open`). The old city's homes (`?city=old`) use the same car list now, and cars stored there before move over.
-- Needs v1.0.309 (walk-in houses) and v1.0.310 (car garage); both are in this branch.
 - Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
 - Checked headless: buying, too little money, driving in forwards and backwards and getting out, three cars at once, going away and coming back, paint and upgrades kept, a saved game loaded again, a match starting, seven houses, among them one on a hill and two that stand at an angle. Not tested: a real controller, phone or graphics card, online (friends see your house as an ordinary one), storing cars in the old city.
-- Rollback revision: `7a31a2f` (v1.0.305). Branch `claude/gca-v1.0.312-buy-house`.
+- Rollback revision: `bd26086` (v1.0.311). Branch `claude/gca-v1.0.312-buy-house`.
+
+## 2027-01-02 00:54 ET · Claude · GCA V1 v1.0.311: a car garage with custom paint, upgrades and the fusion core
+3: "There needs to be a garage you can take cars to and have custom paint jobs done and upgrades to them to make them faster or run longer without needing gas (eventually you can buy a fusion core that will power your vehcile without needing to buy gas but they are $100k)"
+- **Glitch Customs**, on the south side of the big parking lot, with a wrench on the map. Drive into one of the three bays, stop and press E (X on a controller, the button on a phone).
+- **Paint:** 22 colors or your own mix, five finishes (gloss, metallic, matte, pearl, chrome) and seven patterns (two stripes, wide stripe, side stripe, two-tone, painted roof, flames, checkers) in any color. You see it on the car before you pay. $200 and up. New paint also loses the cops. Bikes and the work trucks take a color, not a pattern.
+- **Upgrades, three stages each:** engine ($2,500 / $6,000 / $12,000), tires and brakes ($1,500 / $3,500 / $8,000), fuel tank ($1,000 / $2,500 / $6,000: 1.5, 2.2 and 3 times as far). Damage fixed for $150.
+- **Fusion core, $100,000:** that vehicle never needs gas again.
+- **A car you pay for is yours.** The counter in the garage brings back any of your cars with its paint and parts, also after it was wrecked.
+- **Gas costs money now**, about $60 for a whole tank. It was free, so a bigger tank or a fusion core would have been worth nothing. Filling up is X on a controller: Y always got you out of the car, so refueling could not be used there.
+- How: `gcaTune` (the saved list `settings.data.gcaMyCars`; own, spawn, bring, park, set, apply) and `gcaGarage` (the building, its screen, its camera), `gcaCarKit.custom` for the paint. Others online are sent your car's paint.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: driving in and out, the whole screen with keyboard, a simulated controller and taps on a phone-sized screen, prices, leaving without paying, sedan 0 to 100 km/h from 4.6 s to 2.3 s and top speed from 146 to 189 km/h with every engine stage, gas use with each tank and the core, filling up with and without money, putting away and getting back a sedan, hatchback, coupe, sports car, motorcycle and dirt bike, no page errors. Not tested: two players online, a real phone or controller, the big uploaded vehicles (jeep, monster trucks, tank).
+- Rollback revision: `c53caf1` (v1.0.310). Branch `claude/gca-v1.0.310-car-garage`.
+
+## 2027-01-02 01:40 ET · Claude · GCA V1 v1.0.310: vehicle sounds untangled
+3: "The vehicle sounds are all mixed up too it seems the start engine happens a lot when its not supposed to"
+- **The engine start plays once, when you turn on a parked vehicle.** Not when you pull away, change gear, close the menu, take a car from its driver or line up for a race.
+- What was wrong: the driving sound was a three-second rev-up dying away, over and over; every gear change played nine seconds of another engine; getting into a truck played eight engine starts in a row (81 seconds).
+- **Every kind of vehicle has its own engine:** small cars, cars, police cars, sports cars, pickups, monster trucks, big trucks, the tank, diggers, the forklift, motorcycles and dirt bikes. It follows the revs and drops at each gear. Inside the car it is the same engine, duller.
+- Tyres screech for as long as you slide, and stop when you do. Before, the clip began with five seconds of engine. The tank and diggers don't screech.
+- The door no longer opens again after you have shut it.
+- The helicopter's rotor is steady. It used to spin up and run down every eight seconds.
+- How: `streetSound` (`ENGINES`, `LOOPS`), clips cut from the recordings already in the game by `tools/gca-engines/bake.py`.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/gca-audio/` (`eng_*`, `start_*`, `tyre_skid`, `heli_rotor`), `tools/gca-engines/`, `CHANGELOG.md`.
+- Checked headless: all 13 kinds of vehicle, driving, gears, sliding, braking, stopping, the menu, getting out, taking a car from traffic, and a recording of a drive. Not checked: by ear, a real phone or controller, online.
+- Rollback revision: `7660715` (v1.0.309). Branch `claude/gca-v1.0.310-vehicle-sounds`.
 
 ## 2027-01-02 00:37 ET · Claude · GCA V1 v1.0.309: every house on the island can be explored
 3: "The houses and buildings should be able to be explored for weapsons etc."
@@ -22,7 +47,37 @@
 - How: `gcaIndoors` (new, after gcaIsleTown). A house is still a solid block in the street's mesh until you come near; then its rooms are made over a few frames, and opening the door swaps the block for walls. At most three houses have rooms at once. `gcaIsleTown.house()` leaves a hole behind the painted door; `gcaCrate.inside()` places the indoor crates; one of `gcaNightLights`' four real lights goes to the room you are in.
 - Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
 - Checked headless: every house walked through on a grid (all rooms reached; 1 of 15,642 things to search is blocked), door, sprinting in, searching, stairs, night, a house shot down while open, a match starting, two players joined. Rooms take 15 to 30 ms to make. Not tested: a real controller, phone or graphics card, by ear, the old city (`?city=old`).
-- Rollback revision: `7a31a2f` (v1.0.305). Branch `claude/gca-v1.0.309-explore-houses`.
+- Rollback revision: `27a7af7` (v1.0.308). Branch `claude/gca-v1.0.309-explore-houses`.
+## 2027-01-01 21:30 ET · Claude · GCA V1 v1.0.308: a cleaner settings menu, and hidden cheats
+CM: "the cheat menu needs to be hidden unless you type "cheats" inside the settings menu" and "also clean up the settings / pause menu, make it look better"
+- **Cheats are hidden.** With the settings open, type `cheats` and the page opens. It hides again when the settings close; cheats you turned on stay on. On a phone, type it in the Code box. The developer window hides the page the same way.
+- **New look**, matching the home screen: navy card, Lilita headings, yellow for what is chosen. The wood, parchment and grey styles are gone from this menu.
+- **Pages are listed down the left side**, so the row of tabs no longer needs a sideways scrollbar. On an upright phone they are a row you swipe, and it follows the page you are on.
+- Home screen and Resume no longer overlap; the version sits on one line next to the title. A page opens at its top.
+- **Controller:** up and down pick a page, right goes into it, left comes back. LB, RB and B work as before.
+- Names: "Camera" is "Camera & graphics", "Controls" is "List of controls".
+- How: `Menu` (`showCheats`, `tabList`, `padLoop`) and the style block `gca-menu-css`.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless (software graphics): every page at 1600x900, 844x390 and 390x844, typing the word, typing it with the menu closed, the phone's Code box, the developer window, and a simulated controller. Not tested: a real phone or controller.
+- Built on v1.0.307. Rollback revision: `fd9cea6` (v1.0.307). Branch `claude/gca-v1.0.307-settings-menu`.
+
+## 2027-01-01 21:20 ET · Claude · GCA V1 v1.0.307: no body under you when you swim in first person
+CM: "The body of your character shouldnt be seen when swimming if youre in first person because right now you see you back below you"
+- **Swimming in first person** shows only the water. The swim stroke lies flat right under the camera, so you were looking at your own back.
+- Third person, and looking down at yourself on land, are as before. Friends online still see you swim.
+- How: `gcaSwim.unseen()` hides `hero.model` while you swim and the head is hidden.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless (software graphics): treading water and swimming forward looking down and level, switching to third person and back, back on land, dying in the water, no page errors. Not tested: a real phone or controller, online.
+- Built on v1.0.306. Rollback revision: `833c7ba` (v1.0.306). Branch `claude/gca-v1.0.305-swim-first-person`.
+
+## 2027-01-01 21:20 ET · Claude · GCA V1 v1.0.306: walls and roofs no longer flash
+3: "some of the buildings flash and look odd with their textures when you walk close to them"
+- **City:** on the bank, hospital, jail, bowling alley, Hip Hugger, Shred Shack and the three towers, the edge of the roof lay in exactly the same place as the wall, so a band under the roof flickered. The roof now ends 2 cm inside the wall. Same kind of fix for the jail's inside, the police station's door frame, the tunnel mouths, the skatepark's rails, the bowling lanes and the car parks.
+- **Match maps:** walls there are as thin as paper, with one picture for the outside and one for the inside in the same place, and the wrong one showed through. Now the side that faces you always wins. 19 of the 20 maps had such walls. Also the lawn of The Back Yard and some wall panels in the Rosewood Theater.
+- How: `gcaLayers` and `assets/maps/<id>.layers.json`, made by `tools/make-map-layers.mjs` (run it again after remaking a map's GLB). Only the drawing depth changes: walls you bump into, doors and the triangle numbers the World Editor uses are the same.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/maps/*.layers.json`, `games/gca-v1/tools/make-map-layers.mjs`, `CHANGELOG.md`.
+- Checked headless: ten city buildings and 48 wall spots on 12 maps with a camera moved by millimetres (the worst wall went from 45% of the picture flickering to 1%), collision identical on four maps, matches on Nuketown and Town 2, no page errors. Loading a map takes up to 0.25 s longer. Not tested: a real graphics card, a phone, the Planet map.
+- Rollback revision: `7a31a2f` (v1.0.305). Branch `claude/gca-v1.0.304-flashing-walls`.
 
 ## 2027-01-02 00:24 ET · Claude · GCA V1 v1.0.305: a better view in the helicopter
 3: "the view in the helicopter is really bad, it needs to be able to zoom out more away from it"
