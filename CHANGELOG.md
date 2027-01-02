@@ -1,11 +1,21 @@
-## 2027-01-01 21:20 ET · Claude · GCA V1 v1.0.305: no body under you when you swim in first person
+## 2027-01-01 21:20 ET · Claude · GCA V1 v1.0.307: no body under you when you swim in first person
 CM: "The body of your character shouldnt be seen when swimming if youre in first person because right now you see you back below you"
 - **Swimming in first person** shows only the water. The swim stroke lies flat right under the camera, so you were looking at your own back.
 - Third person, and looking down at yourself on land, are as before. Friends online still see you swim.
 - How: `gcaSwim.unseen()` hides `hero.model` while you swim and the head is hidden.
 - Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
 - Checked headless (software graphics): treading water and swimming forward looking down and level, switching to third person and back, back on land, dying in the water, no page errors. Not tested: a real phone or controller, online.
-- Built on v1.0.303. Rollback revision: `04756c8` (v1.0.303). Branch `claude/gca-v1.0.305-swim-first-person`.
+- Built on v1.0.304. Rollback revision: `539e91d` (v1.0.304). Branch `claude/gca-v1.0.305-swim-first-person`.
+
+## 2027-01-01 21:05 ET · Claude · GCA V1 v1.0.304: riding mowers are a rare find, and have no door
+CM: "there needs to be less lawn mowers on the free map, they need to be a somehwat rare vehcile to find. [...] there is also a door animation thats happening on lawn mowers that doesnt need to happen because the lawn mowers dont have doors"
+- **Two riding mowers on the whole island** instead of nine. They stand by two different houses every day, never downtown, and far from each other. Everybody online gets the same two.
+- **They are no longer marked on the map**, so you have to find them. A wrecked one comes back after 10 minutes instead of 30 seconds.
+- **No door:** you get on and off a mower at once, without the door animation and the door sounds.
+- How: `gcaMower.build`, `gcaCarDoor` (`NO`), `Vehicles.enter` and `exit`. The Mowed Down mode and the Mow the lawn job are unchanged.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: where the mowers stand on 13 different dates (always two), getting on and off both, cars still have their doors, no page errors. Not tested: online, by hand.
+- Built on v1.0.303. Rollback revision: `04756c8` (v1.0.303). Branch `claude/gca-v1.0.304-rare-mowers`.
 
 ## 2027-01-01 20:50 ET · Claude · GCA V1 v1.0.303: a pier, a bait shop and a fish market
 CM: "There needs to be a fishing / bait shop where you can buy fishing rod and fishing license so you can fish. The fish can be sold to the fish market. the fishing should already be in here because this is all based off of an early verision of looting legends"
