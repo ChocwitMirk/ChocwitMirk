@@ -1,3 +1,16 @@
+## 2027-01-02 00:54 ET · Claude · GCA V1 v1.0.311: a car garage with custom paint, upgrades and the fusion core
+3: "There needs to be a garage you can take cars to and have custom paint jobs done and upgrades to them to make them faster or run longer without needing gas (eventually you can buy a fusion core that will power your vehcile without needing to buy gas but they are $100k)"
+- **Glitch Customs**, on the south side of the big parking lot, with a wrench on the map. Drive into one of the three bays, stop and press E (X on a controller, the button on a phone).
+- **Paint:** 22 colors or your own mix, five finishes (gloss, metallic, matte, pearl, chrome) and seven patterns (two stripes, wide stripe, side stripe, two-tone, painted roof, flames, checkers) in any color. You see it on the car before you pay. $200 and up. New paint also loses the cops. Bikes and the work trucks take a color, not a pattern.
+- **Upgrades, three stages each:** engine ($2,500 / $6,000 / $12,000), tires and brakes ($1,500 / $3,500 / $8,000), fuel tank ($1,000 / $2,500 / $6,000: 1.5, 2.2 and 3 times as far). Damage fixed for $150.
+- **Fusion core, $100,000:** that vehicle never needs gas again.
+- **A car you pay for is yours.** The counter in the garage brings back any of your cars with its paint and parts, also after it was wrecked.
+- **Gas costs money now**, about $60 for a whole tank. It was free, so a bigger tank or a fusion core would have been worth nothing. Filling up is X on a controller: Y always got you out of the car, so refueling could not be used there.
+- How: `gcaTune` (the saved list `settings.data.gcaMyCars`; own, spawn, bring, park, set, apply) and `gcaGarage` (the building, its screen, its camera), `gcaCarKit.custom` for the paint. Others online are sent your car's paint.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: driving in and out, the whole screen with keyboard, a simulated controller and taps on a phone-sized screen, prices, leaving without paying, sedan 0 to 100 km/h from 4.6 s to 2.3 s and top speed from 146 to 189 km/h with every engine stage, gas use with each tank and the core, filling up with and without money, putting away and getting back a sedan, hatchback, coupe, sports car, motorcycle and dirt bike, no page errors. Not tested: two players online, a real phone or controller, the big uploaded vehicles (jeep, monster trucks, tank).
+- Rollback revision: `c53caf1` (v1.0.310). Branch `claude/gca-v1.0.310-car-garage`.
+
 ## 2027-01-02 01:40 ET · Claude · GCA V1 v1.0.310: vehicle sounds untangled
 3: "The vehicle sounds are all mixed up too it seems the start engine happens a lot when its not supposed to"
 - **The engine start plays once, when you turn on a parked vehicle.** Not when you pull away, change gear, close the menu, take a car from its driver or line up for a race.
