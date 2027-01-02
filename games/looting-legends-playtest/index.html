@@ -59408,6 +59408,10 @@ ctrl.reset(SPAWN, SPAWN.facing);
 const { paceOf, dropPace, Warm } = __M["app/view/pace.js"];
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });   // v0.7.115: stencil for the pits (landmarks.js addPit)
 const TOUCH = isTouchDevice();
+// M48: Safari (and every browser on an iPhone) clears what a page saved after seven days of use without a click on that page. Nothing said so, and a game played alone is only in the browser
+const forgetful = (ua = navigator.userAgent) => /AppleWebKit\//.test(ua) && !/Chrome\/|Chromium\//.test(ua), WEEK_LINE = forgetful() && !window.__LL_ONLINE ? ' This browser clears saved games you haven\'t played for a week. Before a longer break, save yours to a file.' : '';
+// the browser may also throw a saved game away when the disk gets full, unless the page asks it not to. Firefox would put a question on the screen for it, so not there
+if (!window.__LL_ONLINE && !/Firefox\//.test(navigator.userAgent)) try { navigator.storage?.persist?.().catch(() => {}); } catch (e) { /* not in this browser */ }
 if (TOUCH) document.body.classList.add('touch');
 renderer.setPixelRatio(Math.min(TOUCH ? 1.5 : 2, window.devicePixelRatio || 1));
 renderer.shadowMap.enabled = true;
@@ -74979,7 +74983,7 @@ function saveToFile() {
 function sleepTick() {
   if (!sleepEl || !sleepState.on) return;
   const away = (Date.now() - sleepState.at) / 60000, S = stamina(), got = staminaRegen(away, sleepState.bed, true), m = Math.min(STAM.max, S.m + got);
-  sleepEl.querySelector('.cline').textContent = window.__LL_UNSAVED === 'full' ? 'The game isn\'t saved right now. Save it to a file before you close it.' : window.__LL_UNSAVED ? 'The game isn\'t saved right now. Don\'t close it yet.' : 'You can close the game now. Next time you play, you wake up right here.';   // L264
+  sleepEl.querySelector('.cline').textContent = window.__LL_UNSAVED === 'full' ? 'The game isn\'t saved right now. Save it to a file before you close it.' : window.__LL_UNSAVED ? 'The game isn\'t saved right now. Don\'t close it yet.' : 'You can close the game now. Next time you play, you wake up right here.' + WEEK_LINE;   // L264
   sleepEl.querySelector('.sline').textContent = `Hunting stamina ${hWords(m)} of 42 hours${m > STAM.top ? ' (double experience)' : m > STAM.green ? ' (x1.5 experience)' : ''}`;
   const bar = sleepEl.querySelector('.bar i'); bar.style.width = (100 * m / STAM.max) + '%'; bar.style.background = stamColour(m);
   sleepEl.querySelector('.rline').textContent = (sleepState.bed ? 'You sleep in a bed: stamina comes back at full speed' : 'No bed here: stamina comes back at a quarter of the speed') +
@@ -76457,7 +76461,7 @@ const homeUi = (() => {
       let name = ''; try { name = localStorage.getItem('ll.playerName') || ''; } catch (_) { /* storage off */ }
       dialog(`<h2>Your Account</h2>
         <p class="who">${name ? `Character: <b>${esc(name)}</b>` : 'No character yet. <b>Enter Game</b> to make one.'}</p>
-        <p>Your character, level, items and buildings are saved in this browser on this computer. In a private window they are gone once you close it. Accounts with a name and password,
+        <p>Your character, level, items and buildings are saved in this browser on this computer. In a private window they are gone once you close it.${WEEK_LINE} Accounts with a name and password,
         so you can play the same character anywhere, come with the online Looting Legends server.</p>${FILES ? '<p><b>Save to a file</b> gives you a copy to keep, or to take to another computer.</p>' : ''}`,
       [{ label: name ? 'Play ' + name : 'Make a character', act: enter }, ...(FILES ? [...(name ? [{ label: 'Save to a file', act: fileOut }] : []), { label: 'Load from a file', act: fileIn }, ...(FILES.earlier().length ? [{ label: 'Earlier games', act: fileBack }] : [])] : []), { label: 'Back', act: closeDlg }]);
     },
@@ -76472,7 +76476,7 @@ const homeUi = (() => {
       [{ label: 'Back', act: closeDlg }]),
     exit: () => {
       try { window.close(); } catch (_) { /* not allowed */ }
-      setTimeout(() => { if (!window.closed) dialog(`<h2>Exit Game</h2><p>${window.__LL_UNSAVED ? 'Your game is <b>not saved</b>: ' + ({ tab: 'it was opened in another tab, and that one saves.', full: 'this browser has no room left. Free some space on your disk first.' }[window.__LL_UNSAVED] || 'this browser doesn\'t let the game save.') : 'Your game is saved. You can close this tab or window now.'}</p>`, [{ label: 'Back', act: closeDlg }]); }, 150);
+      setTimeout(() => { if (!window.closed) dialog(`<h2>Exit Game</h2><p>${window.__LL_UNSAVED ? 'Your game is <b>not saved</b>: ' + ({ tab: 'it was opened in another tab, and that one saves.', full: 'this browser has no room left. Free some space on your disk first.' }[window.__LL_UNSAVED] || 'this browser doesn\'t let the game save.') : 'Your game is saved. You can close this tab or window now.' + WEEK_LINE}</p>`, [{ label: 'Back', act: closeDlg }]); }, 150);
     },
   };
   btns.forEach((b, i) => { b.addEventListener('click', () => { mark(i); ACTS[b.dataset.act](); }); b.addEventListener('mouseenter', () => mark(i)); });
