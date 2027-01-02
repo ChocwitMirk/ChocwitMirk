@@ -8,6 +8,7 @@ import { pipeline } from 'node:stream/promises';
 import zlib from 'node:zlib';
 import { addressKey, Limiter } from './limiter.mjs';
 import { atHome, createPace, FIRST } from './pace.mjs';
+import { steamOn } from './steam.mjs';
 
 export const MAX_BODY = 16 * 1024;
 const TYPES = {
@@ -125,6 +126,7 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
         json: {
           name: ctx.config.server.name, motd: ctx.config.server.motd, version, protocol: ctx.protocolVersion,
           players: ctx.players.size, maxPlayers: ctx.config.server.max_players, passwordRequired: ctx.config.server.password !== '',
+          ...(steamOn(ctx) && { steam: ctx.config.steam.address }),   // M53: this server has a sign-in through Steam, at this address
           ...(ctx.config.server.moved_to && { movedTo: ctx.config.server.moved_to }),   // L121: the page says it to whoever came by another address
         },
       }),
@@ -232,15 +234,16 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
     return hit.data;
   }
 
-  const sendJson = (req, res, status, json) => {
+  const sendJson = (req, res, status, json, more) => {
     const data = Buffer.from(JSON.stringify(json));
-    const headers = { 'Content-Type': 'application/json', 'Content-Length': data.length, 'Cache-Control': 'no-store' };
+    const headers = { 'Content-Type': 'application/json', 'Content-Length': data.length, 'Cache-Control': 'no-store', ...more };
     if (!req.complete) headers.Connection = 'close'; // we stopped reading the body half-way
     res.writeHead(status, headers).end(req.method === 'HEAD' ? undefined : data);
   };
 
   async function api(req, res, pathname) {
-    // The game may be opened from another address (?server=...). There are no cookies, only bearer tokens, so this is safe.
+    // The game may be opened from another address (?server=...). Who you are is in the bearer token and never in a cookie, so this is safe. (The one
+    // cookie, of steam.mjs, doesn't come along from another address, and it checks that too.)
     res.setHeader('Access-Control-Allow-Origin', '*');
     if (req.method === 'OPTIONS') {
       res.writeHead(204, {
@@ -260,7 +263,7 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
     });
     req.token = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization || '')?.[1] ?? null;
     const answer = await route.handler(req, await readBody(req), ctx);
-    sendJson(req, res, answer.status ?? 200, answer.json ?? {});
+    sendJson(req, res, answer.status ?? 200, answer.json ?? {}, answer.headers);
   }
 
   async function file(req, res, pathname) {

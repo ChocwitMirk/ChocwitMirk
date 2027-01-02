@@ -170,6 +170,29 @@ You don't see that message on the server's own computer or on your home network,
 A quick Cloudflare Tunnel has a new address every time, so with those your friends' settings and map start fresh each evening. An
 address of your own ends that.
 
+## Sign in through Steam
+
+Your friends can sign in with their Steam account instead of a name and password. It costs nothing, and needs no key and nothing set up at Steam.
+The page has the button for it from the version on that says so in the changelog.
+
+1. You need one fixed address that starts with `https://`, such as a named tunnel. With an address that changes at every start it doesn't work.
+2. In `server.ini`:
+
+```ini
+[steam]
+login = true
+address = https://play.example.com
+```
+
+   `address` is exactly what your friends open, without anything behind it. Behind a tunnel `behind_proxy = true` stays as it is.
+3. `shutdown 5` and start the server again. The window says "Players can sign in through Steam, at ...".
+
+- The first time, each friend picks an account name, or links the account they have by giving its password once. After that Steam is enough.
+- The join password still counts, and so do bans: who is banned stays out through Steam too.
+- Your server only learns the number of the Steam account, and keeps it with the account here. It never sees a Steam password.
+- When Steam is down, a login with a password goes on working. An account made through Steam has no password until its owner sets one. You can give it
+  one with `account <name> <password>`, also if you switch this off again.
+
 ## Going back to a backup
 
 The server copies its database when it starts and every hour while it runs (`backup_every_minutes`). It checks every copy. It keeps the

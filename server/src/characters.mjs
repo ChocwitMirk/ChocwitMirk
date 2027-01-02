@@ -161,7 +161,7 @@ async function remove(req, body, ctx) {
   const mine = () => { const c = ctx.db.characters.byId(id); return c && c.accountId === account.id ? c : null; };
   const missing = () => fail(404, 'bad_request', 'You have no such character.');
   if (!mine()) throw missing();
-  await confirmPassword(account, isObject(body) ? body.password : null, ctx);
+  await confirmPassword(account, isObject(body) ? body.password : null, ctx, isObject(body) ? body.proof : undefined);
   if (ctx.players.has(id)) throw fail(409, 'in_use', 'That character is in the world. Log it out first.');
   const c = mine();
   if (!c || !ctx.db.characters.remove(id)) throw missing();
