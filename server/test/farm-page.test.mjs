@@ -13,7 +13,7 @@ const run = (names, given, out) => new Function(...Object.keys(given), names.map
 
 const P = { x: 0, y: 0, z: 0 }, rat = (more) => ({ x: 3, z: 4, aggro: true, ...more });
 function plot({ hp = 100, list = [], context = { label: 'Plant a carrot' } } = {}) {
-  return run(['inTrouble', 'plotNote'], { creatures: { list }, health: { hp, max: 100 }, farmContext: () => context }, 'plotNote')(P);
+  return run(['inTrouble', 'plotNote'], { heldTool: { it: null }, creatures: { list }, health: { hp, max: 100 }, farmContext: () => context }, 'plotNote')(P);
 }
 
 test('a plot says why it has no button', () => {
