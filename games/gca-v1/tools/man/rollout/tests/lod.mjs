@@ -1,0 +1,5 @@
+// the lighter versions close up: near, middle, far next to each other
+import {PAGE} from './gal.mjs';
+export default async(g,say)=>{await g.ev(PAGE);for(let i=0;i<80&&!await g.ev('gcaSkin.on&&gcaBots.prepare()');i++)await new Promise(r=>setTimeout(r,200));
+say(await g.ev(`{window.B=[];let i=0;const r=[];for(const k of ['flood','tony','mildred'])for(const l of [0,1,2]){const W=gcaFolk.WHO[k],C={female:!!W.female,elder:!!W.elder,look:W.look,shirt:W.shirt,dd:{...W.dd,face:gcaFace.clean(W.dd.face)}},p=gcaBots.body(C);G.S.add(p.root);p.root.visible=true;p.view.update(.016,{x:(i-4)*.85,y:0,z:0,facing:0,speed:0,vx:0,vz:0,vy:0,grounded:true,airTime:0});const H=gcaSkin.now(p.model);H.want=l;const t=Date.now();gcaSkin.now(p.model);let n=0;for(const q in H.parts)n+=H.parts[q].geometry.index.count/3;r.push([k,l,n,Date.now()-t]);p.root.updateMatrixWorld(true);B.push(p);i++}r}`));
+await new Promise(r=>setTimeout(r,2500));g.save(await g.ev(`G.shot(2000,800,[0,.95,7.2],[0,.7,0],23)`),'hab');g.save(await g.ev(`G.shot(2000,900,[-2.5,1.3,3],[-2.5,.95,0],26)`),'hab2');}
