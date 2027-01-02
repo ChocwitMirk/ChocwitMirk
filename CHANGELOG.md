@@ -1,4 +1,4 @@
-## 2027-01-01 20:13 ET · Claude · GCA V1 v1.0.300: cleaner, more realistic characters and new animals
+## 2027-01-01 20:13 ET · Claude · GCA V1 v1.0.302: cleaner, more realistic characters and new animals
 CM: "clean up all the character models to make them look better and a little more realistic, make their heads a bit smaller" and "the overall characters bodies and clothes to look cleaner. The animals that wonder need to look better."
 - **Heads are about 14% smaller** (`gcaBody.HEAD` .8 to .69), on a neck that shows. **Bodies** have a waist instead of a barrel, and slimmer legs and feet (`gcaBody.build`; no points added, so masks, tattoos and clothes still fit).
 - **Clothes:** round ribbed collars, even fabric without blotches, straight hems without frayed edges, tucked shirts with a belt that lies on the hips, a hoodie that hangs over the trousers, checks that run from the hips into the legs, padded shoe collars. Pictures on shirts and jackets are printed into the cloth instead of a stiff sheet on top. The gold chain no longer sinks into the shirt.
