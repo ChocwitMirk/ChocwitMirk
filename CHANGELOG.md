@@ -11,7 +11,19 @@
 - The part of a person that counts as a headshot is as big as the new head.
 - Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
 - Checked headless: outfits on thin, normal and heavy people, standing and running, 11 costumes, two guns in hand, a motorbike, police, soldiers and people in town, no page errors. Not tested: a real phone, online, by hand, first-person arms, speed on a real graphics card.
-- Rollback revision: `bd26086` (v1.0.311). Branch `claude/gca-v1.0.313-detailed-bodies`.
+- Rollback revision: `7f08c1d` (v1.0.312). Branch `claude/gca-v1.0.313-detailed-bodies`.
+
+## 2027-01-02 01:50 ET · Claude · GCA V1 v1.0.312: buy a house and keep your cars in its garage
+3: "You can buy a house as well and keep certain cars in the garage."
+- **80 houses on the island are for sale**, $8,000 to $45,500 by size, with a FOR SALE sign by the drive. Buy one at its sign.
+- **The garage is real.** When the house is yours its garage grows forward: room for two cars, or four where there is space beside the house (48 of the 80). The doors roll up when you drive or walk up. From the garage a doorway leads into the house.
+- **Cars stay.** Park in the garage and get out: the car is kept, with its paint, upgrades and fuel. It stands there whenever you come home, also after closing the game. Leave it somewhere, blow it up or sink it, and it is back in the garage later.
+- The key rack on the wall sends a car to the car garage downtown when you want its place. In any bedroom of your house you can sleep until morning.
+- Your house can't be knocked down. It is on the map as "Your house".
+- How: `gcaHomestead` (new, after `gcaIndoors`). Saved in `settings.data.gcaHomes['isle-' + number]`; the cars are in `gcaTune`'s list with `home` set to the same key. `gcaIndoors` leaves its garage room open at the front (`h.home.open`). The old city's homes (`?city=old`) use the same car list now, and cars stored there before move over.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: buying, too little money, driving in forwards and backwards and getting out, three cars at once, going away and coming back, paint and upgrades kept, a saved game loaded again, a match starting, seven houses, among them one on a hill and two that stand at an angle. Not tested: a real controller, phone or graphics card, online (friends see your house as an ordinary one), storing cars in the old city.
+- Rollback revision: `bd26086` (v1.0.311). Branch `claude/gca-v1.0.312-buy-house`.
 
 ## 2027-01-02 00:54 ET · Claude · GCA V1 v1.0.311: a car garage with custom paint, upgrades and the fusion core
 3: "There needs to be a garage you can take cars to and have custom paint jobs done and upgrades to them to make them faster or run longer without needing gas (eventually you can buy a fusion core that will power your vehcile without needing to buy gas but they are $100k)"
