@@ -19,7 +19,7 @@ All bodies are JSON. Errors are `{ "error": "<code>", "message": "<words for the
 | `DELETE /api/characters/:id` | bearer token, `{ password }` or `{ proof }` | `{ ok: true }`. Refused with `in_use` while the character is in the world |
 | `POST /api/steam/start` | `{ serverPassword? }`, or bearer token and `{ confirm: true }` | `{ url }`: send the browser there, the whole page. Sets a cookie. `steam_address`: the page is open at another address than Steam sends people back to |
 | `GET /api/steam/back` | from Steam | 303 to `/#steam`, always. The page then asks `finish` what came of it |
-| `POST /api/steam/finish` | the cookie, and `{}`, `{ account }` or `{ account, password }` | as `/api/login`. Or `{ new: true }`: this Steam account has none here yet. Ask again within the ten minutes, with a name to make one, or with the name and password of the one to link. After `confirm`: `{ proof }` |
+| `POST /api/steam/finish` | the cookie, and `{}`, `{ account }` or `{ account, password }` | as `/api/login`. With `account` (its name) and `hasPassword`. Or `{ new: true }`: this Steam account has none here yet. Ask again within the ten minutes, with a name to make one, or with the name and password of the one to link. After `confirm`: `{ proof }` |
 | `GET /api/steam` | bearer token | `{ linked, hasPassword }` |
 | `POST /api/steam/unlink` | bearer token, `{ password }` | `{ ok: true }`. `steam_only`: the account has no password, so it needs one first |
 | `GET /` and game files | – | the game folder (`games/looting-legends-playtest/`), so players can open the server's address in a browser |

@@ -116,7 +116,7 @@ async function finish(req, body, ctx) {
     const proof = word(), { proofs } = stateOf(ctx); tidy(proofs, PROOF); proofs.set(proof, { at: Date.now(), accountId: account.id });
     return gone(ctx, t, { status: 200, json: { proof } });
   }
-  const enter = (accountId, kind) => gone(ctx, t, { status: 200, json: logIn(ctx.db.accounts.byId(accountId), req, ctx, kind) });
+  const enter = (accountId, kind) => { const account = ctx.db.accounts.byId(accountId); return gone(ctx, t, { status: 200, json: { ...logIn(account, req, ctx, kind), account: account.name, hasPassword: ctx.db.steam.forAccount(accountId).hasPassword } }); };
   const link = ctx.db.steam.byId(t.steamId);
   if (link) return enter(link.accountId, 'login_steam');
   if (body.account === undefined) return { status: 200, json: { new: true } };
