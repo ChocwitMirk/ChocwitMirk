@@ -1,0 +1,5 @@
+. /tmp/w/env.sh
+LK="[{look:{skin:'#e0a878',muscle:1,build:0},dd:{hair:'hair-buzz',top:'top-tank-white',bottoms:'bottoms-jeans',shoes:'shoes-white'}},{look:{skin:'#8a5a3a',muscle:0,build:-1},dd:{hair:'hair-buzz',top:'top-stripe',bottoms:'bottoms-shorts',shoes:'shoes-white'}},{look:{skin:'#e0a878',muscle:.3,build:0},dd:{hair:'hair-buzz',top:'top-hoodie-grey',bottoms:'bottoms-jeans',shoes:'shoes-white'}},{female:true,look:{skin:'#f0c0a0',muscle:.3,build:0},dd:{hair:'hair-ponytail',top:'top-white',bottoms:'bottoms-jeans',shoes:'shoes-white'}},{look:{skin:'#e0a878',muscle:.3,build:1},dd:{hair:'hair-buzz',top:'top-white',bottoms:'bottoms-jeans',shoes:'shoes-white'}}]"
+(P=aa L="$LK" ST=${1:-2} RY=${3:-.8} SP=.95 H=900 timeout 100 node g.mjs $G ./gl.mjs & P=ab L="$LK" ST=${2:-7} RY=${4:--.8} SP=.95 H=900 timeout 100 node g.mjs $G ./gl.mjs & wait) | grep -v "^\]\|GPU\|log\|Audio"; cd ../shots; python3 -c "
+from PIL import Image
+a=Image.open('aa.jpg');b=Image.open('ab.jpg');w=Image.new('RGB',(a.width,a.height*2));w.paste(a,(0,0));w.paste(b,(0,a.height));w.save('hab.jpg')"

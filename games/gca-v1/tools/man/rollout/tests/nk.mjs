@@ -1,0 +1,7 @@
+import {PAGE} from './gal.mjs';
+export default async(g,say)=>{await g.ev(PAGE);for(let i=0;i<60&&!await g.ev('gcaBots.prepare()');i++)await new Promise(r=>setTimeout(r,200));
+await g.ev(`window.B=[];{const L=gcaBots.deal(3);L.forEach((l,i)=>{l.look.build=0;l.look.height=1;Object.assign(l.dd,{costume:'costume-none',hair:'hair-bald',top:i==1?'top-white':'gca-top-none',bottoms:'bottoms-briefs',extras:'extras-none',jacket:'jacket-none'});if(!DDW.ITEM[l.dd.hair])l.dd.hair='hair-buzz';B.push(G.body(l,(i-1)*.75,0,i==2?Math.PI:.3))})}0`);
+await new Promise(r=>setTimeout(r,800));
+await g.ev(`for(const p of B){p.view.headGone=true;p.view.update(.016,{x:p.root.position.x,y:0,z:0,facing:p.root.rotation.y,speed:0,vx:0,vz:0,vy:0,grounded:true,airTime:0});p.root.updateMatrixWorld(true);}0`);
+g.save(await g.ev(`G.shot(1800,700,[0,1.35,2.6],[0,.9,0],24)`),'nk');
+say('w',JSON.stringify(await g.ev(`(()=>{let b;B[0].root.traverse(o=>{if(!b&&o.isSkinnedMesh&&!o.userData.outfit)b=o});const P=b.geometry.attributes.position,N=b.geometry.attributes.normal,J=b.geometry.attributes.skinIndex,W=b.geometry.attributes.skinWeight,bn=b.skeleton.bones,o=[];for(let y=.98;y<1.05;y+=.005){const r={};for(let i=0;i<P.count;i++){if(Math.abs(P.getY(i)-y)>.0025||N.getY(i)<-.3)continue;const x=P.getX(i),z=P.getZ(i)+.01;if(Math.abs(x)>.24)continue;const a=Math.round(Math.atan2(x,z)/(Math.PI/6));const q=Math.hypot(x,z);(r[a]||(r[a]=[])).push(q)}o.push(y.toFixed(3)+' '+[0,1,2,3,4,5,6].map(a=>r[a]?r[a].reduce((s,v)=>s+v,0)/r[a].length:0).map(v=>v.toFixed(3)).join(' '))}return o})()`),null,1))}

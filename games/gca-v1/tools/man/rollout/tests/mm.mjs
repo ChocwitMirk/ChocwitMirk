@@ -1,0 +1,1 @@
+export default async(g,say)=>{say(await g.ev(`{let b=null;hero.model.traverse(o=>{if(!b&&o.isSkinnedMesh&&!o.userData.outfit)b=o});const m=[].concat(b.material)[0];JSON.stringify(['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','bumpMap'].filter(k=>m[k]).concat([m.roughness,m.metalness,b.geometry.attributes.tangent?'tan':'']))}`))}

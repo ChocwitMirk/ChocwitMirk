@@ -1,0 +1,5 @@
+export default async(g,say)=>{for(let i=0;i<60&&!await g.ev('gcaBots.prepare()');i++)await new Promise(r=>setTimeout(r,200));
+say(await g.ev(`(()=>{const C=__M["app/view/clothes.js"],p=gcaBots.body(gcaBots.deal(1)[0]),out={};for(const part of ['dd-shorts','dd-leather','dd-tee','dd-bomber','dd-pants','dd-hoodie']){const t0=performance.now(),g=C.cutPiece(p.body,part,p.body.userData.fullIndex),P=g.attributes.position,I=g.index.array,K=new Map(),id=i=>{const k=[0,1,2].map(c=>Math.round(P.array[i*3+c]*2000)).join();let v=K.get(k);if(v===undefined)K.set(k,v=K.size);return v},E=new Map(),deg={};
+// rim = where hem strips start: points whose colour is .8
+const C2=g.attributes.color,rim=[];for(let i=0;i<P.count;i++){const c=C2.getX(i);if(c>.79&&c<.81)rim.push([P.getX(i),P.getY(i),P.getZ(i)]);}
+const y=rim.filter(r=>r[1]<(part==='dd-pants'?.2:part==='dd-shorts'?.45:.69)&&Math.abs(r[0])<.3).map(r=>r[1]);out[part]={rim:rim.length,low:[Math.min(...y).toFixed(4),Math.max(...y).toFixed(4),y.length],odd:rim.filter(r=>r[1]>(.395)&&r[1]<.69&&part==='dd-shorts').length};}return JSON.stringify(out)})()`))}

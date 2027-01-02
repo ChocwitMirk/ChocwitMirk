@@ -1,0 +1,1 @@
+timeout 90 bash /tmp/w/one.sh "[{look:{skin:'#8a5a3a',muscle:0,build:-1},dd:{hair:'hair-buzz',top:'top-white',bottoms:'bottoms-shorts',shoes:'shoes-white'}}]" "ST=0 RY=-1.9 CAM='[0,.7,1.5],[0,.58,0],16'" "ST=0 RY=-1.5 JS='for(const k in window.H_=gcaSkin.of(p.model).parts)if(/^(shorts|dd)/.test(k))H_[k].visible=false' CAM='[0,.7,1.5],[0,.58,0],16'"

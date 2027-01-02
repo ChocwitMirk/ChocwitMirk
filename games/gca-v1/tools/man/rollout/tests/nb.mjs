@@ -1,0 +1,7 @@
+export default async(g,say)=>{say(await g.ev(`{let b=null;hero.model.traverse(o=>{if(!b&&o.isSkinnedMesh&&!o.userData.outfit)b=o});const G=b.geometry,P=G.attributes.position,I=G.index.array,J=G.attributes.skinIndex,W=G.attributes.skinWeight,B=b.skeleton.bones,hb=B.map(x=>/^(spine005|spine006_end|headfront)/.test(x.name));
+const hw=i=>{let w=0;for(let k=0;k<4;k++)if(hb[J.getComponent(i,k)])w+=W.getComponent(i,k);return w};
+let deg=0;for(let t=0;t<I.length;t+=3)if(I[t]===I[t+1])deg++;const used=new Set(I);let out='pts '+P.count+' used '+used.size+' tris '+I.length/3+' degenerate '+deg+'\\n';
+// top height by radius and angle, non-head triangles
+const T=[];for(let t=0;t<I.length;t+=3){const v=[I[t],I[t+1],I[t+2]];if(v.every(i=>P.getY(i)>.85&&P.getY(i)<1.2&&Math.hypot(P.getX(i),P.getZ(i))<.4))T.push([v,Math.max(...v.map(hw))])}
+const at=(x,z,head)=>{let best=null;for(const [v,h] of T){if((h>.3)!==head)continue;const [a,b2,c]=v.map(i=>[P.getX(i),P.getZ(i),P.getY(i)]);const d=(b2[1]-c[1])*(a[0]-c[0])+(c[0]-b2[0])*(a[1]-c[1]);if(Math.abs(d)<1e-10)continue;const u=((b2[1]-c[1])*(x-c[0])+(c[0]-b2[0])*(z-c[1]))/d,w=((c[1]-a[1])*(x-c[0])+(a[0]-c[0])*(z-c[1]))/d,q=1-u-w;if(u<-1e-4||w<-1e-4||q<-1e-4)continue;const y=u*a[2]+w*b2[2]+q*c[2];if(best===null||y>best)best=y}return best===null?' --- ':best.toFixed(3)};
+for(const an of [0,30,60,90,120,150,180]){out+=an+': ';for(let r=.02;r<.24;r+=.02){const s=Math.sin(an*Math.PI/180),c=Math.cos(an*Math.PI/180);out+=r.toFixed(2)+'='+at(s*r,-.01+c*r,false)+'/'+at(s*r,-.01+c*r,true)+' '}out+='\\n'}out}`))}

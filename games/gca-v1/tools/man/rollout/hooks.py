@@ -49,4 +49,44 @@ s=s.replace("position.set(-.01,.115,0)","position.set(-.044,.106,-.006)"); R("ba
 R("    const w = o.hand.getWorldPosition(new THREE.Vector3()).addScaledVector(dir, .06); root.worldToLocal(w);","    const w = o.hand.localToWorld(new THREE.Vector3(-.044, .106, -.006)); root.worldToLocal(w);")
 R("cane.scale.set(1/ws.x,1/ws.y,1/ws.z);hand.add(cane);","cane.scale.set(1/ws.x,1/ws.y,1/ws.z);cane.position.set(-.044,.106,-.006);hand.add(cane);")
 R("g.position.set(0, .1 / s.y, .035 / s.z); h.add(g);","g.position.set(-.04, .115, .02); h.add(g);")
+R("stump.position.copy(head.position); stump.position.y += .07; const ws = neck.getWorldScale(V()).x || 1; stump.scale.set(.093, .05, .093).multiplyScalar(k / ws);","const ws = neck.getWorldScale(V()).x || 1; if (gcaSkin.on) { gcaSkin.nod(head); stump.position.copy(gcaSkin.neck()); stump.position.y -= .026; stump.scale.set(.092, .056, .09).multiplyScalar(k / ws); } else { stump.position.copy(head.position); stump.position.y += .07; stump.scale.set(.093, .05, .093).multiplyScalar(k / ws); }")
+# the Locker's Body tab
+R("    if (!/^#[0-9a-f]{6}$/i.test(v.skin)) v.skin = APPEARANCE_DEFAULTS.skin;","    if (!/^#[0-9a-f]{6}$/i.test(v.skin)) v.skin = APPEARANCE_DEFAULTS.skin;\n    if (v.muscle !== undefined && !(+v.muscle >= 0 && +v.muscle <= 1)) delete v.muscle; v.female = v.female === true;   // v1.0.318")
+R("const DD_TABS=[['hair','Hair'],","const DD_TABS=[['body','Body'],['hair','Hair'],")
+R("if(ddTab==='face')faceMenu(list);if(ddTab==='ink')","if(ddTab==='body')bodyMenu(list);if(ddTab==='face')faceMenu(list);if(ddTab==='ink')")
+R("function faceMenu(list){","""// v1.0.318: man or woman, how thin or heavy, how strong, how tall, and the skin. Saved with your look and sent to everybody online
+function bodyMenu(list){
+  const V=settings.data.look||APPEARANCE_DEFAULTS,head=t=>{const h=document.createElement('h4');h.textContent=t;list.appendChild(h);},put=o=>{setLook({...(settings.data.look||APPEARANCE_DEFAULTS),...o});document.querySelectorAll('#cr-build button').forEach(b=>{const on=Math.abs(+b.dataset.build-(+settings.data.look.build||0))<.1;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});const y=list.scrollTop;renderDD();list.scrollTop=y;};
+  const pick=(title,choices,is)=>{head(title);for(const [name,o] of choices){const b=document.createElement('button');b.type='button';b.textContent=name;b.setAttribute('aria-pressed',String(is(o)));b.onclick=()=>put(o);list.appendChild(b);}};
+  const m=V.muscle===undefined?(V.female?.5:1):+V.muscle,w=+V.build||0;
+  pick('Man or woman',[['Man',{female:false}],['Woman',{female:true}]],o=>!!V.female===o.female);
+  pick('Build',[['Skinny',{build:-.85}],['Slim',{build:-.5}],['Average',{build:0}],['Stocky',{build:.5}],['Heavy',{build:.85}]],o=>Math.abs(w-o.build)<.18);
+  if(Math.abs(w)<.3)pick('Muscles',[['None',{muscle:0}],['Fit',{muscle:.5}],['Strong',{muscle:1}]],o=>Math.abs(m-o.muscle)<.25);
+  const l=document.createElement('label'),i=document.createElement('input');l.className='face-slide';i.type='range';i.min=.9;i.max=1.1;i.step=.01;i.value=V.height||1;i.oninput=()=>setLook({...(settings.data.look||APPEARANCE_DEFAULTS),height:+i.value},false);i.onchange=()=>setLook({...(settings.data.look||APPEARANCE_DEFAULTS),height:+i.value});l.append('Height',i);list.appendChild(l);
+  head('Skin');const row=document.createElement('div');row.className='face-colours';for(const c of ['#ffe0c4','#ffcc99','#e8b080','#d09060','#a8683c','#7c4a2a','#5a3420','#3e2416']){const b=document.createElement('button');b.type='button';b.style.background=c;b.setAttribute('aria-label','Skin '+c);b.setAttribute('aria-pressed',String((V.skin||'').toLowerCase()===c));b.onclick=()=>put({skin:c});row.appendChild(b);}
+  const a=document.createElement('label'),q=document.createElement('input');q.type='color';q.value=V.skin||'#ffcc99';q.oninput=()=>setLook({...(settings.data.look||APPEARANCE_DEFAULTS),skin:q.value},false);q.onchange=()=>put({skin:q.value});a.append('Any colour ',q);row.appendChild(a);list.appendChild(row);
+}
+function faceMenu(list){""")
+# hands on handlebars and wheels
+R("for(const n of ['spine001','spine002'].concat(","for(const n of ['spine001','spine002','spine004'].concat(")
+R("""    for(const g of B.g)g.put.copy(g.b.quaternion);
+    return true;}""","""    if(gcaSkin.on){const at=s=>S.bar.localToWorld(new THREE.Vector3(S.grip[0]*s,S.grip[1],S.grip[2])),r=rt.clone();gcaSkin.grab(N,R,{L:at(1),R:at(-1)},{L:r.clone().negate(),R:r},fwd.clone(),up.clone(),{lean:.5,slide:0});}   // v1.0.318
+    for(const g of B.g)g.put.copy(g.b.quaternion);
+    return true;}""")
+R("""    for(const b of list){const g=B.guard.get(b);if(g)g.w.copy(b.quaternion);}
+    // sit on the seat, follow the lean and heading""","""    // sit on the seat, follow the lean and heading""")
+R("""    hero.root.position.copy(_v).addScaledVector(up,-B.hipH+.06);
+  }""","""    hero.root.position.copy(_v).addScaledVector(up,-B.hipH+.06);
+    // v1.0.318: both fists round the handlebar
+    const rt=new THREE.Vector3(1,0,0).applyQuaternion(_q),bar=s=>P.L.localToWorld(new THREE.Vector3(s*.32,P.bars.y,P.bars.z));
+    if(gcaSkin.on)gcaSkin.grab(N,hero.root,{L:bar(1),R:bar(-1)},{L:rt.clone().negate(),R:rt},new THREE.Vector3(0,0,1).applyQuaternion(_q),up);
+    for(const b of list){const g=B.guard.get(b);if(g)g.w.copy(b.quaternion);}
+  }""")
+R("'forearmL','forearmR','spine001','spine'].map(n=>N[n]).filter(Boolean);\n    for(const b of list){const g=B.guard","'forearmL','forearmR','handL','handR','spine004','spine001','spine'].map(n=>N[n]).filter(Boolean);\n    for(const b of list){const g=B.guard")
+R("'forearmL', 'forearmR', 'spine001', 'spine'];","'forearmL', 'forearmR', 'handL', 'handR', 'spine004', 'spine001', 'spine'];")
+R("""    for (const b of L) K.g.get(b).w.copy(b.quaternion);
+    root.visible = true;""","""    root.visible = true;""")
+R("root.position.copy(sv).addScaledVector(up, (-K.hip + .09) * S); root.updateMatrixWorld(true);","""root.position.copy(sv).addScaledVector(up, (-K.hip + .09) * S); root.updateMatrixWorld(true);
+    if (gcaSkin.on && P.wheel) { const at = s => P.wheel.localToWorld(V(s * .15, 0, .01)), fw = V(0, -.95, .3).normalize().applyQuaternion(P.wheel.getWorldQuaternion(new THREE.Quaternion())), side = s => V(s * .25, 0, 1).applyQuaternion(P.wheel.getWorldQuaternion(new THREE.Quaternion())).negate(); gcaSkin.grab(K.N, root, { L: at(1), R: at(-1) }, { L: side(1), R: side(-1) }, V(0, 0, 1).applyQuaternion(sq), up); }   // v1.0.318: hands on the wheel
+    for (const b of L) K.g.get(b).w.copy(b.quaternion);""")
 open(p,'w').write(s)

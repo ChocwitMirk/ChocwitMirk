@@ -1,0 +1,11 @@
+import {PAGE} from './gal.mjs';import fs from 'fs';
+// MODE=old|new, same studio, light and camera for both: bare (boxers) and dressed
+export default async(g,say)=>{const N=process.env.MODE==='new',P='co_'+process.env.MODE+'_';await g.ev(PAGE);for(let i=0;i<60&&!await g.ev('gcaBots.prepare()');i++)await new Promise(r=>setTimeout(r,200));
+await g.ev(`{let q=7;Math.random=()=>{q=(q*16807)%2147483647;return q/2147483647};window.L=gcaBots.deal(4);0}0`);
+if(N){await g.ev(fs.readFileSync('/tmp/w/new/man.js','utf8').replace('const gcaMan =','window.gcaMan =')+';0');await g.ev(`(async()=>{await gcaMan.load();return 1})()`);}
+await g.ev(`G.S.background=new THREE.Color(0x5b6070);G.S.children.forEach(o=>{if(o.isHemisphereLight)o.intensity=.55;if(o.isDirectionalLight){o.intensity=2.2;o.position.set(-3.5,6,6);o.shadow.camera.left=-2;o.shadow.camera.right=2;o.shadow.camera.top=2;o.shadow.camera.bottom=-2;o.shadow.camera.updateProjectionMatrix()}if(o.isMesh)o.material.color.set(0x5b6070)});0`);
+for(const k of ['bare','clad']){await g.ev(`{if(window.B)B.root.parent.remove(B.root);const l=JSON.parse(JSON.stringify(L[0]));l.look.build=0;l.look.height=1;l.look.skin='#f0bd92';Object.assign(l.dd,{hairColor:'#1d1512',shoes:'shoes-red'});l.dd.face=gcaFace.clean({eyes:'wide',lashes:'short',brows:'thick',mouth:'neutral',nose:'straight',eyeColor:'#3f86b8'});Object.assign(l.dd,{costume:'costume-none',hair:${JSON.stringify(process.env.HAIR||'hair-buzz')},extras:'extras-none',jacket:'jacket-none'});${k==='bare'?"Object.assign(l.dd,{top:'gca-top-none',bottoms:'bottoms-briefs'});":(process.env.CL||'')};window.B=G.body(l,0,0,0);}0`);
+await new Promise(r=>setTimeout(r,500));
+await g.ev(`{B.view.update(.016,{x:0,y:0,z:0,facing:0,speed:0,vx:0,vz:0,vy:0,grounded:true,airTime:0});${N?`window.MAN=gcaMan.dress(B.root,{wear:${k==='bare'?'{boxer:0,shoe:0}':"{jeans:'#3f4d66',tee:'#c9c6bf',shoe:'#c8202a'}"}});const keep=new Set(Object.values(MAN.parts).concat(MAN.eyes));B.root.traverse(o=>{if(o.isMesh&&!keep.has(o))o.layers.set(30)});`:''}B.root.updateMatrixWorld(true);}0`);
+const A={f:[840,1524,[0,.80,7],[0,.686,0],11.9],s:[840,1524,[7,.8,0],[0,.686,0],11.9],b:[840,1524,[0,.8,-7],[0,.686,0],11.9]};if(k==='bare')A.h=[1200,1200,[0,1.15,4],[0,1.196,0],5.56];
+for(const v in A)g.save(await g.ev(`G.shot(${A[v].map(x=>JSON.stringify(x)).join()})`),P+k+v)}say('ok')}

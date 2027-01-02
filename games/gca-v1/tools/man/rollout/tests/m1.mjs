@@ -1,0 +1,3 @@
+export default async(g,say)=>{for(let i=0;i<60&&!await g.ev('gcaBots.prepare()');i++)await new Promise(r=>setTimeout(r,200));
+const r=await g.ev(`(()=>{const p=gcaBots.body(gcaBots.deal(1)[0]),b=p.body,G=b.geometry,P=G.attributes.position,J=G.attributes.skinIndex,W=G.attributes.skinWeight,n=b.skeleton.bones.map(q=>q.name);const o=[];for(let i=0;i<P.count;i++){const y=P.getY(i);if(y<.4||y>1.12)continue;let h=0;for(let k=0;k<4;k++)if(/^(spine004|spine005|spine006_end|headfront)/.test(n[J.getComponent(i,k)]))h+=W.getComponent(i,k);o.push([+P.getX(i).toFixed(4),+y.toFixed(4),+P.getZ(i).toFixed(4),+h.toFixed(2)]);}return o})()`);
+(await import('fs')).writeFileSync('/tmp/w/body.json',JSON.stringify(r));say(r.length)}

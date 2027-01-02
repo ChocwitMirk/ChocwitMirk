@@ -5988,6 +5988,7 @@ class Appearance {
     v.height = Math.min(HEIGHT_RANGE[1], Math.max(HEIGHT_RANGE[0], +v.height || 1));
     v.build = Math.min(1, Math.max(-1, +v.build || 0));
     if (!/^#[0-9a-f]{6}$/i.test(v.skin)) v.skin = APPEARANCE_DEFAULTS.skin;
+    if (v.muscle !== undefined && !(+v.muscle >= 0 && +v.muscle <= 1)) delete v.muscle; v.female = v.female === true;   // v1.0.318
     // model-space push; the model is scaled by height so this stays the same in metres
     this.u.uFat.value = (v.build >= 0 ? v.build * FAT_MAX : v.build * THIN_MAX) / v.height;
     this.u.uSkin.value.set(v.skin);
@@ -44885,7 +44886,7 @@ window.gcaSkin = (() => {
     for (let q = 0; q < 8; q++) { const A = q & 1, B = q >> 1 & 1, C = q >> 2, f = (A ? a : 1 - a) * (B ? b : 1 - b) * (C ? c : 1 - c); if (!f) continue; let e = ((i + A) * ny + j + B) * nz + k + C; for (let m = 0; m < F.c; m++, e += N) o[m] += f * g[e]; } return o; }
   // the kind of body: how thin, heavy and womanly, 0 .. 1. muscle 1 = the man of the owner's picture
   // a handful of bodies each, so their shapes are worked out once: skinny, slim, average, fit, strong, stout, heavy
-  function type({ build = 0, muscle = 0, female = false } = {}) { const b = build < -.7 ? -1 : build < -.3 ? -.5 : build < .3 ? 0 : build < .75 ? .5 : 1, m = muscle > .7 ? 1 : muscle > .25 ? .5 : 0; if (female) return b < 0 ? [b < -.7 ? .4 : .2, 0, 1] : b > 0 ? [0, b > .7 ? .65 : .35, b > .7 ? .5 : .75] : [0, 0, m ? .8 : 1]; return b < 0 ? [b < -.7 ? 1 : .75, 0, 0] : b > 0 ? [0, b, 0] : [[.45, .2, 0][m * 2], 0, 0]; }
+  function type({ build = 0, muscle = 0, female = false } = {}) { const b = build < -.7 ? -1 : build < -.3 ? -.5 : build < .3 ? 0 : build < .75 ? .5 : 1, m = muscle > .7 ? 1 : muscle > .25 ? .5 : 0; if (female) return b < 0 ? [b < -.7 ? .45 : .25, 0, 1] : b > 0 ? [0, b > .7 ? .65 : .35, b > .7 ? .5 : .75] : [0, 0, m ? .8 : 1]; return b < 0 ? [b < -.7 ? 1.18 : .8, 0, 0] : b > 0 ? [0, b, 0] : [[.45, .2, 0][m * 2], 0, 0]; }
   const t9 = new Float32Array(9), t3 = new Float32Array(3);
   const shift = (x, y, z, k, o) => { o[0] = x; o[1] = y; o[2] = z; if (!(k[0] || k[1] || k[2])) return o; read(T, x, y, z, t9); for (let m = 0; m < 3; m++) for (let c = 0; c < 3; c++) o[c] += k[m] * t9[m * 3 + c]; return o; };
   // light on a moved sheet: turned the way the sheet turned
@@ -44899,12 +44900,14 @@ window.gcaSkin = (() => {
     const f = (i, x, y, z, o) => { read(L, x, y, z, t3); w.set(x + t3[0], y + t3[1], z + t3[2]); s.set(0, 0, 0); for (let b = 0; b < 4; b++) { const e = W.getComponent(i, b); if (!e) continue; const m = M[J.getComponent(i, b)].elements; s.x += e * (m[0] * w.x + m[4] * w.y + m[8] * w.z + m[12]); s.y += e * (m[1] * w.x + m[5] * w.y + m[9] * w.z + m[13]); s.z += e * (m[2] * w.x + m[6] * w.y + m[10] * w.z + m[14]); } return shift(s.x, s.y, s.z, k, o); };
     const p = new Float32Array(n * 3), m = new Float32Array(n * 3), o = [0, 0, 0], A = P.array.length === n * 3 ? P.array : Float32Array.from({ length: n * 3 }, (_, i) => P.getComponent(i / 3 | 0, i % 3)); for (let i = 0; i < n; i++) { f(i, A[i * 3], A[i * 3 + 1], A[i * 3 + 2], o); p.set(o, i * 3); } normals(A, N, n, f, m);
     const q = new THREE.BufferGeometry(); for (const a in g.attributes) if (!/^(fat|position|normal|skinIndex|tuck|under)/.test(a)) q.setAttribute(a, g.attributes[a]); q.setAttribute('position', E(p, 3)); q.setAttribute('normal', E(m, 3)); q.setAttribute('skinIndex', E(JJ, 4)); q.setAttribute('vOld', P); q.setIndex(g.index); q.userData = { ...g.userData }; return q; }); }
+  const legs = P => memo('legs', () => { const a = Array.from({ length: 25 }, () => [9, -9, 9, -9]); for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y >= .5 || y < 0) continue; const e = a[y / .02 | 0], x = Math.abs(P.getX(i)), z = P.getZ(i); e[0] = Math.min(e[0], x); e[1] = Math.max(e[1], x); e[2] = Math.min(e[2], z); e[3] = Math.max(e[3], z); } for (let i = 23; i >= 0; i--) if (a[i][0] > 8) a[i] = a[i + 1]; return a.map(e => [(e[0] + e[1]) / 2, (e[2] + e[3]) / 2]); });
   // ---- the new man's own parts (skin, jeans, shirt, hair) for this kind of body
   function part(name, k) { const g = gcaMan.S.parts[name].geometry; if (!g.attributes.vOld) g.setAttribute('vOld', g.attributes.position); if (!(k[0] || k[1] || k[2])) return g; return memo(name + k, () => {
     const P = g.attributes.position, N = g.attributes.normal, n = P.count, p = new Float32Array(n * 3), m = new Float32Array(n * 3), o = [0, 0, 0];
     if (name === 'body') { for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { let v = P.getComponent(i, c); for (let t = 0; t < 3; t++) if (k[t]) v += k[t] * body0[(t * 3 + c) * n + i]; p[i * 3 + c] = v; }
       m.set(relit(g, p)); }
-    else { const f = (i, x, y, z, o) => shift(x, y, z, k, o); for (let i = 0; i < n; i++) { f(i, P.getX(i), P.getY(i), P.getZ(i), o); p.set(o, i * 3); } normals(P.array, N, n, f, m); }
+    else { const nar = name === 'jeans' ? .36 * sm(.3, 1.1, k[0] + (k[2] ? .45 : 0)) : 0, mid = nar && legs(P);   // thin legs: trousers that get narrow too, not a wide hem under a thin knee
+      const f = (i, x, y, z, o) => { if (nar && y < .5) { const e = mid[Math.min(24, Math.max(0, y / .02 | 0))], w = 1 - nar * (1 - sm(.3, .5, y)), S = x < 0 ? -1 : 1; x = S * (e[0] + (Math.abs(x) - e[0]) * w); z = e[1] + (z - e[1]) * w; } return shift(x, y, z, k, o); }; for (let i = 0; i < n; i++) { f(i, P.getX(i), P.getY(i), P.getZ(i), o); p.set(o, i * 3); } normals(P.array, N, n, f, m); }
     const q = new THREE.BufferGeometry(); for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setAttribute('position', E(p, 3)); q.setAttribute('normal', E(m, 3)); q.setIndex(g.index); q.userData = { ...g.userData }; return q; }); }
   function flat(p, I, weld) { const n = weld.length, s = new Float32Array(n * 3); for (let t = 0; t < I.length; t += 3) { const a = weld[I[t]] * 3, b = weld[I[t + 1]] * 3, c = weld[I[t + 2]] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const q of [a, b, c]) { s[q] += x; s[q + 1] += y; s[q + 2] += z; } }
     const o = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const e = weld[i] * 3, l = Math.hypot(s[e], s[e + 1], s[e + 2]) || 1; o[i * 3] = s[e] / l; o[i * 3 + 1] = s[e + 1] / l; o[i * 3 + 2] = s[e + 2] / l; } return o; }
@@ -45050,7 +45053,8 @@ window.gcaSkin = (() => {
   const ask = model => { if (!model) return; live.add(model); const H = people.get(model); if (H && !H.bad && H.sig) nod(H.bones.spine005); };
   // the head turns on the top of the neck. Its bone sits inside the head, so turning on that alone slides the jaw off the neck when somebody runs
   let NOD = null; const TURN = new V(0, 1.03, -.012);
-  function nod(b) { if (!NOD) { const X = gcaMan.S.X, at = n => new THREE.Matrix4().fromArray(X.inv[X.bones.indexOf(n)]), i5 = at('spine005'), M = at('spine004').multiply(i5.clone().invert()), p = new V(), q = new THREE.Quaternion(), z = new V(); M.decompose(p, q, z); NOD = { p, q, c: TURN.clone().applyMatrix4(i5).multiply(z) }; NOD.at = NOD.c.clone().applyQuaternion(q).add(p); } b.position.copy(NOD.at).sub(V2.copy(NOD.c).applyQuaternion(b.quaternion)); }
+  function joint() { if (NOD) return NOD; const X = gcaMan.S.X, at = n => new THREE.Matrix4().fromArray(X.inv[X.bones.indexOf(n)]), i5 = at('spine005'), M = at('spine004').multiply(i5.clone().invert()), p = new V(), q = new THREE.Quaternion(), z = new V(); M.decompose(p, q, z); NOD = { c: TURN.clone().applyMatrix4(i5) }; NOD.at = NOD.c.clone().multiply(z).applyQuaternion(q).add(p); return NOD; }
+  function nod(b) { const N = joint(); b.position.copy(N.at).sub(V2.copy(N.c).multiply(b.scale).applyQuaternion(b.quaternion)); }   // a head that is gone (scale 0) leaves the neck ending here
   const V2 = new V();
   let ring = [], at = 0, sweep = 0, fails = 0;
   function seen(model) { let H = people.get(model); if (!H) { H = new Person(model); people.set(model, H); } return H.bad ? null : H; }
@@ -45088,7 +45092,7 @@ window.gcaSkin = (() => {
   // an old material for a garment that was moved: what it draws by place goes by where that was on the old body
   const SAME = new WeakMap(); function same(m) { if (!gcaTrim.uni(m)) return m; let q = SAME.get(m); if (q && q.map === m.map) return q; q = m.clone(); q.color = m.color; q.onBeforeCompile = (sh, r) => { m.onBeforeCompile(sh, r); sh.vertexShader = 'attribute vec3 vOld;\n' + sh.vertexShader.replace('vCl = position', 'vCl = vOld'); }; const key = m.customProgramCacheKey(); q.customProgramCacheKey = () => key + '-man'; SAME.set(m, q); return q; }
   const dull = t => /cotton|denim|ribbed|leather/.test(t.name);
-  return { grab, nod, sock, curl, load, ask, now, steps, tick, of, shut, hands, wig, isGone, type, part, garment, same, dull, people, get on() { return !!L; }, get cache() { return cache; } };
+  return { grab, nod, neck: () => joint().at, sock, curl, load, ask, now, steps, tick, of, shut, hands, wig, isGone, type, part, garment, same, dull, people, get on() { return !!L; }, get cache() { return cache; } };
 })();
 window.gcaMan = gcaMan;
 // ===================== end of the new characters =====================
@@ -52884,9 +52888,21 @@ const gcaStyleDebug={get mouth(){return burpMouthMesh;},burp:(sec)=>gcaBurpMouth
   attach:()=>attachPlayerStyle(),update:()=>updatePlayerStyle()};
 extra.onchange=()=>{saveStyle();updatePlayerStyle();};
 // v1.0.20: the Customize panel: tabs like Downhill Delinquents' CUSTOMIZE screen, every item free
-const DD_TABS=[['hair','Hair'],['face','Face'],['ink','Tattoos'],['paint','Face paint'],['pet','Pets'],['costume','Costumes'],['top','Tops'],['jacket','Jackets'],['bottoms','Bottoms'],['shoes','Shoes'],['extras','Extras']];
+const DD_TABS=[['body','Body'],['hair','Hair'],['face','Face'],['ink','Tattoos'],['paint','Face paint'],['pet','Pets'],['costume','Costumes'],['top','Tops'],['jacket','Jackets'],['bottoms','Bottoms'],['shoes','Shoes'],['extras','Extras']];
 const ddHex=(c)=>'#'+(c>>>0).toString(16).padStart(6,'0').slice(-6);
 // v1.0.139 (owner: "some modifiable facial features"): eyes, brows, nose, mouth, ears, facial hair and skin, four sliders, colours
+// v1.0.318: man or woman, how thin or heavy, how strong, how tall, and the skin. Saved with your look and sent to everybody online
+function bodyMenu(list){
+  const V=settings.data.look||APPEARANCE_DEFAULTS,head=t=>{const h=document.createElement('h4');h.textContent=t;list.appendChild(h);},put=o=>{setLook({...(settings.data.look||APPEARANCE_DEFAULTS),...o});document.querySelectorAll('#cr-build button').forEach(b=>{const on=Math.abs(+b.dataset.build-(+settings.data.look.build||0))<.1;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});const y=list.scrollTop;renderDD();list.scrollTop=y;};
+  const pick=(title,choices,is)=>{head(title);for(const [name,o] of choices){const b=document.createElement('button');b.type='button';b.textContent=name;b.setAttribute('aria-pressed',String(is(o)));b.onclick=()=>put(o);list.appendChild(b);}};
+  const m=V.muscle===undefined?(V.female?.5:1):+V.muscle,w=+V.build||0;
+  pick('Man or woman',[['Man',{female:false}],['Woman',{female:true}]],o=>!!V.female===o.female);
+  pick('Build',[['Skinny',{build:-.85}],['Slim',{build:-.5}],['Average',{build:0}],['Stocky',{build:.5}],['Heavy',{build:.85}]],o=>Math.abs(w-o.build)<.18);
+  if(Math.abs(w)<.3)pick('Muscles',[['None',{muscle:0}],['Fit',{muscle:.5}],['Strong',{muscle:1}]],o=>Math.abs(m-o.muscle)<.25);
+  const l=document.createElement('label'),i=document.createElement('input');l.className='face-slide';i.type='range';i.min=.9;i.max=1.1;i.step=.01;i.value=V.height||1;i.oninput=()=>setLook({...(settings.data.look||APPEARANCE_DEFAULTS),height:+i.value},false);i.onchange=()=>setLook({...(settings.data.look||APPEARANCE_DEFAULTS),height:+i.value});l.append('Height',i);list.appendChild(l);
+  head('Skin');const row=document.createElement('div');row.className='face-colours';for(const c of ['#ffe0c4','#ffcc99','#e8b080','#d09060','#a8683c','#7c4a2a','#5a3420','#3e2416']){const b=document.createElement('button');b.type='button';b.style.background=c;b.setAttribute('aria-label','Skin '+c);b.setAttribute('aria-pressed',String((V.skin||'').toLowerCase()===c));b.onclick=()=>put({skin:c});row.appendChild(b);}
+  const a=document.createElement('label'),q=document.createElement('input');q.type='color';q.value=V.skin||'#ffcc99';q.oninput=()=>setLook({...(settings.data.look||APPEARANCE_DEFAULTS),skin:q.value},false);q.onchange=()=>put({skin:q.value});a.append('Any colour ',q);row.appendChild(a);list.appendChild(row);
+}
 function faceMenu(list){
   const F=ddState.face,change=o=>{ddState.face=gcaFace.clean({...ddState.face,...o});saveStyle();updatePlayerStyle();},again=()=>{const y=list.scrollTop;renderDD();list.scrollTop=y;};
   const head=t=>{const h=document.createElement('h4');h.textContent=t;list.appendChild(h);};
@@ -52961,7 +52977,7 @@ function renderDD(){
     if(locked){b.disabled=true;b.title='Locked: a secret mission unlocks this';}
     b.onclick=()=>{if(locked)return;ddState[ddTab]=it.id;saveStyle();updatePlayerStyle();renderDD();};list.appendChild(b);
   }
-  if(ddTab==='face')faceMenu(list);if(ddTab==='ink')inkMenu(list);if(ddTab==='paint')paintMenu(list);if(ddTab==='pet')gcaPets.menu(list);
+  if(ddTab==='body')bodyMenu(list);if(ddTab==='face')faceMenu(list);if(ddTab==='ink')inkMenu(list);if(ddTab==='paint')paintMenu(list);if(ddTab==='pet')gcaPets.menu(list);
   hc.hidden=ddTab!=='hair';document.getElementById('dd-gca-extra').hidden=ddTab!=='extras';
   const cos=DDW.ITEM[ddState.costume];
   note.hidden=!(cos&&cos.value.look&&ddTab!=='costume');note.textContent=cos&&cos.value.look?`Costume on: ${cos.name}. It goes over your other choices (Costumes → No Costume to take it off).`:'';
@@ -53215,7 +53231,7 @@ const gcaGore = (() => {
       const a = Math.atan2(D.x, D.z); blood.spray(at, 40, 1, a, 'blood', true); blood.spray(at, 26, 1, null, 'blood', false); blood.shot(at, D, { power: 1, body: .2 }); blood.shot(at.clone().add(V(0, .1, 0)), D, { power: 1, body: .2 });
       try { gcaFeel.play('burst', { vol: Math.max(.15, 1 - at.distanceTo(camera.position) / 55), gap: 60 }); } catch (_) {}
     }
-    const stump = new THREE.Mesh(chunk[1], cmat('meat', 0x7a0a0a, .3)), bone = new THREE.Mesh(chunk[1], cmat('bone', 0xe8dcc2, .6)); stump.add(bone); bone.scale.set(.35, .8, .35); bone.position.y = .45; stump.raycast = bone.raycast = () => {}; neck.add(stump); stump.position.copy(head.position); stump.position.y += .07; const ws = neck.getWorldScale(V()).x || 1; stump.scale.set(.093, .05, .093).multiplyScalar(k / ws);
+    const stump = new THREE.Mesh(chunk[1], cmat('meat', 0x7a0a0a, .3)), bone = new THREE.Mesh(chunk[1], cmat('bone', 0xe8dcc2, .6)); stump.add(bone); bone.scale.set(.35, .8, .35); bone.position.y = .45; stump.raycast = bone.raycast = () => {}; neck.add(stump); const ws = neck.getWorldScale(V()).x || 1; if (gcaSkin.on) { gcaSkin.nod(head); stump.position.copy(gcaSkin.neck()); stump.position.y -= .026; stump.scale.set(.092, .056, .09).multiplyScalar(k / ws); } else { stump.position.copy(head.position); stump.position.y += .07; stump.scale.set(.093, .05, .093).multiplyScalar(k / ws); }
     necks.push({ t, v, head, stump, root, at: 0, next: 0, pump: 2.4 }); return true;
   }
   function burstTick(dt) {
