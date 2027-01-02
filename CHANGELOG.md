@@ -9,7 +9,29 @@
 - How: `gcaIndoors` (new, after gcaIsleTown). A house is still a solid block in the street's mesh until you come near; then its rooms are made over a few frames, and opening the door swaps the block for walls. At most three houses have rooms at once. `gcaIsleTown.house()` leaves a hole behind the painted door; `gcaCrate.inside()` places the indoor crates; one of `gcaNightLights`' four real lights goes to the room you are in.
 - Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
 - Checked headless: every house walked through on a grid (all rooms reached; 1 of 15,642 things to search is blocked), door, sprinting in, searching, stairs, night, a house shot down while open, a match starting, two players joined. Rooms take 15 to 30 ms to make. Not tested: a real controller, phone or graphics card, by ear, the old city (`?city=old`).
-- Rollback revision: `833c7ba` (v1.0.306). Branch `claude/gca-v1.0.309-explore-houses`.
+- Rollback revision: `27a7af7` (v1.0.308). Branch `claude/gca-v1.0.309-explore-houses`.
+## 2027-01-01 21:30 ET · Claude · GCA V1 v1.0.308: a cleaner settings menu, and hidden cheats
+CM: "the cheat menu needs to be hidden unless you type "cheats" inside the settings menu" and "also clean up the settings / pause menu, make it look better"
+- **Cheats are hidden.** With the settings open, type `cheats` and the page opens. It hides again when the settings close; cheats you turned on stay on. On a phone, type it in the Code box. The developer window hides the page the same way.
+- **New look**, matching the home screen: navy card, Lilita headings, yellow for what is chosen. The wood, parchment and grey styles are gone from this menu.
+- **Pages are listed down the left side**, so the row of tabs no longer needs a sideways scrollbar. On an upright phone they are a row you swipe, and it follows the page you are on.
+- Home screen and Resume no longer overlap; the version sits on one line next to the title. A page opens at its top.
+- **Controller:** up and down pick a page, right goes into it, left comes back. LB, RB and B work as before.
+- Names: "Camera" is "Camera & graphics", "Controls" is "List of controls".
+- How: `Menu` (`showCheats`, `tabList`, `padLoop`) and the style block `gca-menu-css`.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless (software graphics): every page at 1600x900, 844x390 and 390x844, typing the word, typing it with the menu closed, the phone's Code box, the developer window, and a simulated controller. Not tested: a real phone or controller.
+- Built on v1.0.307. Rollback revision: `fd9cea6` (v1.0.307). Branch `claude/gca-v1.0.307-settings-menu`.
+
+## 2027-01-01 21:20 ET · Claude · GCA V1 v1.0.307: no body under you when you swim in first person
+CM: "The body of your character shouldnt be seen when swimming if youre in first person because right now you see you back below you"
+- **Swimming in first person** shows only the water. The swim stroke lies flat right under the camera, so you were looking at your own back.
+- Third person, and looking down at yourself on land, are as before. Friends online still see you swim.
+- How: `gcaSwim.unseen()` hides `hero.model` while you swim and the head is hidden.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless (software graphics): treading water and swimming forward looking down and level, switching to third person and back, back on land, dying in the water, no page errors. Not tested: a real phone or controller, online.
+- Built on v1.0.306. Rollback revision: `833c7ba` (v1.0.306). Branch `claude/gca-v1.0.305-swim-first-person`.
+
 ## 2027-01-01 21:20 ET · Claude · GCA V1 v1.0.306: walls and roofs no longer flash
 3: "some of the buildings flash and look odd with their textures when you walk close to them"
 - **City:** on the bank, hospital, jail, bowling alley, Hip Hugger, Shred Shack and the three towers, the edge of the roof lay in exactly the same place as the wall, so a band under the roof flickered. The roof now ends 2 cm inside the wall. Same kind of fix for the jail's inside, the police station's door frame, the tunnel mouths, the skatepark's rails, the bowling lanes and the car parks.
