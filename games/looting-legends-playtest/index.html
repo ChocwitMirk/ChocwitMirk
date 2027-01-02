@@ -58967,6 +58967,8 @@ const CSS = `
 #home .ol .pw{position:relative;display:block}
 #home .ol .pw input{padding-right:64px}
 #home .ol .pw button{position:absolute;right:3px;top:3px;bottom:3px;min-width:54px;padding:0 8px;border:0;border-radius:3px;background:#2c3039;color:#ffe08a;font:700 13px Nunito,system-ui,sans-serif;cursor:pointer}
+#home .ol .via{margin:0}#home .ol .via[hidden]{display:none}
+#home .ol .via button{width:100%;min-height:40px;border:0;border-radius:4px;background:#1b2838;box-shadow:inset 0 0 0 1px #66c0f455;color:#e4f1fb;font:700 15px Nunito,system-ui,sans-serif;cursor:pointer}body.touch #home .ol .via button{min-height:44px}
 #home .ol .err{min-height:20px;margin:0;color:#ffa08a;font-size:16px;text-align:center}
 #home .ol .err.ok{color:#a8e08a}
 #home .ol .small{font-size:14.5px;margin:0;opacity:.85}
@@ -58992,8 +58994,8 @@ body.touch #home .ol .cols{gap:8px}body.touch #home .ol .cols button{width:36px;
 /* L69: with the keyboard up the form takes only what is left above it: the fields side by side when that is wide, the rest below the buttons */
 body.touch #home .h-dlg:has(> .ol){grid-template-rows:var(--see,100%);align-content:start;padding-top:var(--see-top,0px)}
 body.touch #home .h-dlg > .ol{max-height:calc(var(--see,100vh)*.86);scroll-padding-bottom:70px}
-body.touch #home.flat .h-dlg > .ol:is([data-view=login],[data-view=register],[data-view=passwd]){width:min(760px,96vw)}
-body.touch #home.flat .ol:is([data-view=login],[data-view=register],[data-view=passwd]) form{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end}
+body.touch #home.flat .h-dlg > .ol:is([data-view=login],[data-view=register],[data-view=passwd],[data-view=steamLink]){width:min(760px,96vw)}
+body.touch #home.flat .ol:is([data-view=login],[data-view=register],[data-view=passwd],[data-view=steamLink]) form{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end}
 body.touch #home.flat .ol form > :not(label){grid-column:1/-1}
 body.touch #home.tight .h-dlg > .ol{max-height:100%;padding-top:8px}
 body.touch #home.tight .ol :is(h2,.where){display:none}
@@ -59016,6 +59018,7 @@ function eye(i) {
   say(false); i.replaceWith(w); w.append(i, b);
 }
 /** the field to type in again, by what the server said */
+const STEAM_JOB = 'll-steam-job';
 const AGAIN = { bad_login: 'password', bad_server_password: 'join', name_taken: 'account' };
 
 class OnlineLogin {
@@ -59084,6 +59087,7 @@ class OnlineLogin {
       if (i.protocol !== 1) { this._say('This server and this game are different versions. Reload the page to get the newest game.'); }
       if (el()) el().innerHTML = this._about(i);
       this._moved(i.movedTo);
+      const via = this.box.querySelector('.via'); if (via) via.hidden = !this._steamHere();
       if (again && !this.busy && (this.box.querySelector('.err') || {}).textContent === again) this._say('');   // L181: only its own words, not what came of the last button
       const j = this.box.querySelector('[data-join]'); if (j) { j.hidden = !i.passwordRequired; j.querySelector('input').required = !!i.passwordRequired; }
     } catch (e) {   // L172: asks again as long as this form is open. The field for the join password comes with the answer
@@ -59119,8 +59123,73 @@ class OnlineLogin {
       <label>Password<input name="password" type="password" maxlength="72" autocomplete="current-password" required ${name ? 'data-first' : ''}></label>${this._join(typed.join)}
       <p class="err" role="alert"></p>
       <p class="small" data-lost hidden>New here? Press Create Account. Forgot your name or password? Tell whoever runs the server what your character is called: they can give you a new password.</p>
+      <p class="via"${this._steamHere() ? '' : ' hidden'}><button data-go="steam">Sign in through Steam</button></p>
       <div class="row"><button type="submit">Log In</button><button data-go="register">Create Account</button><button data-go="close">Back</button></div></form>`);
     this._info();
+  }
+
+  // ---------- sign in through Steam (M54): the whole page goes to Steam and comes back with #steam behind its address. Who you are the server tells then,
+  // to this browser only; nothing of it is ever in an address (server/src/steam.mjs)
+  /** only where the server has it, and only at the address it sends people back to */
+  _steamHere() { return !!(this.info && this.info.steam && this.info.steam === location.origin && window.__LL_ONLINE && window.__LL_ONLINE.server === 'here'); }
+  steam() {
+    const f = this.box.querySelector('form'), join = f && f.elements.join;
+    if (this.info && this.info.passwordRequired && !(join && join.value)) { this._say('Type the join password first. Whoever runs the server gives it to you.'); if (join) join.focus(); return; }
+    return this._toSteam({ why: 'login' }, join && join.value ? { serverPassword: join.value } : {});
+  }
+  /** job: what to go on with afterwards */
+  _toSteam(job, body, token) {
+    return this._do('Opening Steam…', async () => {
+      const { url } = await this.net.api('POST', '/api/steam/start', body, token);
+      try { sessionStorage.setItem(STEAM_JOB, JSON.stringify(job)); } catch (_) { /* no tab storage: then it's a login */ }
+      return () => { this._say('Opening Steam…', true); location.assign(url); };
+    });
+  }
+  /** back from Steam */
+  steamBack() {
+    let job = {}; try { job = JSON.parse(sessionStorage.getItem(STEAM_JOB) || '{}') || {}; sessionStorage.removeItem(STEAM_JOB); } catch (_) { /* no tab storage */ }
+    const mine = !!(this.s && (job.why === 'remove' || job.why === 'passwd'));
+    this._show('steam', `<h2>Sign in through Steam</h2>${this._where()}<p class="err" role="alert"></p><div class="row"><button data-go="${mine ? 'characters' : 'login'}">Back</button></div>`, () => (mine ? this.characters() : this.login()));
+    return this._do('Asking the server…', async () => {
+      const r = await this.net.api('POST', '/api/steam/finish', {}, mine ? this.s.token : undefined);
+      if (r.proof) {
+        this.proof = r.proof; this.chars = (await this.net.sure('GET', '/api/characters', null, this.s.token)).characters || [];
+        if (job.why === 'passwd') return () => this.passwd();
+        this.pick = job.id; return () => (this.chars.some((c) => c.id === job.id) ? this.remove() : this._list());
+      }
+      return r.new ? () => this.steamName() : this._steamIn(r);
+    });
+  }
+  _steamIn(r) {
+    this._remember({ server: this.net.addr.http, token: r.token, account: r.account, noPassword: r.hasPassword === false }); try { localStorage.setItem(ACCOUNT, r.account); } catch (_) { /* storage off */ }
+    this.chars = r.characters || [];
+    return () => (this.chars.length ? this._list() : this.create());
+  }
+  /** the first time with this Steam account */
+  steamName() {
+    this._show('steamName', `<h2>Welcome</h2>${this._where()}<form>
+      <p>Steam knows you. What shall your account here be called? You need this only once.</p>
+      <label>Account name (3 to 20 letters, digits or _)<input name="account" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" title="Letters, digits and _, no spaces" autocomplete="off" autocapitalize="none" spellcheck="false" required data-first></label>
+      <p class="small">Other players see your character's name, never your account name.</p><p class="err" role="alert"></p>
+      <div class="row"><button type="submit">Create Account</button><button data-go="steamLink">I Have an Account</button><button data-go="login">Back</button></div></form>`, () => this.login());
+    this._info();
+  }
+  do_steamName(f) { return this._do('Creating your account…', async () => this._steamIn(await this.net.api('POST', '/api/steam/finish', { account: f.elements.account.value.trim() }))); }
+  steamLink() {
+    let name = ''; try { name = localStorage.getItem(ACCOUNT) || ''; } catch (_) { /* storage off */ }
+    this._show('steamLink', `<h2>Link Your Account</h2>${this._where()}<form>
+      <p>Your characters stay as they are. From then on Steam gets you in, and your password goes on working.</p>
+      <label>Account name<input name="account" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" required value="${esc(name)}" ${name ? '' : 'data-first'}></label>
+      <label>Password<input name="password" type="password" maxlength="72" autocomplete="current-password" required ${name ? 'data-first' : ''}></label><p class="err" role="alert"></p>
+      <div class="row"><button type="submit">Link and Log In</button><button data-go="steamName">Back</button></div></form>`, () => this.steamName());
+    this._info();
+  }
+  do_steamLink(f) { const v = f.elements; return this._do('Linking…', async () => this._steamIn(await this.net.api('POST', '/api/steam/finish', { account: v.account.value.trim(), password: v.password.value }))); }
+  /** an account made through Steam has no password: what asks for one goes to Steam once more */
+  _askSteam(why, title, words) {
+    this._show('ask', `<h2>${title}</h2><p>${words}</p><p>Your account has no password. Steam confirms that it is you, then you come back here.</p><p class="err" role="alert"></p>
+      <div class="row"><button data-go="_list">Back</button><button type="button" data-steam>Confirm through Steam</button></div>`, () => this._list());
+    this.box.querySelector('[data-steam]').onclick = () => this._toSteam({ why, id: this.pick }, { confirm: true }, this.s.token);
   }
   do_login(f) { const v = f.elements; return this._do('Logging in…', () => this._login(v.account.value.trim(), v.password.value, v.join.value)); }
   async _login(account, password, join) {
@@ -59163,7 +59232,7 @@ class OnlineLogin {
     if (!this.chars.some((c) => c.id === this.pick)) { const L = [...this.chars].sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0)); this.pick = L.length ? L[0].id : null; }
     this._show('characters', `<h2>Your Characters</h2>${this._where()}<form><ul>${this.chars.map((c) => `<li><button type="button" data-id="${esc(c.id)}" aria-pressed="${c.id === this.pick}"><b>${esc(c.name)}</b><span>${esc(className(c.vocation))} · level ${+c.level || 1} · ${esc(this.o.placeName(c.area))}</span></button></li>`).join('')}</ul>
       <p class="err" role="alert"></p>
-      <div class="row"><button type="submit" data-first>Enter Game</button><button data-go="create">New Character</button><button data-go="remove" class="danger">Delete</button><button data-go="passwd">Change Password</button><button data-go="logout">Log Out</button></div></form>`);
+      <div class="row"><button type="submit" data-first>Enter Game</button><button data-go="create">New Character</button><button data-go="remove" class="danger">Delete</button><button data-go="passwd">${this.s.noPassword ? 'Set a Password' : 'Change Password'}</button><button data-go="logout">Log Out</button></div></form>`);
     this.box.querySelectorAll('li button').forEach((b) => {
       b.onclick = () => { this.pick = +b.dataset.id; this.box.querySelectorAll('li button').forEach((x) => x.setAttribute('aria-pressed', x === b)); };
       b.ondblclick = () => this.do_characters();
@@ -59215,38 +59284,43 @@ class OnlineLogin {
     });
   }
 
+  /** the password, or what Steam said in its place. That counts once */
+  _who(f) { const proof = this.proof; this.proof = null; return proof ? { proof } : { password: f.elements.password.value }; }
+
   // ---------- a new password (v0.7.424)
   passwd() {
-    this._show('passwd', `<h2>Change Password</h2>${this._where()}<form>
+    if (this.s.noPassword && !this.proof) { this._askSteam('passwd', 'Set a Password', 'With a password you can log in without Steam too.'); return; }
+    this._show('passwd', `<h2>${this.proof ? 'Set a Password' : 'Change Password'}</h2>${this._where()}<form>
       <input name="account" autocomplete="username" value="${esc(this.s.account)}" hidden>
-      <label>Password now<input name="password" type="password" maxlength="72" autocomplete="current-password" required data-first></label>
+      ${this.proof ? '' : '<label>Password now<input name="password" type="password" maxlength="72" autocomplete="current-password" required data-first></label>'}
       <label>New password (at least 8 characters)<input name="fresh" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
       <label>New password again<input name="again" type="password" maxlength="72" autocomplete="new-password" required></label>
       ${this._open()}<p class="small">Anyone else logged in to your account is signed out.</p><p class="err" role="alert"></p>
-      <div class="row"><button type="submit">Change Password</button><button data-go="_list">Back</button></div></form>`, () => this._list());
+      <div class="row"><button type="submit">${this.proof ? 'Set Password' : 'Change Password'}</button><button data-go="_list">Back</button></div></form>`, () => this._list());
   }
   do_passwd(f) {
-    const v = f.elements, password = v.password.value, newPassword = v.fresh.value;
+    const v = f.elements, newPassword = v.fresh.value;
     if (newPassword !== v.again.value) { this._say('The two new passwords are not the same.'); return; }
     return this._do('Changing your password…', async () => {
-      const r = await this.net.api('POST', '/api/password', { password, newPassword }, this.s.token);
-      this._remember({ ...this.s, token: r.token });
-      return () => this._list('Your password was changed.');
+      const r = await this.net.api('POST', '/api/password', { ...this._who(f), newPassword }, this.s.token), first = this.s.noPassword;
+      this._remember({ ...this.s, token: r.token, noPassword: false });
+      return () => this._list(first ? 'Your password is set.' : 'Your password was changed.');
     });
   }
 
   // ---------- delete one
   remove() {
     const c = this.chars.find((x) => x.id === this.pick); if (!c) return;
+    if (this.s.noPassword && !this.proof) { this._askSteam('remove', `Delete ${esc(c.name)}?`, `${esc(c.name)} and everything they own will be gone for good.`); return; }
     this._show('remove', `<h2>Delete ${esc(c.name)}?</h2><p>${esc(c.name)}, the level ${+c.level || 1} ${esc(className(c.vocation))}, and everything they own will be gone for good.</p><form>
-      <label>Your account password<input name="password" type="password" maxlength="72" autocomplete="current-password" required data-first></label>
+      ${this.proof ? '<p class="small">Steam has confirmed that it is you.</p>' : '<label>Your account password<input name="password" type="password" maxlength="72" autocomplete="current-password" required data-first></label>'}
       <p class="err" role="alert"></p>
       <div class="row"><button data-go="_list">Keep</button><button type="submit" class="danger">Delete</button></div></form>`, () => this._list());
   }
   do_remove(f) {
     const c = this.chars.find((x) => x.id === this.pick);
     return this._do('Deleting…', async () => {
-      await this.net.api('DELETE', '/api/characters/' + encodeURIComponent(c.id), { password: f.elements.password.value }, this.s.token);
+      await this.net.api('DELETE', '/api/characters/' + encodeURIComponent(c.id), this._who(f), this.s.token);
       this.chars = this.chars.filter((x) => x !== c);
       return () => (this.chars.length ? this._list(c.name + ' was deleted.') : this.create());
     });
@@ -76552,7 +76626,8 @@ const homeUi = (() => {
     online = new OnlineLogin({ net, box: dlgBox, root, version: VERSION, open: () => { dlg.hidden = false; }, shut: closeDlg,
       setButtons: (L) => { dlgBtns = L; dsel = 0; dlgBtns.forEach((b, k) => b.classList.toggle('sel', k === 0)); },
       entered: leaveHome, skins: mountSkinPalette, hairStyles: HAIR_STYLES, hairColors: HAIR_COLORS, soon: fetchMapEarly, howFar, placeName: (a) => (AREAS[a] ? AREAS[a].name.replace(/ \(.*\)$/, '') : a) });
-    if (online.s) online.open();      // back from the world, or a reload: straight to the characters
+    if (location.hash === '#steam') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* it stays */ } online.steamBack(); }   // M54
+    else if (online.s) online.open();      // back from the world, or a reload: straight to the characters
   }
   const menuUp = () => menu.open;
   addEventListener('keydown', (e) => {

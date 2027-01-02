@@ -149,3 +149,13 @@ test('off unless server.ini says so, and only with an address', async (t) => {
   assert.equal(parseConfig('[steam]\nlogin = true\naddress = https://play.example.com/game?x=1\n').config.steam.address, 'https://play.example.com');
   assert.ok(parseConfig('[steam]\nprovider = http://evil.example\n').warnings.length, 'no other Steam from the settings');
 });
+
+test('M54: the page shows the button only where it works, and keeps what Steam tells out of every address', async () => {
+  const { GAME_PAGE } = await import('../shared/game-modules.mjs'), page = (await import('node:fs')).readFileSync(GAME_PAGE, 'utf8');
+  const here = (info, origin, server) => new Function('location', 'window', `return {${page.match(/_steamHere\(\) \{.*?\n/)[0]}}`)({ origin }, { __LL_ONLINE: { server } })._steamHere.call({ info });
+  const at = 'https://play.example.com';
+  assert.equal(here({ steam: at }, at, 'here'), true); assert.equal(here({}, at, 'here'), false); assert.equal(here(null, at, 'here'), false);
+  assert.equal(here({ steam: at }, 'http://192.168.1.5:7171', 'here'), false, 'Steam would send them to another address'); assert.equal(here({ steam: at }, at, 'https://other.example'), false);
+  const part = page.slice(page.indexOf('sign in through Steam (M54)'), page.indexOf('// ---------- create an account\n'));
+  assert.doesNotMatch(part, /location\.(?:href|assign)[^;]*token|localStorage\.setItem\([^)]*(?:token|proof)/); assert.match(page, /hash === '#steam'\) \{ try \{ history\.replaceState/);
+});
