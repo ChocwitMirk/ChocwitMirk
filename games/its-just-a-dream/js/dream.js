@@ -15,6 +15,7 @@ import { third } from './burst.js';
 import { THREE, CS, H, U, Plan, dreamMat, dynUniforms, rbox, limb } from './world.js';
 import * as P from './props.js';
 import * as Q from './props2.js';
+import { tree } from './pieces.js';
 import { rain, melt } from './maggots.js';
 import { bleed } from './blood.js';
 import { chimes } from './clock.js';
@@ -123,7 +124,7 @@ export function furnish(n, c) {
     const p = new Plan(8, 7); setPlan(p); p.rect('N', 0, 0, 8, 7); for (const x of [1, 2, 3, 5, 6]) p.set('h', x, 0, 2); p.set('v', 0, 4, 3, 6); p.lamp(2.2, 3.5, 0, .6).lamp(6, 3.5, 0, .6); p.finish();
     S.table = [m(4), m(3.4)]; put(S.table[0], S.table[1], 0, b => Q.dining(b, 3.2, 0xb8463c), 3, .9); const [x, z] = S.table; for (const [q, i] of [[-1.15, 2], [-.6, 4], [.7, 2], [1.25, 1]]) b.add('pic', P.plate(i, .13), [x + q, .715, z - .1], [-PI / 2, 0, .3 * q]); for (let i = 0; i < 9; i++) b.add('paint', limb([x - .5 + i * .06, .715, z + .30], [x - .47 + i * .065, .715, z + .40], .006, .006, 6), undefined, undefined, 1, [0xc8322a, 0xe8a33a, 0x4f86a8, 0x5d9158, 0x7a3f91][i % 5]);
     for (const [q, i] of [[-1.3, 0], [0, 1], [1.3, 3]]) sit(x + q, z - 1.05, 0, { i }); P.chain(b, [.3, 2.6, 1], [m(8) - .3, 2.6, 1], .5); P.chain(b, [.3, 2.6, 6], [m(8) - .3, 2.6, 6], .5); P.chain(b, [.4, 2.6, .4], [m(8) - .4, 2.6, m(7) - .4], .5);
-    b.push([m(7), 0, m(1.1)]); b.add('paint', new THREE.CylinderGeometry(.18, .14, .3, 18), [0, .15, 0], undefined, 1, 0xa03a2c); for (let i = 0; i < 6; i++) b.add('leaf', new THREE.ConeGeometry(.62 - i * .09, .5, 26, 3), [0, .55 + i * .28, 0], [0, i, 0], 1, i % 2 ? 0x2f5a37 : 0x37683f); for (let i = 0; i < 34; i++) { const h = rnd(), a = rnd() * 6.28, r = (1 - h) * .56 + .05; b.add('paint', new THREE.SphereGeometry(.035, 10, 8), [Math.cos(a) * r, .42 + h * 1.6, Math.sin(a) * r], undefined, 1, [0xc8322a, 0xe8b33a, 0xdfe6e8][i % 3]); } b.add('paint', new THREE.OctahedronGeometry(.1), [0, 2.3, 0], undefined, [1, 1.3, .4], 0xf2c14e); b.pop(); box(m(7), m(1.1), .8, .8);
+    b.push([m(7), 0, m(1.1)]); tree(b); b.pop(); box(m(7), m(1.1), .8, .8);
     b.push([m(1.1), 0, m(1.2)], [0, 3.6, 0]); P.armchair(b); b.pop(); box(m(1.1), m(1.2), .8, .8); S.start = [m(4), m(5.4)]; S.look = [m(4), .75, m(3.2)];
   }
   if (n === 16) { // the blanket on her bed, when you are small enough

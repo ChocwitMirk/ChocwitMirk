@@ -1,4 +1,4 @@
-## 2027-01-01 21:30 ET · Claude · GCA V1 v1.0.307: a cleaner settings menu, and hidden cheats
+## 2027-01-01 21:30 ET · Claude · GCA V1 v1.0.308: a cleaner settings menu, and hidden cheats
 CM: "the cheat menu needs to be hidden unless you type "cheats" inside the settings menu" and "also clean up the settings / pause menu, make it look better"
 - **Cheats are hidden.** With the settings open, type `cheats` and the page opens. It hides again when the settings close; cheats you turned on stay on. On a phone, type it in the Code box. The developer window hides the page the same way.
 - **New look**, matching the home screen: navy card, Lilita headings, yellow for what is chosen. The wood, parchment and grey styles are gone from this menu.
@@ -10,6 +10,49 @@ CM: "the cheat menu needs to be hidden unless you type "cheats" inside the setti
 - Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
 - Checked headless (software graphics): every page at 1600x900, 844x390 and 390x844, typing the word, typing it with the menu closed, the phone's Code box, the developer window, and a simulated controller. Not tested: a real phone or controller.
 - Built on v1.0.304. Rollback revision: `539e91d` (v1.0.304). Branch `claude/gca-v1.0.307-settings-menu`.
+
+## 2027-01-01 21:20 ET · Claude · GCA V1 v1.0.306: walls and roofs no longer flash
+3: "some of the buildings flash and look odd with their textures when you walk close to them"
+- **City:** on the bank, hospital, jail, bowling alley, Hip Hugger, Shred Shack and the three towers, the edge of the roof lay in exactly the same place as the wall, so a band under the roof flickered. The roof now ends 2 cm inside the wall. Same kind of fix for the jail's inside, the police station's door frame, the tunnel mouths, the skatepark's rails, the bowling lanes and the car parks.
+- **Match maps:** walls there are as thin as paper, with one picture for the outside and one for the inside in the same place, and the wrong one showed through. Now the side that faces you always wins. 19 of the 20 maps had such walls. Also the lawn of The Back Yard and some wall panels in the Rosewood Theater.
+- How: `gcaLayers` and `assets/maps/<id>.layers.json`, made by `tools/make-map-layers.mjs` (run it again after remaking a map's GLB). Only the drawing depth changes: walls you bump into, doors and the triangle numbers the World Editor uses are the same.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/maps/*.layers.json`, `games/gca-v1/tools/make-map-layers.mjs`, `CHANGELOG.md`.
+- Checked headless: ten city buildings and 48 wall spots on 12 maps with a camera moved by millimetres (the worst wall went from 45% of the picture flickering to 1%), collision identical on four maps, matches on Nuketown and Town 2, no page errors. Loading a map takes up to 0.25 s longer. Not tested: a real graphics card, a phone, the Planet map.
+- Rollback revision: `7a31a2f` (v1.0.305). Branch `claude/gca-v1.0.304-flashing-walls`.
+
+## 2027-01-02 00:24 ET · Claude · GCA V1 v1.0.305: a better view in the helicopter
+3: "the view in the helicopter is really bad, it needs to be able to zoom out more away from it"
+- **Zoom, from 10 m to 75 m behind it** (it was fixed at 13 to 19 m): mouse wheel, D-pad up / down, or a pinch. V, R3 and the phone's Camera button step through near, middle, far, max and the cockpit. The distance is remembered.
+- The camera starts behind the helicopter and looks out ahead, with the helicopter in the middle. Before, it started at the nose, looked steeply down and sat off to one side.
+- Look around and it stays there for a second before it swings back behind you.
+- The haze moves back as you zoom out and climb, so you see further.
+- Cockpit view from the right-hand seat. Before, you looked at the backs of the two pilots.
+- LT only sinks now. It also zoomed the view in, as if you were aiming. The wheel and D-pad up / down no longer switch guns while you fly.
+- How: `gcaChopper.cam`, `zoom`, `cycle`. Planes are unchanged.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: every zoom step with keyboard, a simulated controller and a phone-sized touch screen, flying, low beside buildings, looking up from under it, jumping out, crashing, the walking camera back as it was. Not tested: a real controller or phone, pinching, matches, night, online.
+- Rollback revision: `000bdb2` (v1.0.304). Branch `claude/gca-v1.0.304-helicopter-view`.
+
+## 2027-01-01 23:45 ET · Claude · It's Just a Dream: new furniture all through Marigold House
+Author: "go ahead and post the game live to the site" (1 January 11:43 pm).
+
+- **Seventeen pieces of furniture remade:** beds with crochet blankets, armchairs, wheelchairs, walking frames, the telly, the piano, cookers, sinks, radiators, wardrobes, lamps, plants, tables, the cup trolley, drip stands and the cooking pot. Same sizes, same places.
+- The long hallway past the double doors has a handrail, like the other halls.
+- Story, words and sounds are unchanged.
+- Files: `games/its-just-a-dream/js/` (new: `made.js`; changed: `props.js`, `props2.js`, `stages.js`) and its `AGENTS.md`.
+- Checked headless: the whole game played by script to the credits with no errors and no overlapping words, usable things tried, memory flat on restarts. About 6 to 23% more detail to draw in a room. Not checked: on the author's PC, a real phone or controller.
+- Rollback revision: `9ceeab8a`. Branch `claude/furniture`.
+
+## 2027-01-01 21:56 ET · Claude · It's Just a Dream: three flashes, tidier words, a real Christmas tree
+Author's yes, 1 January 9:56 pm.
+
+- **The three ladies:** the lights flash exactly three times now.
+- **Words never sit on top of each other.** Door prompts and captions move out of the way of the handwriting, a new line waits until the last one has been read, and lines no longer read backwards from behind.
+- **Graphics:** a proper Christmas tree, steamed-up bathroom mirrors, and Nana's hair in rolled curls.
+- **Fixed:** an error when trying the far double doors on the way back to Hallway E. Memory that was never given back each time a level started again.
+- Files: `games/its-just-a-dream/` (`js/` only), its `AGENTS.md`.
+- Checked headless: the whole game played by script to the credits, all 29 transitions, a slow walk through every level, about 150 usable things tried once each, and words at desktop and phone sizes. No errors, nothing overlapping. Not checked: on the author's PC, a real phone or controller, or by ear.
+- Rollback revision: `539e91d3`. Branch `claude/dream-polish`.
 
 ## 2027-01-01 21:05 ET · Claude · GCA V1 v1.0.304: riding mowers are a rare find, and have no door
 CM: "there needs to be less lawn mowers on the free map, they need to be a somehwat rare vehcile to find. [...] there is also a door animation thats happening on lawn mowers that doesnt need to happen because the lawn mowers dont have doors"
