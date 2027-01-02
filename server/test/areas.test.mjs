@@ -7,6 +7,7 @@ import { checkServer } from '../shared/protocol.mjs';
 import { createWorld } from '../src/world/index.mjs';
 import { CAPTAIN } from '../src/world/ways.mjs';
 import * as players from '../src/players.mjs';
+import { syncSession } from '../src/characters.mjs';
 
 const game = loadGameModules().modules;
 const W = await createWorld({ game, startArea: 'island', keys: ['island', 'lootalulu', 'newisland', 'homestead', 'underwater'] });
@@ -128,6 +129,32 @@ test('the turtle carries you over the water', () => {
     assert.equal(p.goes(to), null, `step ${i} of ${n}`);
   }
   assert.ok(wet > n / 2);
+});
+
+test('whoever loses the line on a turtle is at the pier it was swimming to when they come back, as on the ship (M46)', () => {
+  const all = W.get('newisland').meta.ferries.filter((f) => f.ride), { world: w } = W.get('newisland'), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  const back = (p) => { const c = syncSession(p, { db: null }); return players.arrival(ctx, { ...structuredClone(c), area: p.area }); };
+  let there = 0;
+  for (const link of ['ni-turtle', 'ni-giant-turtle']) {
+    const two = all.filter((f) => f.link === link);
+    for (const [a, b] of [two, [...two].reverse()]) {
+      const p = player('newisland', { x: a.x, y: a.y, z: a.z }), n = Math.ceil(flat(a, b) / (5 / 15));
+      const at = (k) => ({ x: a.x + (b.x - a.x) * k / n, z: a.z + (b.z - a.z) * k / n, y: 1.6 });
+      for (let i = 1; i <= n; i++) {
+        if (p.goes(at(i))) break;      // (the straight line goes over land between some of them; the turtle swims round it)
+        if (i % 20 || Math.min(flat(p.pos, a), flat(p.pos, b)) < 14.5 || !w.isDeepWater(p.pos.x, p.pos.z, p.pos.y)) continue;
+        const q = back(p); there++;
+        assert.ok(flat(q, b) < 6, `${link}, ${i} of ${n}: ${flat(q, b).toFixed(0)} m from where it was going`);
+        assert.equal(W.blocked('newisland', q.x, q.y, q.z), null); assert.equal(q.ferried, true);
+      }
+      // dived off on the way: no longer carried
+      if (p.character.data.ferry) { const h = { ...p.pos }; p.goes({ y: (w.waterAt(h.x, h.z, h.y) ?? 0) - 0.2 }); syncSession(p, { db: null }); assert.equal(p.character.data.ferry, undefined); }
+    }
+  }
+  assert.ok(there > 8, `${there} places at sea`);
+  // moved elsewhere since (killed in their sleep): the old ride counts for nothing
+  const [a, b] = all.filter((f) => f.link === 'ni-turtle'), s = W.spawnPoint('newisland');
+  assert.ok(flat(players.arrival(ctx, { area: 'newisland', ...s, data: { ferry: { area: 'newisland', x: b.x, z: b.z, at: [(a.x + b.x) / 2, (a.z + b.z) / 2] } } }), s) < 3);
 });
 
 test('ships sail where they say, and only from the harbour', () => {

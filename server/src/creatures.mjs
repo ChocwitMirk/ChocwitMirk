@@ -18,6 +18,7 @@ const DECK_CLEAR = 12;              // on a ship, as in single player: she is 30
 const FLOOR = 11;                    // metres up or down in a cave: another floor of it (they are 13 and more apart)
 const QUIET = 10, QUIET_AGAIN = 600; // seconds: so long it has been due before we say why nothing comes, and how soon we say it again
 const DEFAULT_RESPAWN = 90;         // seconds
+const START_CLEAR = 25;        // metres between where a new player stands and the home of anything hostile (M40)
 const SPOT_TRIES = 6;               // tries to find a creature a free spot before it waits for its next turn
 // The game thinks for at most 40 creatures at a time, all near you, and some of its checks compare every creature with every
 // other. The server keeps the whole map's creatures, so only those near a player think (the rest would stand still anyway:
@@ -344,6 +345,10 @@ export function createAreaCreatures(ctx, areaKey) {
   const slots = plan.map((s) => ({ ...s, spread: !s.inCave && spreads(s.from.creature), alive: [], due: [] }));
   const world = ctx.world.get(areaKey).world;
   sim.decks = plan.filter((s) => s.deck).map((s) => s.from);
+  // M40: alone nothing appears within 12 m of you, but here the creatures are placed before anybody is there. The one rat above ground on the Home Island
+  // could live where every new player stands for their first minute, and bit them to death while they read
+  const START = areaKey === 'island' ? ctx.world.spawnPoint(areaKey) : null;
+  const atStart = (slot, s) => !!START && !slot.inCave && !!ctx.game['app/data/monsters.js'].MONSTERS[slot.kind]?.flags?.hostile && Math.hypot(s.x - START.x, s.z - START.z) < START_CLEAR;
   /** a free spot in the spawn circle, as the game's updateMapSpawns picks one: on the cave floor, or on dry land */
   function spotIn(slot, near) {
     if (slot.spread) {   // deer and nomads: anywhere on their island, away from their own kind and from players
@@ -355,7 +360,7 @@ export function createAreaCreatures(ctx, areaKey) {
     for (let i = 0; i < (slot.from.feet ? 12 : 1) * SPOT_TRIES; i++) {   // by the stairs most of the circle is kept clear (L215: with 4, one fresh start in 200 left one bear in a small cave)
       const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * slot.r, x = slot.x + Math.cos(a) * d, z = slot.z + Math.sin(a) * d;
       const s = findStandSpot(world, x, z, { area: areaKey, ...floorSpot(slot.from) });
-      if (!s.fallback && overboard(world, slot, s)) continue;
+      if (!s.fallback && overboard(world, slot, s) || atStart(slot, s)) continue;
       if (slot.inCave && caveSpawnBlocked(world, veinsIn(ctx, areaKey), s, slot.from)) continue;   // not on an ore vein, a crate or a rock
       if (ctx.buildings && ctx.buildings.onFloor && ctx.buildings.onFloor(areaKey, s.x, s.z)) continue;   // never on a player's building
       if (!s.fallback && (slot.inCave || slot.deck || water || !sim._wet(s.x, s.z))) return { x: s.x, z: s.z, y: slot.inCave || slot.deck ? s.y : null };

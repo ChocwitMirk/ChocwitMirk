@@ -22,7 +22,7 @@
 import path from 'node:path';
 import { GAME_PAGE } from '../../shared/game-modules.mjs';
 import { AREAS, swimZones } from './areas.mjs';
-import { inSpot, trips, ways } from './ways.mjs';
+import { inSpot, PIER, trips, ways } from './ways.mjs';
 
 // Things a player may have cut down or picked in the game while the server still has them, so moving through them is allowed.
 const BODY = [0.1, 0.5, 1];   // metres above the feet
@@ -179,17 +179,24 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
   }
 
   /** where to get off for someone whose line broke on a ride (L141): the nearest turtle's pier out at sea, or beside a mine cart's
-   *  rails where its tunnel is too low to stand in. null: not on a ride, or nowhere near */
-  function offRide(area, p) {
+   *  rails where its tunnel is too low to stand in. null: not on a ride, or nowhere near. to: the pier the turtle was taking them to (M46) */
+  function offRide(area, p, to = null) {
     const { rides, world: w } = get(area), on = rides.filter((r) => r.near(p)), piers = on.flatMap((r) => r.piers || []);
     if (!on.length) return null;
     if (piers.length) {
-      const [q] = piers.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
+      const [near] = piers.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)), q = (to && get(area).rides.flatMap((r) => r.piers || []).find((a) => Math.hypot(a.x - to.x, a.z - to.z) < 1)) || near;
       return { ...standSpot(area, q.x, q.z, { y: q.y }), yaw: q.facing || 0 };
     }
     const inCave = !!(w.caves && w.caves.inBox(p.x, p.z, 0.5) && w.caves.under(p.x, p.y + 0.6, p.z));
     const s = standSpot(area, p.x, p.z, { y: p.y + 0.2, keepY: true, allowRoof: true, inCave, maxR: 12 });
     return Math.abs(s.y - p.y) < 3 && !blocked(area, s.x, s.y, s.z, { soft: false, r: 0.15 }) ? { ...s, yaw: p.yaw || 0 } : null;
+  }
+
+  /** M46: the turtle's pier somebody is at, and the one it swims to from there: { at, to } or null */
+  function pierAt(area, p) {
+    let best = null, d = PIER;
+    for (const { piers } of get(area).rides) for (const [i, q] of (piers || []).entries()) { const e = Math.hypot(q.x - p.x, q.z - p.z); if (e < d) { d = e; best = { at: q, to: piers[1 - i] }; } }
+    return best;
   }
 
   function trip(area, to, pos) {
@@ -224,7 +231,7 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
   }
 
   return {
-    startArea, areas, has: (area) => areas.has(area), get, spawnPoint, standSpot, heightAt, blocked, hidden, step, ladder, way, ride, offRide, trip,
+    startArea, areas, has: (area) => areas.has(area), get, spawnPoint, standSpot, heightAt, blocked, hidden, step, ladder, way, ride, offRide, pierAt, trip,
     inSafeZone: (area, x, z) => zones.inSafeZone(area, x, z) || calmAt(area, x, z),
     creatureSpawns: (area) => get(area).meta.spawns || [],
   };

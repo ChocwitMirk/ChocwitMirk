@@ -600,6 +600,7 @@ table.layout td { padding: 3px 14px 3px 0; }
 /* the small button emblem beside a spell or rune: the Xbox button, or the key */
 #mp .sp-btn { flex: none; display: inline-flex; align-items: center; gap: 2px; line-height: 1; }
 #mp .sp-btn:empty { display: none; }
+#mp .sp-btn:has(small) { flex-direction: column; }   /* M43: Classic's "LB tap" took so much room that the name broke up: Practic-e Healin-g */
 #mp .sp-btn .pad { min-width: 15px; height: 15px; padding: 0 3px; font: 800 8.5px/1 var(--f-body); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
 #mp .sp-btn kbd { padding: 1px 4px; font: 700 8.5px/1.2 var(--f-mono); border-radius: 4px; box-shadow: 0 1px 0 var(--gold-deep); }
 #mp .sp-btn small { display: inline; font: 700 8px/1 var(--f-body); font-style: normal; color: var(--cream-dim); }
@@ -833,6 +834,12 @@ body.touch #mp { display: none; }
 body:has(#inv:not([hidden])) #hints { left: calc((100vw - min(400px, 100vw - 24px) - 12px) / 2); max-width: calc(100vw - 440px); }   /* beside the backpack, not under it */
 body:not(.touch):has(#inv:not([hidden])) #netchat:not(.open) { bottom: 146px; }   /* F171: above the controller's hints, not over them */
 body.building:not(.touch) #netchat:not(.open) { width: max(180px, calc(50vw - 336px)); }   /* beside the building panel, not under it */
+#hints.side { left: auto; right: 14px; transform: none; box-sizing: border-box; width: 232px; max-width: none; justify-content: flex-start; gap: 3px 12px; padding: 7px 11px; border-radius: 14px; font-size: 11.5px; } #hints.side .hint { gap: 5px; } #hints.side .glyphs { min-width: 0; } #hints.side .hint-title { flex: 1 0 100%; }   /* M37: in a low window it stands in the column of the building panel */
+#hints.side.left { left: 16px; right: auto; }
+body.building:not(.touch):has(#hints.side.left:not([hidden])) #netchat:not(.open) { left: 260px; bottom: 76px; width: calc(100vw - 520px); }   /* M43: beside the list, above health and mana. In the corner below it, it lay over its last two lines */
+@media (max-height: 600px) { body:has(#swheel:not([hidden])) #hints { display: none; } }   /* M43: in a low window the buttons lay over the wheel's own line, which says the same */
+body.building:not(.touch):has(#hints.side:not([hidden])) #netbadge { display: none; }   /* M43: a controller can't write while building, so it doesn't say how */
+@media (min-width: 900px) and (max-width: 1050px) and (max-height: 800px) { body.building:not(.touch) #vitals { width: calc(100vw - 528px); } }   /* M43: the pieces at the right lay over the end of your health and mana */
 #lock-hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 66px); }
 #loading { bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
 body.touch #loading { left: calc(env(safe-area-inset-left, 0px) + 14px); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); transform: none; max-width: 150px; font-size: 13px; pointer-events: none; }   /* L107: not under the buttons */
@@ -1026,6 +1033,8 @@ body.touch:has(:is(#inv, #craft-bench):not([hidden])) #toast { top: auto; bottom
 @media (max-height: 345px) and (orientation: landscape) { body.touch #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 54px); box-sizing: border-box; max-width: 27vw; max-height: 62px; overflow: hidden; padding: 3px 8px; font-size: 10px; line-height: 1.25; } }
 /* the way to a hunt is five lines long: the bars make room for a wider box beside them */
 @media (max-height: 345px) and (min-width: 540px) and (orientation: landscape) { body.touch #vitals { left: calc(50% - 21px); width: calc(100vw - 394px); } body.touch #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 52px); max-width: 204px; max-height: 67px; padding: 2px 8px; line-height: 1.2; } }
+/* M41: on the smallest (480 x 320) there is no room beside the bars, but below them: the longest way lost a line there */
+@media (max-height: 345px) and (min-width: 440px) and (max-width: 539px) and (orientation: landscape) { body.touch #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 58px); max-width: 188px; max-height: 84px; padding: 2px 8px; line-height: 1.2; } }
 /* F204: upright, below a long quest box and below your party with "Tap to chat" */
 @media (max-width: 620px) and (orientation: portrait) {
   body.touch:not(:has(:is(#inv, #craft-bench, #npc-chat, #ll-report):not([hidden]))) #toast { top: max(calc(env(safe-area-inset-top, 0px) + 231px), calc(var(--quest-end, 0px) + 8px)); }
@@ -1354,6 +1363,8 @@ body.touch #raid-banner { padding: 4px 12px; font-size: 13px; line-height: 1.3; 
 /* L229: beside the backpack, not over its edge; for fingers its buttons and colours are bigger, and on an iPad the window is wider */
 @media (min-width: 861px) { #outfit-win { right: 470px; } }
 @media (min-width: 621px) and (min-height: 481px) { body.touch #outfit-win { width: 440px; } }
+/* M41: on an iPad held upright it lay over the backpack. Beside that there is room for a narrower one */
+@media (min-width: 740px) and (max-width: 860px) and (min-height: 481px) { :is(body, body.touch) #outfit-win { left: 12px; right: 470px; transform: none; width: auto; padding-inline: 12px; } body.touch #outfit-win .ow-pal { grid-template-columns: repeat(19, 25px); overflow-x: auto; touch-action: pan-x pan-y; } }   /* (the colours stay big enough for a finger and scroll: half of one peeks out) */
 body.touch #outfit-win header button { position: relative; } body.touch #outfit-win header button::after { content: ''; position: absolute; inset: -8px; }
 body.touch #outfit-win .ow-turn { width: 42px; height: 42px; } body.touch #outfit-win .ow-pick { grid-template-columns: 46px 1fr 46px; } body.touch #outfit-win .ow-pick button, body.touch #outfit-win .ow-foot button { min-height: 40px; }
 body.touch #outfit-win .inv-outfit .btn { min-height: 38px; padding-inline: 12px; } body.touch #outfit-win .inv-outfit .swatches { gap: 8px; } body.touch #outfit-win .inv-outfit .swatch { width: 36px; height: 36px; }
@@ -7239,9 +7250,11 @@ const CATALOG = ITEMS.map(([id, name, slotType, weaponType, attack, defense, arm
 });
 // potions, tools and materials: used, not worn. Potions and materials stack in one slot.
 const GOOD_ICON = { potion: '🧪', tool: '🛠️', material: '💎' };
+/** M40: the captain's first ware, a torch, showed a parcel, as everything without a picture does */
+function lightIcon(name) { return /torch/i.test(name) ? '🔥' : /candle|candelabrum/i.test(name) ? '🕯️' : /\blamp\b/i.test(name) ? '🏮' : null; }
 for (const g of GOODS) {
   const it = { ...g, slotType: '', weaponType: '', attack: 0, defense: 0, armor: 0, extradef: 0, range: 0, cap: 0, element: '' };
-  it.slot = g.use === 'fish' ? 'weapon' : null; it.icon = g.icon || GOOD_ICON[g.kind] || '📦'; it.stack = g.kind !== 'tool';   // v0.7.247: a fishing rod goes in your hand slot
+  it.slot = g.use === 'fish' ? 'weapon' : null; it.icon = g.icon || lightIcon(it.name || '') || GOOD_ICON[g.kind] || '📦'; it.stack = g.kind !== 'tool';   // v0.7.247: a fishing rod goes in your hand slot
   BY_ID.set(it.id, it); CATALOG.push(it);
 }
 const itemById = (id) => BY_ID.get(id);
@@ -7296,8 +7309,8 @@ function applyItemDb(db) {
     Object.assign(it, BLANK);
     for (const k of DB_FIELDS) if (g[k] !== undefined) it[k] = g[k]; else if (!(k in BLANK)) delete it[k];
     it.name = e.name;
-    if (g.kind) { it.slot = it.use === 'fish' ? 'weapon' : null; it.art = e.model || undefined; it.stack = g.stack ?? g.kind !== 'tool'; it.icon = g.icon || GOOD_ICON[g.kind] || '📦'; }
-    else { it.model = e.model || null; it.slot = slotOf(it); it.icon = g.icon || iconOf(it); it.stack = !!g.stack || isStackSpear(it); }
+    if (g.kind) { it.slot = it.use === 'fish' ? 'weapon' : null; it.art = e.model || undefined; it.stack = g.stack ?? g.kind !== 'tool'; it.icon = g.icon || lightIcon(it.name || '') || GOOD_ICON[g.kind] || '📦'; }
+    else { it.model = e.model || null; it.slot = slotOf(it); it.icon = (g.icon !== '📦' && g.icon) || iconOf(it); it.stack = !!g.stack || isStackSpear(it); }
     if (BOW_LEVEL[it.id]) it.level = BOW_LEVEL[it.id];   // said on the item, too
   if (it.weaponType === 'wand') wandInfo(it);   // v0.7.183: level, classes, element, damage and mana from app/data/wands.js
     n++;
@@ -7335,7 +7348,7 @@ function iconOf(it) {
   if (w === 'distance') return /bow|bolter|arbalest|devileye|ironworker|thorn spitter/.test(n) ? '🏹' : '🔱';
   if (w === 'wand') return /rod/.test(n) ? '🌿' : '🪄';
   if (w === 'shield') return /spellbook/.test(n) ? '📕' : '🛡️';
-  return { head: /crown/.test(n) ? '👑' : '⛑️', body: '🥋', legs: '👖', feet: '👢', ring: '💍', neck: '📿', pack: /bag/.test(n) ? '👝' : '🎒' }[it.slot] || '📦';
+  return { head: /crown/.test(n) ? '👑' : '⛑️', body: '🥋', legs: '👖', feet: '👢', ring: '💍', neck: '📿', pack: /bag/.test(n) ? '👝' : '🎒' }[it.slot] || lightIcon(n) || '📦';
 }
 // v0.7.135: the game can add a line in front (a farm tool's tier and blessing, main.js)
 const describeHook = { fn: null, words: (t) => t };   // words: what the text calls the buttons of what you play on (L224)
@@ -9556,6 +9569,7 @@ class Controller {
       if (g.h > prevY && this.lowRoof(prevY, g.h)) g = { ...g, h: prevY };   // (not even a hair higher where you stood)
       if (this.pos.x === sx0) this.vel.x = 0;
       if (this.pos.z === sz0) this.vel.z = 0;
+      if (this.pos.x === sx0 && this.pos.z === sz0 && mag > 0.1) this.slipDown();
     }
     // v0.7.280: in a swim zone, deep water holds you up: the surface you stand on is the water, SWIM.float under its top
     let swimNow = false;
@@ -9602,6 +9616,11 @@ class Controller {
       if (this.pos.y > this.apexY) this.apexY = this.pos.y;
       if (wasGrounded && !this.jumping) { this.apexY = this.pos.y; this.events.push({ type: 'leave' }); }
     }
+
+    // M38: where a cave's wall bends over into its roof it pushes you aside by next to nothing, so you could walk or jump up it into the rock. Near the sea's
+    // level the water then lifted you (see inCave), up through the roof onto the land. A step that would take your middle or your head into rock isn't taken:
+    // you slide along, or stay
+    const outOfRock = () => w.caves && this.keepOutOfRock(sx0, prevY, sz0); outOfRock();
 
     // v0.7.354: standing or swimming in the water and pushing into a bank you can't walk up: climb out (CLIMB_OUT)
     if (mag > 0.5 && !this.dodge && this.grounded && this.climbBlocked(mx / mag, mz / mag, sx0, sz0, dt)) {
@@ -9652,7 +9671,7 @@ class Controller {
           this.pos.x = sx0; this.pos.z = sz0; this.vel.x = 0; this.vel.z = 0;
           y = inRock() ? top() : this.pos.y;
         }
-        if (y > this.pos.y && y - this.pos.y <= t.stepHeight) { this.pos.y = y; if (this.vel.y < 0) this.vel.y = 0; this.unclipped = (this.unclipped || 0) + 1; }
+        if (y > this.pos.y && y - this.pos.y <= t.stepHeight) { this.pos.y = y; if (this.vel.y < 0) this.vel.y = 0; this.unclipped = (this.unclipped || 0) + 1; outOfRock(); }
       }
     }
 
@@ -9702,8 +9721,7 @@ class Controller {
   climbBlocked(ux, uz, sx0, sz0, dt) {
     const w = this.world;
     const wl = this.waterHere();
-    const inWater = w.terrain && w.terrain.heights && wl !== undefined && this.pos.y < wl + CLIMB_OUT.shore && !this.below() &&
-      !(w.caves && w.caves.under && w.caves.under(this.pos.x, this.pos.y + 0.9, this.pos.z));
+    const inWater = w.terrain && w.terrain.heights && wl !== undefined && this.pos.y < wl + CLIMB_OUT.shore && !this.below() && !this.inCave();
     const along = (this.pos.x - sx0) * ux + (this.pos.z - sz0) * uz;   // how far you got the way you're pushing
     if (!inWater || this.pos.y > wl + 0.2) this.trapT = 0;   // on dry ground near sea level it's only a wall (all of the Mainland is): never through it
     if (!inWater || along > this.t.walkSpeed * 0.35 * dt) { this.climbPush = 0; return false; }
@@ -9966,14 +9984,43 @@ class Controller {
   // v0.7.125: the water where you stand: in a World Editor cave only its cave water, under other ground (cellars) none
   waterHere() {
     const w = this.world; if (!w.waterAt) return undefined;
-    if (w.caves && w.caves.under(this.pos.x, this.pos.y + 0.9, this.pos.z)) return w.caves.waterAt(this.pos.x, this.pos.z);
+    if (this.inCave()) return w.caves.waterAt(this.pos.x, this.pos.z);
     return this.below() ? undefined : w.waterAt(this.pos.x, this.pos.z);
   }
+  /** M38: in a dug-out cave? Your feet count as well: with your middle at a slanting wall you were "out on the land", and below the sea's level that meant swimming */
+  inCave() { const C = this.world.caves, P = this.pos; return !!(C && C.under) && (C.under(P.x, P.y + 0.9, P.z) || C.under(P.x, P.y + 0.2, P.z)); }
   below() { const w = this.world; return !!(w.isUnder && w.isUnder(this.pos.x, this.pos.z, this.pos.y + 0.5)); }
 
+  /** M38: would the middle or the head of a body with its feet here be in the rock round a cave? (not at a mouth, and not out on the land: nothing is solid there) */
+  inCaveRock(x, y, z) {
+    const w = this.world, C = w.caves; if (!C || w.levels || !C.inBox || !C.inBox(x, z) || !C.solid) return false;
+    return C.solid(x, y + 0.9, z) || C.solid(x, y + this.t.height - 0.1, z);
+  }
+  /** M38: back out of that rock, when this step (from x0, y0, z0) took you into it: along one side, or to where you were */
+  keepOutOfRock(x0, y0, z0) {
+    const P = this.pos, { x, y, z } = P, C = this.world.caves; if (!this.inCaveRock(x, y, z) || this.inCaveRock(x0, y0, z0)) return;
+    const low = this.grounded ? y0 : Math.min(y, y0), at = [[x, low, z0], [x0, low, z], [x0, low, z0]].find(([X, Y, Z]) => !this.inCaveRock(X, Y, Z) && !C.solid(X, Y + 0.02, Z)) || [x0, y0, z0];
+    [P.x, P.y, P.z] = at;
+    if (P.x === x0) this.vel.x = 0;
+    if (P.z === z0) this.vel.z = 0;
+    if (this.vel.y > 0) this.vel.y = 0;
+    if (P.x === x0 && P.z === z0) this.slipDown();
+  }
+  /** M38: stopped at the edge of such a shelf you could be held on its slope, pushed by the wall on one side and stopped by the roof on the other: you slip a hand's breadth down it */
+  slipDown() {
+    const P = this.pos, C = this.world.caves; if (!C || !C.inBox || !C.inBox(P.x, P.z) || !C.under(P.x, P.y + 0.9, P.z)) return;
+    let low = P.y - 0.03, to = null;
+    for (let k = 0; k < 8; k++) {
+      const x = P.x + Math.sin(k * TAU / 8) * 0.1, z = P.z + Math.cos(k * TAU / 8) * 0.1, h = C.floorBelow(x, z, P.y + 0.1, 2);
+      if (h > -Infinity && h < low && !this.inCaveRock(x, P.y, z)) { low = h; to = [x, z]; }
+    }
+    if (to) [P.x, P.z] = to;
+  }
   /** L142: is there something over you here that your head was still under at height y0, and would be in at y1? */
   lowRoof(y0, y1) {
     const { t, world: w } = this, top = t.height - 0.02;
+    const C = w.caves, { x, z } = this.pos;      // M38: the same for the rock over a cave: its walls end in shelves that close in on the roof
+    if (C && C.solid && C.inBox(x, z) && C.under(x, y0 + 0.9, z) && C.solid(x, y1 + top, z) && !C.solid(x, y0 + top, z)) return true;
     return (w.near ? w.near(this.pos.x, this.pos.z) : w.boxes).some((b) => b.tag !== 'ceiling' && b.min[1] >= y0 + top && b.min[1] < y1 + top && this.overlapsXZ(b, t.radius));
   }
 
@@ -12369,7 +12416,7 @@ const padKeys = {
       keys.push(`<button type="button" tabindex="-1" data-at="${y},${x}" class="${y === 4 ? 'w' : ''}${on ? ' on' : ''}">${label[k] || esc(k)}</button>`);
     }
     this.el.innerHTML = `<div class="pk"><b class="pk-t">${esc(this.title)}</b><div class="pk-v">${esc(secret && !this.show ? '•'.repeat(v.length) : v)}</div><div class="pk-k">${keys.join('')}</div>
-      <p class="pk-h">A types · X deletes · Y space · LB capital · RB ${secret ? (this.show ? 'hides' : 'shows') + ' the password' : 'signs'}${this.scroll ? ` · right stick scrolls ${esc(this.what)}` : ''} · ☰ done · B back</p></div>`;
+      <p class="pk-h">A types · X deletes · Y space · LB capital · RB ${secret ? (this.show ? 'hides' : 'shows') + ' the password' : 'signs'}${this.scroll ? ` · ${__M['app/input/input.js'].sticks().look} stick scrolls ${esc(this.what)}` : ''} · ☰ done · B back</p></div>`;
   },
 };
 
@@ -12402,7 +12449,7 @@ class PadFocus {
       this.mark(L[nextBox(B, L.indexOf(el), p.dx, p.dy)]); return true;
     }
     if (!p.a) return false;
-    if (isText(el)) padKeys.open(el, { read: this.read, done: (ok) => { const N = controls(root); if (ok && N.includes(el)) this.mark(N[Math.min(N.length - 1, N.indexOf(el) + 1)]); } });
+    if (isText(el)) padKeys.open(el, { read: this.read, done: (ok) => { const N = controls(root); if (ok && N.includes(el)) this.mark(N.slice(N.indexOf(el) + 1).find((x) => x.tabIndex !== -1) || el); } });   // M43: on to the next box, not to the password's Show (the board has RB for that)
     else if (el.tagName === 'SELECT') this.turn(el, 1);
     else if (el.padMove) { this.picking = true; el.classList.add('picking'); el.padMove(0, 0); }
     else el.click();
@@ -12542,6 +12589,10 @@ const CONTEXT_HOLD = { build: true, questLog: true, buildDemolish: true };   // 
 let PAD_LAYOUT = PAD_LAYOUTS.standard;
 function setPadLayout(name) { PAD_LAYOUT = PAD_LAYOUTS[name] || PAD_LAYOUTS.standard; return PAD_LAYOUT; }
 function padLayout() { return PAD_LAYOUT; }
+// M43: with southpaw the sticks change places, for the menus and their words too, not only for walking and looking
+let STICKS = { move: 'left', look: 'right' };
+function setSticks(southpaw) { STICKS = southpaw ? { move: 'right', look: 'left' } : { move: 'left', look: 'right' }; return STICKS; }
+function sticks() { return STICKS; }
 
 const BLOCK_HOLD = 0.18;   // v0.7.177: seconds B must be held to block instead of dodging (controller)
 const EDGE_ACTIONS = ['jump', 'dodge', 'camera', 'debug', 'equip', 'outfit', 'attack', 'heavy', 'spell', 'heal', 'rune', 'runePrev', 'runeNext', 'inventory', 'spendPoint', 'god', 'talk', 'walk', 'menu', 'hot1', 'hot2', 'hot3', 'hot4', 'hot5', 'hot6', 'hot7', 'hot8', 'ping'];
@@ -12684,13 +12735,14 @@ class Input {
   frameStick() { return this.device === 'gamepad' && this._lstick ? this._lstick : [0, 0]; }   // v0.7.141
   held(action) { return (this.bindings[action] || []).some((c) => this.keys.has(c)) || !!(this.touch && this.touch.hold.has(action)); }
 
-  readPad() {
+  /** the controller, its sticks swapped for southpaw. asIs: as they are on it */
+  readPad(asIs = false) {
     if (!this.padAvailable || !navigator.getGamepads) return null;
     let pads;
     try { pads = navigator.getGamepads(); } catch (_) { this.padAvailable = false; return null; }
-    for (const p of pads || []) if (p && p.connected && p.mapping === 'standard') return p;
-    for (const p of pads || []) if (p && p.connected) return p;
-    return null;
+    const on = [...pads || []].filter((p) => p && p.connected), p = on.find((x) => x.mapping === 'standard') || on[0]; if (!p) return null;
+    if (asIs || !this.settings?.data?.southpaw) return p;
+    const [x1, y1, x2, y2] = p.axes; return { id: p.id, buttons: p.buttons, connected: true, mapping: p.mapping, axes: [x2 || 0, y2 || 0, x1 || 0, y1 || 0] };
   }
 
   // Radial dead zone with outer saturation, then a response curve.
@@ -12744,8 +12796,7 @@ class Input {
     if (pad) {
       const b = (i) => !!(pad.buttons[i] && (pad.buttons[i].pressed || pad.buttons[i].value > 0.5));
       const ax = pad.axes;
-      let [lx, ly, rx, ry] = [ax[0] || 0, ax[1] || 0, ax[2] || 0, ax[3] || 0];
-      if (s.southpaw) [lx, ly, rx, ry] = [rx, ry, lx, ly];
+      const [lx, ly, rx, ry] = [ax[0] || 0, ax[1] || 0, ax[2] || 0, ax[3] || 0];
       const mv = Input.stick(lx, ly, s.padDeadInner, s.padDeadOuter, 1);
       const lk = Input.stick(rx, ry, s.padDeadInner, s.padDeadOuter, s.padLookCurve);
       const active = mv[2] > 0 || lk[2] > 0 || pad.buttons.some((x) => x && x.pressed);
@@ -12887,7 +12938,7 @@ class Input {
   }
 }
 
-return { FIXED_KEYS: FIXED_KEYS, PIECE_KEYS: PIECE_KEYS, rebind: rebind, get DEFAULT_BINDINGS() { return DEFAULT_BINDINGS; }, get ACTION_LABELS() { return ACTION_LABELS; }, get PAD() { return PAD; }, get PAD_LAYOUTS() { return PAD_LAYOUTS; }, get CONTEXT_PAD() { return CONTEXT_PAD; }, get CONTEXT_HOLD() { return CONTEXT_HOLD; }, get PAD_LAYOUT() { return PAD_LAYOUT; }, get setPadLayout() { return setPadLayout; }, get padLayout() { return padLayout; }, get Input() { return Input; } };
+return { FIXED_KEYS: FIXED_KEYS, PIECE_KEYS: PIECE_KEYS, rebind: rebind, get DEFAULT_BINDINGS() { return DEFAULT_BINDINGS; }, get ACTION_LABELS() { return ACTION_LABELS; }, get PAD() { return PAD; }, get PAD_LAYOUTS() { return PAD_LAYOUTS; }, get CONTEXT_PAD() { return CONTEXT_PAD; }, get CONTEXT_HOLD() { return CONTEXT_HOLD; }, get PAD_LAYOUT() { return PAD_LAYOUT; }, get setPadLayout() { return setPadLayout; }, get padLayout() { return padLayout; }, get setSticks() { return setSticks; }, get sticks() { return sticks; }, get Input() { return Input; } };
 })();
 
 // ===== app/sim/sound-parts.js
@@ -32409,7 +32460,7 @@ __M["app/ui/hud.js"] = (() => {
 const { NO_RUNES } = __M["app/data/runes.js"];
 const { ANIM_INFO } = __M["app/ui/anims.js"];
 const { MOVE } = __M["app/sim/config.js"];
-const { padLayout, CONTEXT_PAD, CONTEXT_HOLD } = __M["app/input/input.js"];
+const { padLayout, sticks, CONTEXT_PAD, CONTEXT_HOLD } = __M["app/input/input.js"];
 // On-screen HUD: mode chips, speed readout, control prompts, toasts, debug overlay.
 
 
@@ -32434,8 +32485,8 @@ const PAD_TEXT = { UP: 'D-pad ↑', DOWN: 'D-pad ↓', LEFT: 'D-pad ←', RIGHT:
 const padSpan = (b) => `<span class="${PAD_CLASS(b)}">${PAD_TEXT[b] || b}</span>`;
 // pseudo-actions that are not bindings: sticks, mouse, the D-pad as a whole
 const FIXED = {
-  move: { pad: '<span class="pad pad-stick">LS</span>', key: (k) => k('forward') + k('left') + k('back') + k('right') },
-  look: { pad: '<span class="pad pad-stick">RS</span>', key: () => '<kbd>Mouse</kbd>' },
+  move: { get pad() { return `<span class="pad pad-stick">${sticks().move === 'left' ? 'LS' : 'RS'}</span>`; }, key: (k) => k('forward') + k('left') + k('back') + k('right') },
+  look: { get pad() { return `<span class="pad pad-stick">${sticks().look === 'left' ? 'LS' : 'RS'}</span>`; }, key: () => '<kbd>Mouse</kbd>' },
   zoom: { get pad() { return padLayout().zoomIn ? padSpan(padLayout().zoomIn) + padSpan(padLayout().zoomOut) : ''; }, key: () => '<kbd>Wheel</kbd>' },
   lb: { pad: padSpan('LB'), key: () => '' }, fewerMore: { pad: padSpan('LB') + padSpan('RB'), key: () => '' }, padX: { pad: padSpan('X'), key: () => '' },
   hotkeys: { get pad() { return padLayout().hotUp ? '<span class="pad pad-stick">D-pad</span>' : ''; }, key: (k) => [1, 2, 3, 4, 5, 6, 7, 8].map((n) => k('hot' + n)).join('') },
@@ -32534,6 +32585,7 @@ class Hud {
     }, 250);
   }
   toast(msg, secs = 2) {
+    if (msg == null) return;   // M43: nothing to say (putting something down online with a controller said "null")
     if (window.__homeOpen && document.getElementById('menu')?.hidden !== false) return;   // L66: the game's messages lay over the title screen and the log in form
     if (document.hidden || this.keep && performance.now() < this.keep) { (this.missed ||= []).push(msg); if (this.missed.length > 3) this.missed.shift(); return; }   // L92: nobody sees it now, or it would wipe away what you missed
     // F192: while hunting, every "slain" and "You loot" wiped away a new level, a supply drop or a full backpack before anybody could
@@ -32712,7 +32764,7 @@ class Hud {
     // The developer window (type "developer" in the settings) brings the whole list back here.
     // v0.7.69 (owner): the controls key is no longer in the HUD at all (Settings > Controls has it); only what you can
     // do right now (talk, loot, climb, build keys...) shows, as a small prompt above the health and mana bars.
-    const key = device + mode + JSON.stringify(bindings) + JSON.stringify(padLayout()) + (ctx.key || '');
+    const key = device + mode + JSON.stringify(bindings) + JSON.stringify(padLayout()) + sticks().move + (ctx.key || '');
     if (key === this.hintKey) return;
     this.hintKey = key;
     const rows = (ctx.rows || []).slice();
@@ -49277,6 +49329,13 @@ class InventoryUI {
         const s = dx ? Math.abs(vx) + Math.abs(vy) * 3 : Math.abs(vy) + Math.abs(vx) * 3;
         if (s < bs) { bs = s; best = i; }
       });
+      // M43: up and down in your things go row by row. From the shoes straight down it passed over the whole backpack, whose first slots stand on the left
+      if (dy && this.tab === 'equipment') {
+        const mid = (b) => { const r = b.getBoundingClientRect(); return [(r.left + r.right) / 2, (r.top + r.bottom) / 2]; }, [x0, y0] = mid(cur);
+        const all = btns.map((b, i) => { const [x, y] = mid(b); return [i, (y - y0) * dy, Math.abs(x - x0)]; }).filter(([i, d]) => i !== this.pi && d >= 4);
+        const near = Math.min(...all.map(([, d]) => d)), row = all.filter(([, d]) => d < near + 12).sort((a, b) => a[2] - b[2])[0];
+        if (row) best = row[0];
+      }
       if (best >= 0) this.pi = best;
     };
     // F171: a list of options goes row by row. Cancel stands still below it, so the nearest button on screen would be Cancel too soon
@@ -49536,7 +49595,7 @@ class InventoryUI {
     const tools = `<div class="map-tools"><span>${lvl}</span><button data-a="mapzoom:out" aria-label="Zoom the map out">−</button><button data-a="mapzoom:in" aria-label="Zoom the map in">+</button>${big ? '<button data-a="mapcenter">Centre</button>' : '<button data-a="tab:map" aria-label="Open the big map">↗</button>'}</div>`;
     return `<section class="inv-map${big ? ' big' : ''}" aria-label="Map">
       <canvas class="${big ? 'map-big' : 'map-mini'}" width="${big ? 372 : 372}" height="${big ? 420 : 150}" ${big ? '' : 'data-a="tab:map"'} title="${big ? 'Drag to look around' : 'Open the big map'}"></canvas>
-      ${tools}${big ? `<p class="map-note">The map fills in as you explore (${pct}% of this area so far). Black is where you haven't been yet. The white cross is you, the gold mark is your next step.${this.padMode ? ' The right stick looks around.' : ''}<span class="map-key">${[['temple', 'Temple'], ['bank', 'Bank'], ['shop', 'Shop']].map(([k, n]) => `<span><canvas width="16" height="16" data-sign="${k}"></canvas>${n}</span>`).join('')}</span></p>` : ''}
+      ${tools}${big ? `<p class="map-note">The map fills in as you explore (${pct}% of this area so far). Black is where you haven't been yet. The white cross is you, the gold mark is your next step.${this.padMode ? ` The ${__M['app/input/input.js'].sticks().look} stick looks around.` : ''}<span class="map-key">${[['temple', 'Temple'], ['bank', 'Bank'], ['shop', 'Shop']].map(([k, n]) => `<span><canvas width="16" height="16" data-sign="${k}"></canvas>${n}</span>`).join('')}</span></p>` : ''}
     </section>`;
   }
   /** looks further to the right and down on the big map, in the map's own pixels */
@@ -49638,7 +49697,7 @@ class InventoryUI {
         <nav class="inv-tabs" aria-label="Inventory views">${tabs}</nav>
         ${extra || `${this.mapHtml(false)}
         <div class="inv-xp"><i style="width:${(frac * 100).toFixed(1)}%"></i><span>XP ${L.exp - lo}/${hi - lo}</span></div>
-        <div class="inv-friends"><span>Allies</span><div class="ally-marks${allies.length ? '' : ' empty'}" aria-hidden="true">${Array.from({length:Math.min(10, Math.max(1, allies.length))},()=>'<i></i>').join('')}</div><strong>${allies.length}</strong></div>${(L.petsRest || []).length ? `<div class="inv-friends" title="Three pets can follow you. These come by themselves as soon as there is room."><span>Pets waiting for room</span><strong>${esc(listOf(L.petsRest.map(petLabel)))}</strong></div>` : ''}
+        <div class="inv-friends"><span>Allies</span><div class="ally-marks${allies.length ? '' : ' empty'}" aria-hidden="true">${Array.from({length:Math.min(10, Math.max(1, allies.length))},()=>'<i></i>').join('')}</div><strong>${allies.length}</strong></div>${(L.petsRest || []).length ? `<div class="inv-friends" title="Three pets can follow you. These come by themselves as soon as there is room."><span>Pets waiting for room</span><strong>${esc(listOf(L.petsRest.map(petLabel)))}</strong></div>` : ''}${this.petsAway().length ? `<div class="inv-friends" title="You told them to stay there. Recall them from the pet orders, or go and fetch them."><span>Pets waiting elsewhere</span><strong>${esc(listOf(this.petsAway()))}</strong></div>` : ''}
         <div class="slots">${slots}</div>
         <div class="container">
           <div class="inv-bar cont-head" title="${packNote}"><b>${esc(packName)}</b><em>${L.bag.length}/${size}</em></div>
@@ -53884,7 +53943,7 @@ const WORDS = [
 const wordHelp = `<div class="group"><h4>What the words mean</h4><p class="note">${WORDS.map(([a, b]) => `<b>${a}</b>: ${b}`).join('<br>')}</p></div>`;
 const fightHelp = (ctx) => { const L = ctx.fightRules ? ctx.fightRules() : []; return L.length ? `<div class="group"><h4>Fights between players</h4><p class="note">${L.map(([a, b]) => `<b>${a}</b>: ${b}`).join('<br>')}</p></div>` : ''; };
 const { MOVE } = __M["app/sim/config.js"];
-const { ACTION_LABELS, FIXED_KEYS, PIECE_KEYS, padLayout, setPadLayout, Input } = __M["app/input/input.js"];
+const { ACTION_LABELS, FIXED_KEYS, PIECE_KEYS, padLayout, setPadLayout, sticks, setSticks, Input } = __M["app/input/input.js"];
 // L59: Settings › Controls on a phone: what you tap instead of the keys
 const TOUCH_HELP = [
   ['Left side', 'put your thumb down and slide it to walk'], ['Right side', 'slide to look round; two fingers bring the camera closer or farther'],
@@ -54418,7 +54477,7 @@ class Menu {
           <p class="note">Change keys under Keys, the controller under Controller. What you can do right now (talk, loot, climb a ladder…) shows above the health bar when it's possible.</p></div>` },
         // v0.7.334: pet commands
         { html: `<div class="group"><h4>Pets</h4><p class="note"><b>Look at your pet</b> (within 6 m) to see its name, level, health and orders.<br>
-          <b>Hold ${tb} on it</b>: its command wheel. ${dev === 'gamepad' ? 'Point with the right stick' : 'Point with the mouse'}, let go of ${tb} to pick; ${dev === 'gamepad' ? 'A' : 'a click'} opens a ▸ page; ${pb} cancels. Follow / stop following, Movement (stay, wander, return, move to), Behaviour (passive, passive flee, neutral, assist owner, aggressive), Distance (very close to very far), Rename, Pet info, Group, Let go (it leaves you for good), and Ride on an animal that can carry you.<br>
+          <b>Hold ${tb} on it</b>: its command wheel. ${dev === 'gamepad' ? `Point with the ${sticks().look} stick` : 'Point with the mouse'}, let go of ${tb} to pick; ${dev === 'gamepad' ? 'A' : 'a click'} opens a ▸ page; ${pb} cancels. Follow / stop following, Movement (stay, wander, return, move to), Behaviour (passive, passive flee, neutral, assist owner, aggressive), Distance (very close to very far), Rename, Pet info, Group, Let go (it leaves you for good), and Ride on an animal that can carry you.<br>
           <b>Hold ${tb} anywhere else</b>: the group wheel (follow or stay one / all, attack target, move to, all passive / neutral / assist / aggressive, recall all, also from other areas, which group hears you).<br>
           <b>Tap ${tb}</b> still talks, loots and opens doors. ${dev === 'gamepad' && !padLayout().dpadSocial ? 'To send your pets at a creature, choose Attack target in the group wheel.' : `Lock on to a creature and tap ${dev === 'gamepad' ? 'D-pad ▲' : keyOf(S.bindings, 'ping')} to send your pets at it; tap it with no lock-on and they come back.`}<br>
           Following pets come with you up and down ladders, holes, stairs and ropes.</p></div>` },
@@ -54445,7 +54504,7 @@ class Menu {
         ]),
         this.group('Layout', [
           this.select('p-lay', 'Button layout', [['standard', 'Standard (RT attack, hold for heavy · X heal · Y interact · LB rune)'], ['classic', 'Classic (RT attack · X interact · LB heal · D-pad ▶ rune)']], () => S.padLayout || 'standard', (v) => { S.padLayout = v; setPadLayout(v); save(); this.render(); }),
-          this.toggle('p-sp', 'Southpaw (swap sticks)', () => S.southpaw, (v) => { S.southpaw = v; save(); }),
+          this.toggle('p-sp', 'Southpaw (swap sticks)', () => S.southpaw, (v) => { S.southpaw = v; setSticks(v); save(); }),
           this.toggle('p-rtc', 'Sorcerers and Druids: RT casts your attack spell instead of punching', () => !!S.rtCastsSpells, (v) => { S.rtCastsSpells = v; save(); }),
           { html: `<table class="layout">${layout}</table>` },
         ]),
@@ -54748,7 +54807,7 @@ class Menu {
       requestAnimationFrame(tick);
       if (!this.open) { this.padPrev = []; return; }
       const pad = this.ctx.input.readPad();
-      this.drawStick(pad);
+      this.drawStick(this.ctx.input.readPad(true));
       if (!pad) return;
       const now = pad.buttons.map((b) => !!(b && (b.pressed || b.value > 0.5)));
       if (padKeys.busy) { this.padPrev = now; this.ctx.input.padUsed(now); return; }   // L41: the letter board is up
@@ -59257,7 +59316,7 @@ const { migrateHomeIsland } = __M["app/game/home-migrate.js"];
 const { mountSkinPalette, unlockSkin, skinUnlocks, SKIN_SETS, SKIN_CSS } = __M["app/ui/skin-palette.js"];
 { const st = document.createElement('style'); st.textContent = SKIN_CSS; document.head.appendChild(st); }
 const { PLAN: ISLAND_PLAN } = __M["app/sim/island-data.js"];
-const { Input, setPadLayout, padLayout } = __M["app/input/input.js"];
+const { Input, setPadLayout, padLayout, sticks, setSticks } = __M["app/input/input.js"];
 const { padKeys, PadFocus, PadPresses, stickScroll } = __M["app/ui/pad-ui.js"];   // L41
 const { Sfx } = __M["app/view/sfx.js"];
 const { Ambience, ambienceTargets } = __M["app/view/ambience.js"];
@@ -59408,6 +59467,10 @@ ctrl.reset(SPAWN, SPAWN.facing);
 const { paceOf, dropPace, Warm } = __M["app/view/pace.js"];
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });   // v0.7.115: stencil for the pits (landmarks.js addPit)
 const TOUCH = isTouchDevice();
+// M48: Safari (and every browser on an iPhone) clears what a page saved after seven days of use without a click on that page. Nothing said so, and a game played alone is only in the browser
+const forgetful = (ua = navigator.userAgent) => /AppleWebKit\//.test(ua) && !/Chrome\/|Chromium\//.test(ua), WEEK_LINE = forgetful() && !window.__LL_ONLINE ? ' This browser clears saved games you haven\'t played for a week. Before a longer break, save yours to a file.' : '';
+// the browser may also throw a saved game away when the disk gets full, unless the page asks it not to. Firefox would put a question on the screen for it, so not there
+if (!window.__LL_ONLINE && !/Firefox\//.test(navigator.userAgent)) try { navigator.storage?.persist?.().catch(() => {}); } catch (e) { /* not in this browser */ }
 if (TOUCH) document.body.classList.add('touch');
 renderer.setPixelRatio(Math.min(TOUCH ? 1.5 : 2, window.devicePixelRatio || 1));
 renderer.shadowMap.enabled = true;
@@ -59586,7 +59649,7 @@ function weaponElement(w) {
 function hasWand() { const w = inv.equipped('weapon'); return !!(w && w.weaponType === 'wand'); }
 // Fred's Claude (M121): how a wand or rod bolt looks, by element (view/spells.js)
 const WAND_STYLE = { energy: 'w_energy', ice: 'w_ice', earth: 'w_earth', fire: 'fire', death: 'dark' };
-setPadLayout(settings.data.padLayout);
+setPadLayout(settings.data.padLayout); setSticks(settings.data.southpaw);
 const combat = new Combat(scene, hero);
 let hitStop = 0;
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -62988,6 +63051,7 @@ const invUI = new InventoryUI(inv, {
 const automap = new Automap();
 invUI.automap = automap;
 invUI.allies = () => creatures.friends;
+invUI.petsAway = () => petList().filter((r) => !petHere(r)).map((r) => `${petLabel(r)} on ${AREAS[petSpot(r).area]?.name || 'another island'}`);   // M42: after a week away nothing said where you had left them
 invUI.onQuests = openQuestLog;
 // v0.7.134 (owner: "they should be accessed inside the inventory menu - you should be able to turn on build mode")
 invUI.onBuild = () => { build.toggle(); if (build.active) hud.toast(input.device === 'gamepad' ? 'Build mode: RT place · LB/RB turn · B to leave' : `Build mode: ${myKey('attack') === 'LMB' ? 'click' : myKey('attack')} to place · ${myKey('buildRotL')}/${myKey('buildRotR')} turn · ${myKey('build')} or Esc to leave`); };
@@ -64308,7 +64372,8 @@ function quietMoment() {
 }
 // how many seconds it has been quiet. From 0 again with a new level: the server's word of the blow that brought it comes up to a second later
 let noteQuiet = 0;
-function noticeStep() { noteQuiet = quietMoment() ? noteQuiet + 1 : 0; levelNotices(); }
+let noteSaw = false;   // M40: the news of an old save opened before there was anything to see of the island, under "Travelling to…" and "Getting … ready"
+function noticeStep() { noteSaw ||= !hud.seeing || hud.seeing(); noteQuiet = noteSaw && quietMoment() ? noteQuiet + 1 : 0; levelNotices(); }
 // L202: an old friend's first minute after the update: first what became of their things, then some time to look round, then the rules
 const NOTE_REST = 20;   // seconds
 let noteAfter = 3;
@@ -64853,8 +64918,10 @@ async function petBodies() {
   const B = inv.L.petBodies; if (ONLINE || petBodiesComing || !B || !B.length) return;
   petBodiesComing = true;
   try {
+    const gone = B.filter((b) => Date.now() > b.until); for (const b of gone) petBodyGone(b.rec);
+    // M42: this was over before the map had loaded, and of two you heard only of the second
+    if (gone.length) hud.toastIn(gone.length > 1 ? `While you were away the bodies of ${listOf(gone.map((b) => petWord(b.rec)))} crumbled away. Their souls are gone.` : `${petWord(gone[0].rec, true)}'s body has crumbled away. Its soul is gone.`, 5);
     for (const b of [...B]) {
-      if (Date.now() > b.until) { petBodyGone(b.rec); hud.toast(`${petWord(b.rec, true)}'s body has crumbled away. Its soul is gone.`, 2.4); continue; }
       if (b.area !== areaKey || creatures.list.some((c) => c.petCorpse && c.petCorpse.rec.id === b.rec.id)) continue;
       const w = world, r = await corpses.spawnBody(b.rec.kind, b.x, b.y, b.z, b.yaw);
       if (world !== w || inv.L.petBodies !== B) { creatures.despawn(r); return; }
@@ -74979,7 +75046,7 @@ function saveToFile() {
 function sleepTick() {
   if (!sleepEl || !sleepState.on) return;
   const away = (Date.now() - sleepState.at) / 60000, S = stamina(), got = staminaRegen(away, sleepState.bed, true), m = Math.min(STAM.max, S.m + got);
-  sleepEl.querySelector('.cline').textContent = window.__LL_UNSAVED === 'full' ? 'The game isn\'t saved right now. Save it to a file before you close it.' : window.__LL_UNSAVED ? 'The game isn\'t saved right now. Don\'t close it yet.' : 'You can close the game now. Next time you play, you wake up right here.';   // L264
+  sleepEl.querySelector('.cline').textContent = window.__LL_UNSAVED === 'full' ? 'The game isn\'t saved right now. Save it to a file before you close it.' : window.__LL_UNSAVED ? 'The game isn\'t saved right now. Don\'t close it yet.' : 'You can close the game now. Next time you play, you wake up right here.' + WEEK_LINE;   // L264
   sleepEl.querySelector('.sline').textContent = `Hunting stamina ${hWords(m)} of 42 hours${m > STAM.top ? ' (double experience)' : m > STAM.green ? ' (x1.5 experience)' : ''}`;
   const bar = sleepEl.querySelector('.bar i'); bar.style.width = (100 * m / STAM.max) + '%'; bar.style.background = stamColour(m);
   sleepEl.querySelector('.rline').textContent = (sleepState.bed ? 'You sleep in a bed: stamina comes back at full speed' : 'No bed here: stamina comes back at a quarter of the speed') +
@@ -76457,7 +76524,7 @@ const homeUi = (() => {
       let name = ''; try { name = localStorage.getItem('ll.playerName') || ''; } catch (_) { /* storage off */ }
       dialog(`<h2>Your Account</h2>
         <p class="who">${name ? `Character: <b>${esc(name)}</b>` : 'No character yet. <b>Enter Game</b> to make one.'}</p>
-        <p>Your character, level, items and buildings are saved in this browser on this computer. In a private window they are gone once you close it. Accounts with a name and password,
+        <p>Your character, level, items and buildings are saved in this browser on this computer. In a private window they are gone once you close it.${WEEK_LINE} Accounts with a name and password,
         so you can play the same character anywhere, come with the online Looting Legends server.</p>${FILES ? '<p><b>Save to a file</b> gives you a copy to keep, or to take to another computer.</p>' : ''}`,
       [{ label: name ? 'Play ' + name : 'Make a character', act: enter }, ...(FILES ? [...(name ? [{ label: 'Save to a file', act: fileOut }] : []), { label: 'Load from a file', act: fileIn }, ...(FILES.earlier().length ? [{ label: 'Earlier games', act: fileBack }] : [])] : []), { label: 'Back', act: closeDlg }]);
     },
@@ -76472,7 +76539,7 @@ const homeUi = (() => {
       [{ label: 'Back', act: closeDlg }]),
     exit: () => {
       try { window.close(); } catch (_) { /* not allowed */ }
-      setTimeout(() => { if (!window.closed) dialog(`<h2>Exit Game</h2><p>${window.__LL_UNSAVED ? 'Your game is <b>not saved</b>: ' + ({ tab: 'it was opened in another tab, and that one saves.', full: 'this browser has no room left. Free some space on your disk first.' }[window.__LL_UNSAVED] || 'this browser doesn\'t let the game save.') : 'Your game is saved. You can close this tab or window now.'}</p>`, [{ label: 'Back', act: closeDlg }]); }, 150);
+      setTimeout(() => { if (!window.closed) dialog(`<h2>Exit Game</h2><p>${window.__LL_UNSAVED ? 'Your game is <b>not saved</b>: ' + ({ tab: 'it was opened in another tab, and that one saves.', full: 'this browser has no room left. Free some space on your disk first.' }[window.__LL_UNSAVED] || 'this browser doesn\'t let the game save.') : 'Your game is saved. You can close this tab or window now.' + WEEK_LINE}</p>`, [{ label: 'Back', act: closeDlg }]); }, 150);
     },
   };
   btns.forEach((b, i) => { b.addEventListener('click', () => { mark(i); ACTS[b.dataset.act](); }); b.addEventListener('mouseenter', () => mark(i)); });
@@ -76503,14 +76570,14 @@ const homeUi = (() => {
   // L41: the presses were compared with themselves, so no button did anything. In the login's own pages the ring goes over every
   // box, list and button, and A on a box opens the letter board
   const presses = new PadPresses(), focus = new PadFocus(() => input.readPad());
-  const tip = document.createElement('div'); tip.className = 'h-ver'; tip.id = 'home-pad'; tip.hidden = true; tip.textContent = 'D-pad or left stick: move · A: choose · B: back'; root.append(tip);
+  const tip = document.createElement('div'); tip.className = 'h-ver'; tip.id = 'home-pad'; tip.hidden = true; root.append(tip);
   Object.assign(tip.style, { left: '0', right: '0', textAlign: 'center', zIndex: 5, pointerEvents: 'none' });
   (function pad() {
     if (!ui.open) { focus.mark(null); return; }
     requestAnimationFrame(pad);
     const g = input.readPad && input.readPad(); if (!g) return;
     const p = presses.read(g);
-    if (p.any || p.step) { input.device = 'gamepad'; tip.hidden = false; }
+    if (p.any || p.step) { input.device = 'gamepad'; tip.hidden = false; tip.textContent = `D-pad or ${sticks().move} stick: move · A: choose · B: back`; }
     if (menuUp() || padKeys.busy) return;
     const L = online && online.view ? online : null;
     if (!dlg.hidden) {
@@ -77816,13 +77883,22 @@ function updateWorldSystems(dt, wdt, vis, facing) {
 let buildPlaced = false;
 function placeBuildPanel() {
   const bar = build.el, hints = document.getElementById('hints'), on = build.active && !TOUCH;
-  if (!on) { if (buildPlaced) { buildPlaced = false; bar.style.bottom = ''; if (hints) hints.style.bottom = ''; } return; }
+  if (!on) { if (buildPlaced) { buildPlaced = false; bar.style.bottom = ''; if (hints) { hints.style.bottom = ''; hints.classList.remove('side', 'left'); } } return; }
   buildPlaced = true;
   const aside = innerHeight <= 800 && innerWidth >= 900;   // L239: at the right edge, see #build-bar
   const pad = input.device === 'gamepad', help = bar.querySelector('.help'); if (help.hidden !== pad) help.hidden = pad;
   const v = document.getElementById('vitals'), top = v && !v.hidden ? v.getBoundingClientRect().top : 0;
   const b = Math.round(top > 0 ? innerHeight - top + 8 : 14) + 'px', low = aside ? '14px' : b; if (bar.style.bottom !== low) bar.style.bottom = low;
-  if (hints && !hints.hidden) { const h = aside ? `calc(${b} + 38px)` : Math.round(innerHeight - bar.getBoundingClientRect().top + 8) + 'px'; if (hints.style.bottom !== h) hints.style.bottom = h; }
+  if (!hints || hints.hidden) return;
+  // M37: with a controller its list of buttons lay over your own figure and what you were placing. It stands on top of the panel now, or at the left, below the spells, when what to do next leaves no room there
+  hints.classList.toggle('side', aside && pad);
+  let h = innerHeight - bar.getBoundingClientRect().top + 8;
+  if (aside && pad) {
+    const end = (id) => { const e = document.getElementById(id); return e && !e.hidden ? e.getBoundingClientRect().bottom : 0; };
+    const left = h + hints.offsetHeight > innerHeight - end('quest-hud') - 8; hints.classList.toggle('left', left);
+    if (left) h = Math.max(14, innerHeight - end('mp') - 8 - hints.offsetHeight);
+  }
+  const at = aside && !pad ? `calc(${b} + 38px)` : Math.round(h) + 'px'; if (hints.style.bottom !== at) hints.style.bottom = at;
 }
 let homeTask = '', homeTaskT = 0;
 function renderFrame(dt) {
