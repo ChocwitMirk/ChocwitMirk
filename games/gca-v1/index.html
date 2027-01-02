@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.294</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.296</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31027,30 +31027,44 @@ const KINDS = [
 const FISH_KINDS = KINDS;
 function pickKind() { let t = Math.random() * KINDS.reduce((a, k) => a + k.w, 0); for (const k of KINDS) { t -= k.w; if (t <= 0) return k; } return KINDS[0]; }
 
-// one low-poly fish: a squashed body and a tail fin, nose toward +Z
-let fishGeo = null;
-function geo() {
-  if (fishGeo) return fishGeo;
-  const body = new THREE.SphereGeometry(0.5, 8, 6); body.scale(0.42, 0.5, 1);
-  const tail = new THREE.BufferGeometry();
-  tail.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.42, 0, 0.26, -0.82, 0, -0.26, -0.82], 3));
-  tail.computeVertexNormals();
-  fishGeo = { body, tail };
-  return fishGeo;
+// v1.0.296: fish have a shaped body with a dark back and a pale belly, fins and eyes, and each kind its own markings (they were a ball with a
+// triangle behind it). One pair of shapes for each kind, shared by every fish of it.
+const fishGeo = new Map(), fishMat = { m: null };
+function geo(kind) {
+  let G = fishGeo.get(kind.id); if (G) return G;
+  const long = kind.id === 2669 ? .62 : kind.id === 2670 ? .6 : kind.id === 7159 ? 1.2 : 1, N = 14, S = 12, base = new THREE.Color(kind.col), c = new THREE.Color(), pale = new THREE.Color(0xf3efe2), P = [], C = [], I = [];
+  const bend = (z) => kind.id === 2670 ? -z * z * .9 : 0, high = (t) => .21 * long * Math.pow(Math.sin(Math.PI * Math.min(1, .07 + t * .86)), .75) * (1 - t * .28), at = (t) => .5 - t * .92;   // t: 0 the nose, 1 where the tail starts
+  for (let i = 0; i <= N; i++) { const t = i / N, h = i ? high(t) : .012, z = at(t); for (let j = 0; j < S; j++) { const a = j / S * Math.PI * 2, y = Math.cos(a), x = Math.sin(a); P.push(x * h * .52, y * h + bend(z), z);
+    c.copy(base); if (y > 0) c.multiplyScalar(1 - .5 * y); else c.lerp(pale, Math.min(1, -y * 1.5) * .6);
+    if (kind.id === 7158 && Math.abs(y) < .3) c.lerp(new THREE.Color(0xe0607c), .7); if (kind.id === 7159 && y > -.45 && i % 3 === 0) c.multiplyScalar(.5); if ((kind.id === 2669 || kind.id === 7158) && y > .1 && (i * 7 + j * 5) % 4 === 0) c.multiplyScalar(.6); C.push(c.r, c.g, c.b); } }
+  for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) { const a = i * S + j, b = i * S + (j + 1) % S; I.push(a, a + S, b, b, a + S, b + S); }
+  const skin = new THREE.BufferGeometry(); skin.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); skin.setIndex(I); skin.computeVertexNormals();
+  const p = [], n = [], k = [], nor = skin.attributes.normal; for (const q of I) { p.push(P[q * 3], P[q * 3 + 1], P[q * 3 + 2]); n.push(nor.getX(q), nor.getY(q), nor.getZ(q)); k.push(C[q * 3], C[q * 3 + 1], C[q * 3 + 2]); }
+  const dark = base.clone().multiplyScalar(.62), flat = (o, A, B, D, col, nx = 1, ny = 0) => { o.p.push(...A, ...B, ...D); for (let i = 0; i < 3; i++) { o.n.push(nx, ny, 0); o.k.push(col.r, col.g, col.b); } }, body = { p, n, k }, tail = { p: [], n: [], k: [] };
+  const top = (t) => high(t) * .94 + bend(at(t)), low = (t) => -high(t) * .94 + bend(at(t)), pt = (t, y) => [0, y, at(t)];
+  flat(body, pt(.3, top(.3)), pt(.42, top(.42) + .1 * long), pt(.68, top(.68)), dark); flat(body, pt(.42, top(.42) + .1 * long), pt(.62, top(.62) + .06 * long), pt(.68, top(.68)), dark); flat(body, pt(.62, low(.62)), pt(.76, low(.76) - .07 * long), pt(.8, low(.8)), dark);
+  for (const s of [-1, 1]) { const x = s * high(.3) * .5; flat(body, [x, -.02, at(.28)], [x + s * .09, -.08, at(.46)], [x, -.07, at(.34)], dark, s * .5, .8);
+    const e = new THREE.IcosahedronGeometry(1, 1).attributes.position, ex = s * high(.1) * .43, ey = high(.1) * .32 + bend(at(.1)); for (const [r, o, col] of [[.026, 0, new THREE.Color(0xf2e9c8)], [.019, .011, new THREE.Color(0x0b0d10)]]) for (let i = 0; i < e.count; i++) { body.p.push(ex + s * o + e.getX(i) * r, ey + e.getY(i) * r, at(.1) + e.getZ(i) * r); body.n.push(e.getX(i), e.getY(i), e.getZ(i)); body.k.push(col.r, col.g, col.b); } }
+  // the tail swings about where it meets the body
+  const h = high(1) * .8, f = .2 * Math.max(.75, long); flat(tail, [0, h, .01], [0, -h, .01], [0, 0, -.17], dark); flat(tail, [0, h, .01], [0, 0, -.17], [0, f, -.34], dark); flat(tail, [0, -h, .01], [0, 0, -.17], [0, -f, -.34], dark);
+  const make = (o) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(o.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(o.k, 3)); return g; };
+  G = { body: make(body), tail: make(tail), at: [0, bend(at(1)), at(1)] }; fishGeo.set(kind.id, G); return G;
 }
 function makeFish(kind) {
-  const g = geo(), m = new THREE.MeshStandardMaterial({ color: kind.col, roughness: 0.45, metalness: 0.15, side: THREE.DoubleSide });
-  const root = new THREE.Group(), b = new THREE.Mesh(g.body, m), t = new THREE.Mesh(g.tail, m);
+  const g = geo(kind), m = fishMat.m || (fishMat.m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.34, metalness: 0.12, side: THREE.DoubleSide }));
+  const root = new THREE.Group(), b = new THREE.Mesh(g.body, m), t = new THREE.Mesh(g.tail, m); t.position.set(...g.at);
   root.add(b); root.add(t); root.scale.setScalar(kind.size); root.userData.tail = t;
   b.userData.sharedMapItem = t.userData.sharedMapItem = true;   // shared geometry: not disposed with the area
   return root;
 }
-// the rod in your hand: a thin tapering pole with a reel, tip at the top
-function makeRod() {
-  const g = new THREE.Group();
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.028, 1.7, 6).translate(0, 0.85, 0), new THREE.MeshStandardMaterial({ color: 0x8a5a2b, roughness: 0.7 }));
-  const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 10).rotateZ(Math.PI / 2).translate(0.04, 0.25, 0), new THREE.MeshStandardMaterial({ color: 0x9aa0a8, metalness: 0.6, roughness: 0.4 }));
-  g.add(pole); g.add(reel);
+// the rod in your hand: a cork grip, a reel with its handle, a thin tapering pole with line guides, tip at the top. Each rod has its color.
+function makeRod(rod) {
+  const g = new THREE.Group(), M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .55 }, o || {})), cork = M(0xc79a63, { roughness: .9 }), steel = M(0xaab2ba, { metalness: .7, roughness: .3 }), dark = M(0x23262b), pole = M((rod && rod.col) || 0x8a5a2b, { roughness: .35 });
+  const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0); o.castShadow = true; g.add(o); return o; };
+  add(new THREE.CylinderGeometry(.021, .023, .3, 10), cork, 0, .06); add(new THREE.CylinderGeometry(.026, .026, .03, 10), dark, 0, -.1); add(new THREE.CylinderGeometry(.018, .018, .14, 10), dark, 0, .28); add(new THREE.CylinderGeometry(.02, .018, .1, 10), cork, 0, .4);
+  add(new THREE.CylinderGeometry(.004, .014, 1.26, 8), pole, 0, 1.07);
+  add(new THREE.CylinderGeometry(.008, .008, .07, 6), steel, 0, .27, .045); add(new THREE.CylinderGeometry(.04, .04, .045, 14).rotateZ(Math.PI / 2), steel, 0, .27, .095); add(new THREE.CylinderGeometry(.046, .046, .008, 14).rotateZ(Math.PI / 2), dark, .026, .27, .095); add(new THREE.CylinderGeometry(.046, .046, .008, 14).rotateZ(Math.PI / 2), dark, -.026, .27, .095); add(new THREE.BoxGeometry(.01, .07, .012), steel, .045, .245, .095); add(new THREE.SphereGeometry(.013, 8, 6), dark, .055, .212, .095);
+  for (const y of [.62, .9, 1.16, 1.4, 1.58, 1.7]) add(new THREE.TorusGeometry(.016 - y * .005, .0025, 5, 10), steel, 0, y, .018 - y * .004).rotation.x = Math.PI / 2;
   g.userData.tipY = 1.7;
   return g;
 }
@@ -31070,6 +31084,7 @@ const CSS = `
 #fishui .ffish{position:absolute;left:50%;width:34px;height:34px;margin:-17px 0 0 -17px;font-size:28px;line-height:34px;text-align:center;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
 #fishui .fprog{position:relative;width:12px;height:300px;border-radius:6px;background:#3d2612;overflow:hidden}
 #fishui .fprog i{position:absolute;left:0;right:0;bottom:0;transition:background-color .2s}
+body.touch #fishui .fhint{left:37%}
 body.touch #fishui .freel{left:auto;right:calc(env(safe-area-inset-right,0px) + 230px)}
 `;
 
@@ -31098,7 +31113,7 @@ class Fishing {
     u.el.hidden = !this.mode;
     if (!this.mode) return;
     const s = this.state, a = this.attackName;
-    const txt = s === 'ready' ? `Hold ${a} to cast · use the rod again to put it away`
+    const txt = s === 'ready' ? `Hold ${a} to cast${this.rodDef && this.rodDef.tackle ? '' : ' · use the rod again to put it away'}`
       : s === 'charge' ? 'Let go to cast' : s === 'wait' ? `Waiting for a bite… (${a}: reel in)`
       : s === 'bite' ? `Press ${a}!` : s === 'reel' ? `Hold ${a} to raise the green bar. Keep the fish inside it.` : '';
     if (u.hint.textContent !== txt) u.hint.textContent = txt;
@@ -31156,7 +31171,7 @@ class Fishing {
   takeOut() {
     if (!this.group) return;
     this.mode = true; this.state = 'ready'; this.rodDef = this.rodDef || {};
-    if (!this.rod) { this.rod = makeRod(); this.rod.userData.sharedMapItem = true; }
+    if (!this.rod || this.rodLook !== this.rodDef) { if (this.rod) this.rod.removeFromParent(); this.rod = makeRod(this.rodDef); this.rodLook = this.rodDef; this.rod.userData.sharedMapItem = true; }
     this.group.add(this.rod);
     this._show();
   }
@@ -31196,8 +31211,8 @@ class Fishing {
   _cast(ctx) {
     const R = this.rodDef || {}, d = 2 + this.power * 7 * (R.cast || 1), x = ctx.you.x + Math.sin(ctx.facing) * d, z = ctx.you.z + Math.cos(ctx.facing) * d;
     const wl = this.water(x, z, 0.3);
-    const bob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshStandardMaterial({ color: 0xe0372a, roughness: 0.5 }));
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3));
+    const bob = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), new THREE.MeshStandardMaterial({ color: 0xe0372a, roughness: 0.35 }));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(45), 3));
     const thread = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xeeeeee, transparent: true, opacity: 0.7 }));
     thread.frustumCulled = false;
     this.group.add(bob); this.group.add(thread);
@@ -31358,14 +31373,13 @@ class Fishing {
     }
     L.bob.position.copy(bobPos);
     const pos = L.thread.geometry.attributes.position;
-    const mid = new THREE.Vector3().lerpVectors(tip, bobPos, 0.5);
-    mid.y -= this.state === 'reel' ? 0.05 : 0.35;
-    pos.setXYZ(0, tip.x, tip.y, tip.z); pos.setXYZ(1, mid.x, mid.y, mid.z); pos.setXYZ(2, bobPos.x, bobPos.y + 0.04, bobPos.z);
+    const sag = this.state === 'reel' ? 0.03 : 0.42;
+    for (let i = 0; i < 15; i++) { const k = i / 14; pos.setXYZ(i, tip.x + (bobPos.x - tip.x) * k, tip.y + (bobPos.y + 0.06 - tip.y) * k - sag * 4 * k * (1 - k), tip.z + (bobPos.z - tip.z) * k); }
     pos.needsUpdate = true;
   }
 }
 
-return { get FISH_KINDS() { return FISH_KINDS; }, get Fishing() { return Fishing; } };
+return { get FISH_KINDS() { return FISH_KINDS; }, get Fishing() { return Fishing; }, get makeFish() { return makeFish; }, get makeRod() { return makeRod; } };
 })();
 
 // ===== app/view/trees.js
@@ -36102,7 +36116,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.294';   // v1.0.294: God Mode has a Versus game, 2 to 4 teams. // v1.0.293: the lobby and the pictures of the modes. // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
+const VERSION = '1.0.296';   // v1.0.296: a pier, a bait shop that sells rods, worms and fishing licenses, and a fish market that buys your catch. v1.0.294: God Mode has a Versus game, 2 to 4 teams. // v1.0.293: the lobby and the pictures of the modes. // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -39794,7 +39808,7 @@ const { attachMapItems } = __M["app/view/map-items.js"];
 const { attachEditorObjects, hasEditorAsset } = __M["app/view/editor-objects.js"];
 const { attachLibraryObjects, vehicleSink } = __M["app/view/library-objects.js"];
 const { Vehicles } = __M["app/game/vehicles.js"];   // GCA V1: drivable cars
-const { Fishing } = __M["app/view/fishing.js"];
+const { Fishing, FISH_KINDS, makeFish, makeRod } = __M["app/view/fishing.js"];
 const { Trees } = __M["app/view/trees.js"];
 const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"], { Hits } = __M["app/view/hits.js"];   // v1.0.265
@@ -40872,7 +40886,8 @@ const gcaIsle = (() => {
   const GOLF = [17.2, 235.4, 167.3, 406.1], FOOTBALL = [142, 24, 224.5, 71], BASEBALL = [-172.7, -47.4, -132.9, -11.2], FENCE = [-3, -427.5, 320.6, -128.8];
   const LOTS = { ballpark: [-143.8, -83.2, -120.3, -63.7], stadium: [127.5, -35.4, 161.5, -7.2] };   // the two dark squares by the diamond and the football field: parking
   const FARM_AT = [-404, -547], FARM = [-447.5, -590.5, -360.5, -503.5];   // v1.0.246: Moonie's farm (gcaFarm), in the owner's red circle
-  const PLACES = { golf: GOLF, football: FOOTBALL, baseball: BASEBALL, farm: FARM }, BULB = { u: DATA.bulb[0], v: DATA.bulb[1], r: 12 };
+  const WHARF = [347.7, -12, 396, 12];   // v1.0.296: the square between the bait shop and the fish market (gcaWharf)
+  const PLACES = { golf: GOLF, football: FOOTBALL, baseball: BASEBALL, farm: FARM, wharf: [350, -24, 400, 23] }, BULB = { u: DATA.bulb[0], v: DATA.bulb[1], r: 12 };
   const TUNNEL = { edge: 0, v0: -423, v1: -282 };   // the part of the east road that runs through the tunnel
   const JOIN = { 26: Math.PI, 28: 0, 34: Math.PI / 2 };   // where the west, east and south streets meet the round road
   // ---------- lines ----------
@@ -40952,7 +40967,8 @@ const gcaIsle = (() => {
   const LEVEL = [FARM, GOLF, FOOTBALL, BASEBALL, FENCE, LOTS.ballpark, LOTS.stadium, [316, -430, 372, -275], [-52, -216, -8, -174]];   // [-52...]: the farmer's field
   const KNOLLS = [[-193, -148, 66, 14], [-790, -148, 62, 15], [-500, 925, 60, 14], [-656, 924, 58, 10], [-274, 924, 58, 15], [-347, -118, 56, 11], [-769, 273, 55, 12], [-193, -471, 50, 10], [234, -65, 48, 8]];   // u, v, how wide, how high
   function hill(u, v) {
-    const s = -coast(u, v); if (s < 45) return 0; let k = ease((s - 45) / 165) * ease((Math.hypot(u, v) - 150) / 170); let q = 1; for (const b of LEVEL) q = Math.min(q, ease((Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])) - 8) / 170)); k *= q; if (k <= 0) return 0;
+    const s = -coast(u, v); if (s < 45) return 0; let k = ease((s - 45) / 165) * ease((Math.hypot(u, v) - 150) / 170); let q = 1; for (const b of LEVEL) q = Math.min(q, ease((Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])) - 8) / 170)); k *= q * ease(Math.hypot(Math.max(347 - u, 0), Math.max(-27 - v, 0, v - 26)) / 14);   // v1.0.296: level under the bait shop and the market
+    if (k <= 0) return 0;
     return k * 17 * cl(.5 + .3 * Math.sin(u * .0135 + 1.1 + .6 * Math.sin(v * .006)) + .3 * Math.sin(v * .0125 + .4 + .7 * Math.sin(u * .005)), 0, 1);
   }
   const knoll = (u, v) => { let h = 0; for (const [a, b, r, y] of KNOLLS) { const d = Math.hypot(u - a, v - b) / r; if (d < 1) h += y * (.5 + .5 * Math.cos(d * Math.PI)); } return h; };
@@ -40987,6 +41003,7 @@ const gcaIsle = (() => {
     for (const k in LOTS) { const [u0, v0, u1, v1] = LOTS[k]; S.poly('lot', [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]); }
     for (const s of STALLS) for (const e of [-1.4, 1.4]) S.quad('white', [s.u + e - .06, s.v - 2.5], [s.u + e + .06, s.v - 2.5], [s.u + e + .06, s.v + 2.5], [s.u + e - .06, s.v + 2.5]);
     for (const [u0, v0, u1, v1] of WAYS) S.poly('lot', [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]);
+    { const [u0, v0, u1, v1] = WHARF; S.poly('plaza', [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]); }
     // the farm's dirt paths, and its lane to the street
     for (const P of FARMPATHS) { S.strip('dirt', piece(P, cum(P), 0, cum(P)[P.length - 1], 8), -1.5, 1.5); for (const p of P.slice(1, -1)) S.ring('dirt', p[0], p[1], 0, 1.5); } S.ring('dirt', FARM_AT[0], FARM_AT[1], 0, 2.6);
   }
@@ -41017,6 +41034,7 @@ const gcaIsle = (() => {
     for (const e of EDGES) for (const k of [-1, 1]) { const P = shift(PIECES[e.i], k * (e.h + 1.3)); for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [c, d] = P[i], l = Math.hypot(c - a, d - b); if (Math.abs(c - a) < .35 || Math.abs(d - b) < .35) { rect(Math.min(a, c) - (Math.abs(c - a) < .35 ? 1.15 : .4), Math.min(b, d) - (Math.abs(d - b) < .35 ? 1.15 : .4), Math.max(a, c) + (Math.abs(c - a) < .35 ? 1.15 : .4), Math.max(b, d) + (Math.abs(d - b) < .35 ? 1.15 : .4)); continue; } const n = Math.ceil(l / 1.8); for (let q = 0; q <= n; q++) dab(a + (c - a) * q / n, b + (d - b) * q / n, 1.2); } }
     for (const J of JUNCTIONS) { for (const s of J.sides) { const P = shift(s.line, -1.3), c = cum(P), L = c[c.length - 1]; for (let q = 0; q <= L; q += 1.6) { const p = along(P, c, q).p; dab(p[0], p[1], 1.2); } }
       for (const a of J.arms) if (a.zebra) { const q = (x, o) => [a.p[0] + a.o[0] * x - a.o[1] * o, a.p[1] + a.o[1] * x + a.o[0] * o], c = [q(.4, -a.h - .5), q(3.1, -a.h - .5), q(3.1, a.h + .5), q(.4, a.h + .5)], us = c.map((p) => p[0]), vs = c.map((p) => p[1]); rect(Math.min(...us), Math.min(...vs), Math.max(...us), Math.max(...vs), 1); } }
+    rect(WHARF[0], -6.5, WHARF[2] - 3, 6.5);
     const G = GOLF; rect(G[0] - 1, G[1] + 2, G[0] + 6, G[1] + 40); for (const p of [[FOOTBALL[0] - 4, FOOTBALL[1] - 4, FOOTBALL[2] + 4, FOOTBALL[1] - .5], [BASEBALL[2] + 1, BASEBALL[1], BASEBALL[2] + 4, BASEBALL[3]]]) rect(...p);
   }
   /** street lamps, one side then the other, and stop signs */
@@ -41071,7 +41089,7 @@ const gcaDowntown = (() => {
   const PLOTS = {
     bank: { u0: -54, v0: 12, u1: -32, v1: 31 }, club: { u0: 72, v0: 14, u1: 96, v1: 32 }, bowl: { u0: -46, v0: 57, u1: -14, v1: 94.2 },
     shop: { u0: 34, v0: 14, u1: 56, v1: 29 }, hospital: { u0: 30, v0: -40, u1: 60, v1: -16 }, station: { u0: 71, v0: -26, u1: 85, v1: -14 }, jail: { u0: 66, v0: -43, u1: 91, v1: -26 },
-    office: { u0: -27.5, v0: -44, u1: -10.5, v1: -26 }, tower1: { u0: 8.6, v0: -41, u1: 20.4, v1: -29 }, tower2: { u0: -29, v0: 20.5, u1: -16.5, v1: 33 },   // the office building and the two skyscrapers
+    office: { u0: -27.5, v0: -44, u1: -10.5, v1: -26 }, tower1: { u0: 8.6, v0: -41, u1: 20.4, v1: -29 }, tower2: { u0: -29, v0: 20.5, u1: -16.5, v1: 33 }, bait: { u0: 356, v0: -23, u1: 369, v1: -12 }, fishmarket: { u0: 356, v0: 12, u1: 369, v1: 21 },   // the office building and the two skyscrapers
   };
   const inPoly = (P, u, v) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [d, e] = P[j]; if ((b > v) !== (e > v) && u < (d - a) * (v - b) / (e - b) + a) c = !c; } return c; };
   const toLine = (P, u, v) => { let b = 1e9; for (let i = 1; i < P.length; i++) { const [x0, z0] = P[i - 1], dx = P[i][0] - x0, dz = P[i][1] - z0, t = Math.max(0, Math.min(1, ((u - x0) * dx + (v - z0) * dz) / (dx * dx + dz * dz || 1))); b = Math.min(b, Math.hypot(u - x0 - dx * t, v - z0 - dz * t)); } return b; };
@@ -41218,7 +41236,7 @@ const gcaDowntown = (() => {
     for (let i = 0; i < 28; i++) { const a = (i + .5) / 28 * Math.PI * 2, r = i % 2 ? 111 : 129.4, u = Math.cos(a) * r, v = Math.sin(a) * r; if (!SPOKES.some((s) => Math.abs(Math.atan2(Math.sin(a - s.a), Math.cos(a - s.a))) < .16) && !(r > 120 && Math.abs(a - NE.a - Math.PI * 2) < .12)) lamp(u, v); }
     for (const s of SPOKES) for (const [r, o] of [[36, -5.8], [51, 5.8], [68, -5.8], [90, 5.8]]) { const p = at(s, r, o); if (!LOTS.bigOut.poly.length || !['lot'].includes(kind(...p))) lamp(...p); }
     for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * Math.PI * 2; lamp(Math.cos(a) * 25.3, Math.sin(a) * 25.3); }
-    for (const [u, v] of [[-39, -5.6], [-39, 5.6], [-51, -5.6], [-51, 5.6], [-84, 0], [-74, 11], [-61, 24], [-62, 46], [-92, -38], [-32.2, -40], [-40, -77], [-76, -70], [-47, 53.5], [-13, 56], [30, 59.4], [52, 59.4], [74, 48.5], [14, 46], [40, -45], [70, -45], [LOOP.u, LOOP.v]]) lamp(u, v);
+    for (const [u, v] of [[-39, -5.6], [-39, 5.6], [-51, -5.6], [-51, 5.6], [-84, 0], [-74, 11], [-61, 24], [-62, 46], [-92, -38], [-32.2, -40], [-40, -77], [-76, -70], [-47, 53.5], [-13, 56], [30, 59.4], [52, 59.4], [74, 48.5], [14, 46], [40, -45], [70, -45], [LOOP.u, LOOP.v], [374, -10.6], [374, 10.6], [391, -10.6], [391, 10.6]]) lamp(u, v);
     for (const [i, s] of [[8, 1], [13, -1], [18, 1]]) { const [u, v] = airRoad[i], [p, q] = airRoad[i + 1], l = Math.hypot(p - u, q - v); lamp(u - (q - v) / l * 6 * s, v + (p - u) / l * 6 * s); }
     for (const [u, v] of gcaIsle.lamps()) lamp(u, v);
     // parked cars, all of them yours to take
@@ -41336,10 +41354,11 @@ const gcaDowntown = (() => {
     { const u = -97, v = 17, w = 26, d = 18; c.fillStyle = plain ? '#7d8790' : '#c9ced3'; c.fillRect((X(u) - x0) * sc, (Z(v) - z0) * sc, w * sc, d * sc); if (!plain) { c.fillStyle = '#b48ae0'; c.fillRect((X(-89) - x0) * sc, (Z(23) - z0) * sc, 10 * sc, 6 * sc); c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = Math.max(1, .5 * sc); c.strokeRect((X(u) - x0) * sc, (Z(v) - z0) * sc, w * sc, d * sc); } }
     c.fillStyle = plain ? '#5b6b78' : '#8d9298'; c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = Math.max(.5, .3 * sc);
     for (const h of gcaIsle.HOUSES) { c.save(); c.translate((X(h.u) - x0) * sc, (Z(h.v) - z0) * sc); c.rotate(h.t); c.fillRect(-h.w / 2 * sc, -h.d / 2 * sc, h.w * sc, h.d * sc); if (!plain) c.strokeRect(-h.w / 2 * sc, -h.d / 2 * sc, h.w * sc, h.d * sc); c.restore(); }
-    const COL = { bank: '#d8c79a', club: '#c23fa6', bowl: '#2aa0a0', shop: '#e8730c', hospital: '#f2f4f6', station: '#4d7fc9', jail: '#8b9096', office: '#96533f', tower1: '#5f93bf', tower2: '#cbb795' };
+    const COL = { bank: '#d8c79a', club: '#c23fa6', bowl: '#2aa0a0', shop: '#e8730c', hospital: '#f2f4f6', station: '#4d7fc9', jail: '#8b9096', office: '#96533f', tower1: '#5f93bf', tower2: '#cbb795', bait: '#2f8f96', fishmarket: '#31568c' };
     for (const [k, col] of [['golf', '#5cb84a'], ['football', '#4d9a3f'], ['baseball', '#b9835a'], ['farm', '#7fae55']]) { const r = gcaIsle.PLACES[k]; c.fillStyle = plain ? '#3f5a45' : col; c.fillRect((X(r[0]) - x0) * sc, (Z(r[1]) - z0) * sc, (r[2] - r[0]) * sc, (r[3] - r[1]) * sc); if (plain) continue; c.strokeStyle = '#f4f1ea'; c.lineWidth = Math.max(1, 1.4 * sc); c.strokeRect((X(r[0]) - x0) * sc, (Z(r[1]) - z0) * sc, (r[2] - r[0]) * sc, (r[3] - r[1]) * sc); if (k === 'football') for (let i = 1; i < 10; i++) { const u = X(r[0] + (r[2] - r[0]) * i / 10); c.beginPath(); c.moveTo((u - x0) * sc, (Z(r[1]) - z0) * sc); c.lineTo((u - x0) * sc, (Z(r[3]) - z0) * sc); c.stroke(); } if (k === 'golf') for (const h of gcaGolf.HOLES) { c.fillStyle = '#2f7a35'; c.beginPath(); c.arc((X(r[0] + h.pin[0]) - x0) * sc, (Z(r[1] + h.pin[1]) - z0) * sc, h.gr * sc, 0, 7); c.fill(); } if (k === 'baseball') { c.fillStyle = '#54a345'; c.save(); c.translate((X(-144) - x0) * sc, (Z(-22) - z0) * sc); c.fillRect(-5 * sc, -5 * sc, 10 * sc, 10 * sc); c.restore(); } }
     if (!plain) { const [a, b] = gcaIsle.FARM_AT; c.fillStyle = '#c0392b'; c.fillRect((X(a - 22.3) - x0) * sc, (Z(b - 18) - z0) * sc, 14.4 * sc, 12 * sc); }   // Moonie's barn
     if (!plain) { const F = gcaIsle.FENCE, t = gcaIsle.TUNNEL, u = gcaIsleTown.T.tunnel ? gcaIsleTown.T.tunnel.u : 340; c.strokeStyle = '#c9ced3'; c.lineWidth = Math.max(1, 1.2 * sc); c.strokeRect((X(F[0]) - x0) * sc, (Z(F[1]) - z0) * sc, (F[2] - F[0]) * sc, (F[3] - F[1]) * sc); c.fillStyle = '#8fa86a'; c.fillRect((X(u - 13) - x0) * sc, (Z(t.v0) - z0) * sc, 26 * sc, (t.v1 - t.v0) * sc); c.fillStyle = '#a7a39a'; for (const v of [t.v0, t.v1]) c.fillRect((X(u - 15) - x0) * sc, (Z(v) - 2 - z0) * sc, 30 * sc, 4 * sc); }
+    c.fillStyle = plain ? '#6b6256' : '#a88a62'; for (const [u0, v0, u1, v1] of [[394, -2.4, 431, 2.4], [431, -7.5, 440, 7.5]]) c.fillRect((X(u0) - x0) * sc, (Z(v0) - z0) * sc, (u1 - u0) * sc, (v1 - v0) * sc);   // v1.0.296: the pier
     for (const k in PLOTS) { const p = PLOTS[k]; c.fillStyle = plain ? '#5b6b78' : COL[k]; c.fillRect((X(p.u0) - x0) * sc, (Z(p.v0) - z0) * sc, (p.u1 - p.u0) * sc, (p.v1 - p.v0) * sc); if (!plain) { c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = Math.max(1, .5 * sc); c.strokeRect((X(p.u0) - x0) * sc, (Z(p.v0) - z0) * sc, (p.u1 - p.u0) * sc, (p.v1 - p.v0) * sc); } }
   }
   function radar() { if (!drawn) return null; if (!mini) { const cv = document.createElement('canvas'); const B = gcaIsle.B; cv.width = Math.ceil(B.u1 - B.u0 - 120); cv.height = Math.ceil(B.v1 - B.v0 - 120); mini = { cv, x0: X(B.u0 + 60), z0: Z(B.v0 + 60), sc: 1 }; paint(cv.getContext('2d'), mini.x0, mini.z0, 1, true); } return mini; }
@@ -47125,6 +47144,7 @@ const gcaNightLights = (() => {
     const map = world && (world.rook || world.home), L = map && map.meta && map.meta.libraryObjects;
     if (!L) return;
     for (const o of L) { if (o.lib !== LAMP_ID || o.part !== LAMP_PART || !o.position) continue; const sy = (o.scale && o.scale[1]) || 1; lamps.push({ x: o.position[0], y: o.position[1], z: o.position[2], head: o.position[1] + LAMP_H * sy - .62, d: 0 }); }
+    lamps.push(...gcaWharf.lamps());   // v1.0.296: the pier's
     if (!lamps.length) return;
     const n = lamps.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), sz = new Float32Array(n);
     lamps.forEach((l, i) => { pos.set([l.x, l.head, l.z], i * 3); col.set([WARM.r, WARM.g, WARM.b], i * 3); sz[i] = 4.2; });
@@ -47132,7 +47152,7 @@ const gcaNightLights = (() => {
     lampGlow = new THREE.Points(g, glowMat(true)); lampGlow.frustumCulled = false; lampGlow.renderOrder = 5; group.add(lampGlow);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3();
     lampPools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: poolTex, color: 0xffc070, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, polygonOffset: true, polygonOffsetFactor: -3 }), n);
-    lamps.forEach((l, i) => { lampPools.setMatrixAt(i, m.compose(v.set(l.x, l.y + .04, l.z), q.identity(), sc.set(11, 1, 11))); });
+    lamps.forEach((l, i) => { lampPools.setMatrixAt(i, m.compose(v.set(l.x, l.y + .04, l.z), q.identity(), sc.set(11, 1, 11).multiplyScalar(l.pool ?? 1))); });
     lampPools.frustumCulled = false; lampPools.renderOrder = 4; group.add(lampPools);
     // the cone: an open cylinder from the lantern down, faint at the ground
     const cg = new THREE.CylinderGeometry(.3, 2.8, 1, 20, 1, true).translate(0, -.5, 0);
@@ -49654,7 +49674,8 @@ fishing.onResult = (id, info = {}) => {
   const up = inv.addSkillTry('fishing', 1);
   if (up) skillAdvanced(`You advanced in fishing (${up}).`, 2);
   if (!id) { hud.toast('The fish got away.', 1.4); return; }
-  if (info.bait) { const b = inv.bagIndex(3976); if (b >= 0) inv.takeOne(b); }   // the worm was the bait (worms are optional since v0.7.72)
+  const own = gcaWharf.mine();   // v1.0.296: a rod from the bait shop
+  if (info.bait && !own) { const b = inv.bagIndex(3976); if (b >= 0) inv.takeOne(b); }   // the worm was the bait (worms are optional since v0.7.72)
   const it = itemById(id);
   // v0.7.122: the catch banner shows the fish itself (its picture, else its icon) with a random cheer
   const banner=document.getElementById('catch-banner'), cheers=['Nice catch!',"That's a keeper!",'What a beauty!','Fish on!','Look at the size of it!'];
@@ -49663,6 +49684,7 @@ fishing.onResult = (id, info = {}) => {
   fishEl.className='catch-fish';const line=document.createElement('span');line.textContent=it.name+' · '+cheers[Math.floor(Math.random()*cheers.length)];
   banner.replaceChildren(fishEl,line);
   banner.hidden=false;clearTimeout(banner._timer);banner._timer=setTimeout(()=>{banner.hidden=true},2400);
+  if (own) { hud.toast(gcaWharf.caught(id, info.bait), 3.2); spellFx.text(chestPos(2.1), '+1 ' + it.name, '#9fdcff', { h: 0.16 }); return; }
   if (!inv.give(id, 1)) { inv.data.chest.push(id); inv.changed(); hud.toast(`You caught ${/^[aeiou]/.test(it.name) ? 'an' : 'a'} ${it.name}! Backpack full: it went to your chest.`, 2); return; }
   hud.toast(`You caught ${/^[aeiou]/.test(it.name) ? 'an' : 'a'} ${it.name}!`, 1.8);
   spellFx.text(chestPos(2.1), '+1 ' + it.name, '#9fdcff', { h: 0.16 });
@@ -50495,7 +50517,7 @@ function interaction() {
   { const pl = window.gcaPlanes && gcaPlanes.interaction(); if (pl) return pl; if (window.gcaPlanes && gcaPlanes.flying) return null; }   // v1.0.72: planes
   if (gcaBank.inside) return gcaBank.interaction();   // v1.0.39: inside a bank
   { const bw = gcaBowl.interaction(); if (bw) return bw; if (gcaBowl.inside) return null; }   // v1.0.49: Glitch Lanes
-  if (gcaDowntown.on) { const dt = gcaDowntownTown.interaction() || gcaIsleTown.interaction(); if (dt) return dt; }
+  if (gcaDowntown.on) { const dt = gcaDowntownTown.interaction() || gcaWharf.shop() || gcaIsleTown.interaction(); if (dt) return dt; }
   { const gf = gcaGolf.interaction(); if (gf) return gf; if (gcaGolf.inside) return null; }   // v1.0.51: Glitch Greens
   { const jk = gcaJunk.interaction(); if (jk) return jk; if (gcaJunk.crane) return null; }
   { const wk = window.gcaWork && gcaWork.interaction(); if (wk) return wk; }   // v1.0.85: the fire truck ladder, the excavator arm
@@ -50519,6 +50541,7 @@ function interaction() {
   { const bd = gcaBalls.dropInteraction(); if (bd) return bd; }   // v1.0.44
   { const pp = cityPedestrians.pickInteraction(); if (pp) return pp; }   // v1.0.29: pickpocket    // v1.0.24: rob a bank or the gas station
   { const pe = gcaPets.interaction(); if (pe) return pe; }   // v1.0.208: a stray raccoon or possum
+  { const fr = gcaWharf.rod(); if (fr) return fr; }   // v1.0.296: your fishing rod, by open water
   { const pp = gcaCritters.interaction(ctrl.pos); if (pp) return pp; }   // v1.0.22: Pick up poop
   const P = ctrl.pos;
   if (health.dead) return null;
@@ -52242,7 +52265,7 @@ function frameBody(now) {
   if(gcaMap.isOpen){input.takeEdges();acc=0;try{gcaMap.tick(dt);}catch(e){console.warn('GCA map:',e);}return;}   // v1.0.56: the map pauses the game too
   try { gcaCrouch.frame(f); } catch (e) { console.warn('GCA crouch:', e); }   // v1.0.150: tap B
   gcaBR.downFrame(f); gcaBR.canFrame(f);   // v1.0.159, v1.0.167
-  if (input.touchFire && cityEquipped && GCA_GUN[cityEquipped] && !vehicles.driving) f.attackHeld = true;   // v1.0.221: a phone's attack button can be held too
+  if (input.touchFire && (fishing.mode || cityEquipped && GCA_GUN[cityEquipped]) && !vehicles.driving) f.attackHeld = true;   // v1.0.221: a phone's attack button can be held too
   lastInput = f; f.attackRaw = gcaCarFires(vehicles.driving) || (window.gcaPlanes && gcaPlanes.armed) || gcaUfo.on ? !!(f.attackKey || f.padDown.has('RB') || input.touchFire) : !!f.attackHeld;   // v1.0.85: the fire truck's water cannon reads the trigger before 'hands on the wheel' clears it
   try { gcaSkate.control(f); } catch (e) { console.warn('GCA skate:', e); }   // v1.0.200: grabs on the triggers, manuals
   // the spell wheel: time runs slowly while it's open (single player)
@@ -52368,9 +52391,9 @@ function frameBody(now) {
   } else if (fishing.mode && !wheel.isOpen && !carry.held && !corpses.dragging) {
     // v0.7.72: the rod is out: the Attack button fishes (wind up and cast, hook, reel) instead of swinging
     const pressed = input.takeUiEdge('attack'); input.takeUiEdge('heavy'); atkHold = -1;
-    fishing.attackName = attackKeyName();
+    fishing.attackName = input.device === 'touch' ? 'Fish' : attackKeyName();
     fishing.control(real, !!f.attackHeld || pressed, pressed, { you: ctrl.pos, facing: ctrl.facing, hand: handPos,
-      skill: (inv.L.skills && inv.L.skills.fishing) || 10, bait: inv.L.bag.includes(3976) });
+      skill: (inv.L.skills && inv.L.skills.fishing) || 10, bait: gcaWharf.mine() ? gcaWharf.worms > 0 : inv.L.bag.includes(3976) });
     if (fishing.reeling || fishing.state === 'charge') { f.moveX = f.moveY = 0; }   // you stand still while winding up and reeling
   } else if (gcaCritters.holding() && !wheel.isOpen && !vehicles.driving) {
     // v1.0.24: a poop in hand: hold attack to wind up, let go to throw (Looting Legends' small stones)
@@ -53140,7 +53163,7 @@ function updateWorldSystems(dt, wdt, vis, facing) {
   M('carry.update'); carry.update(dt, vis, facing, rig.mode === 'first');
   M('corpses.update'); corpses.update(dt, vis, facing);
   M('grinder.update'); grinder.update(wdt);
-  M('fishing.update'); fishing.update(wdt, ctrl.pos, rodHand, ctrl.facing);
+  M('fishing.update'); try { gcaWharf.tick(); } catch (e) { console.warn('GCA pier:', e); } fishing.update(wdt, ctrl.pos, rodHand, ctrl.facing);
   M('net.update'); netUpdate(wdt);
   fishingSounds();
   M('trees.update'); trees.update(dt, wdt);
@@ -63194,7 +63217,7 @@ const gcaDowntownTown = (() => {
     if (T.builtFor === world || world.rook !== cityData) return; T.builtFor = world; if (T.g) T.g.removeFromParent();
     T.g = new THREE.Group(); T.g.name = 'gca new downtown'; T.doors = []; T.staff = []; T.fount = []; areaGroup.add(T.g);
     for (const f of [monument, bank, club, bowl, alley, jail, hospital, sports, furniture]) try { f(); } catch (e) { console.warn('GCA downtown ' + f.name + ':', e); }
-    gcaIsleTown.build(gcaDowntownTown, T.g); try { gcaFarm.build(gcaDowntownTown, T.g); } catch (e) { console.warn('GCA Moonie\'s farm:', e); }
+    gcaIsleTown.build(gcaDowntownTown, T.g); try { gcaFarm.build(gcaDowntownTown, T.g); } catch (e) { console.warn('GCA Moonie\'s farm:', e); } try { gcaWharf.build(gcaDowntownTown, T.g); } catch (e) { console.warn('GCA pier:', e); }
     for (const m of [gcaBank, gcaJail, gcaTown]) try { m.raise(); } catch (e) { console.warn('GCA downtown inside:', e); }
     world._grid = null;
   }
@@ -63231,6 +63254,150 @@ const gcaDowntownTown = (() => {
   return { T, tick, build, interaction, lot, near, doors, kit, board, look, outside, get on() { return D.on; } };
 })();
 window.gcaDowntownTown = gcaDowntownTown;
+
+// ===================== v1.0.296: the fishing pier, Glitch Bait & Tackle and the fish market (gcaWharf) =====================
+// (owner: "There needs to be a fishing / bait shop where you can buy fishing rod and fishing license so you can fish. The fish can be sold to
+// the fish market. the fishing should already be in here because this is all based off of an early verision of looting legends")
+//  · The fishing itself is Looting Legends' (view/fishing.js) and was always in here, but nothing on the new island sold a rod.
+//  · At the end of the street east of downtown: the bait shop on the left, the fish market on the right, the pier straight ahead.
+//  · You buy by walking up to a thing and pressing Use, so it works the same with a controller, a keyboard or a finger.
+//  · Rods, worms and the catch are in a tackle box of their own (settings.data.gcaTackle), not in the backpack, which has one slot at first.
+//  · With a rod of your own, stand by any open water (pier, beach, the lagoon) and press Use to fish. The best rod you have is the one you get.
+//  · The license is the one the police ask for since v1.0.30: without it you can fish, but a cop who sees you writes a $150 ticket.
+const gcaWharf = (() => {
+  const D = gcaDowntown, X = D.X, Z = D.Z, Y = D.Y, W = { rods: [], inside: null, goods: [] };
+  const RODS = [   // Captain Seahorse's four, at his prices
+    { id: 'training', item: 40060, name: 'training rod', price: 100, note: 'easy fish, short casts', col: 0x3f8f4f },
+    { id: 'rod', item: 2580, name: 'fishing rod', price: 200, note: 'good all round', col: 0x8a5a2b },
+    { id: 'fiber', item: 40061, name: 'fiberglass rod', price: 700, note: 'bigger bar, longer casts', col: 0x2f6fd0 },
+    { id: 'mech', item: 10223, name: 'mechanical rod', price: 2000, note: 'the best there is', col: 0xb02a37 }];
+  const FISH = { 2667: [1, 4, 5], 7159: [1, 3, 9], 7158: [2, 6, 8], 2669: [4, 14, 6], 2670: [.1, .3, 30] };   // pounds from, to, dollars a pound
+  const LICENSE = 50, WORMS = [10, 10];   // ten worms for $10
+  const S = () => { const d = settings.data, t = d.gcaTackle || (d.gcaTackle = {}); t.rods = t.rods || {}; t.fish = t.fish || {}; t.worms = t.worms | 0; return t; };
+  const save = () => { try { settings.save(); } catch (_) {} }, best = () => RODS.filter((r) => S().rods[r.id]).pop() || null, licensed = () => !!settings.data.gcaFishLicense;
+  const inMatch = () => !!(window.gcaBR && gcaBR.on), a = (n) => (/^[aeiou]/.test(n) ? 'an ' : 'a ') + n;
+  const def = (r) => r.def || (r.def = Object.assign({}, itemById(r.item).rod, { col: r.col, tackle: true }));
+  // ---------- the catch ----------
+  const inBag = (id) => { const i = inv.bagIndex(+id); return i < 0 ? 0 : itemById(+id).stack ? inv.count(+id) : inv.L.bag.filter((q) => q === +id).length; };   // fish in the backpack, from before the tackle box
+  function stock() { let n = 0, $ = 0; for (const id in FISH) { const f = S().fish[id], b = inBag(id); if (f) { n += f.n; $ += f.v; } if (b) { n += b; $ += b * bagPrice(id); } } return { n, $ }; }
+  const bagPrice = (id) => Math.max(1, Math.round((FISH[id][0] + FISH[id][1]) / 2 * FISH[id][2]));
+  /** a fish caught with one of these rods: weighed, and into the cooler. Returns what to say */
+  function caught(id, bait) {
+    const t = S(), F = FISH[id] || [1, 2, 5], lb = F[0] + (F[1] - F[0]) * Math.pow(Math.random(), 1.6), v = Math.max(1, Math.round(lb * F[2])), f = t.fish[id] || (t.fish[id] = { n: 0, v: 0 }), big = !(t.big >= lb) && (t.big || 0) > 0; f.n++; f.v += v; t.big = Math.max(t.big || 0, lb);
+    if (bait && t.worms > 0) t.worms--; save(); const s = stock(), it = itemById(id);
+    return `You caught ${a(it.name)}: ${lb.toFixed(1)} lb, worth $${v}.${big ? ' Your biggest yet!' : ''} In the cooler: ${s.n} fish, $${s.$}.${bait && !t.worms ? ' That was your last worm.' : ''}`;
+  }
+  function sell() {
+    const s = stock(); if (!s.n) return; for (const id in FISH) for (let k = inBag(id); k > 0; k--) inv.takeOne(inv.bagIndex(+id)); S().fish = {}; save();
+    gcaBucks.add(s.$, { x: ctrl.pos.x, y: ctrl.pos.y + 2.1, z: ctrl.pos.z }); hud.toast(`🐟 Sold ${s.n} fish for $${s.$}.`, 2.4);
+  }
+  // ---------- buying ----------
+  const pay = (n, what) => { if (inv.spendGold(n)) return true; hud.toast(`${what} is $${n}. You have $${inv.gold}.`, 1.8); return false; };
+  function buyRod(r) {
+    if (S().rods[r.id]) { hud.toast(`You already have the ${r.name}. Stand by open water to use it.`, 2); return; } if (!pay(r.price, 'The ' + r.name)) return; S().rods[r.id] = 1; save(); show();
+    hud.toast(`🎣 You bought ${a(r.name)}. Stand by open water, like the pier outside, and press Use to fish.${licensed() ? '' : ' Get a license at the counter first, or the police write you a ticket.'}`, 4);
+  }
+  function license() { if (licensed()) { hud.toast('Your fishing license is good for life.', 1.6); return; } if (!pay(LICENSE, 'The license')) return; settings.data.gcaFishLicense = true; save(); hud.toast('📄 You have a fishing license. The police will leave you alone.', 2.6); }
+  function worms() { if (!pay(WORMS[1], 'A tub of worms')) return; S().worms += WORMS[0]; save(); hud.toast(`🪱 +${WORMS[0]} worms. You have ${S().worms}. Fish bite much sooner with one on the hook.`, 2.4); }
+  // ---------- fishing ----------
+  const water = (d) => fishing.water(ctrl.pos.x + Math.sin(ctrl.facing) * d, ctrl.pos.z + Math.cos(ctrl.facing) * d, .5);
+  function byWater() { const w = fishing.water(ctrl.pos.x, ctrl.pos.z, .5), own = ctrl.pos.y; if (w != null && own < w + .25) return false; for (const d of [4, 6.5]) { const h = water(d); if (h != null && own > h - .3 && own < h + 7) return true; } return false; }   // not while you swim, or from a roof
+  function start() {
+    const r = best(); if (!r) return; try { if (gcaSkate.held || cityEquipped) selectCityWeapon(''); } catch (_) {} if (catchNet.out) putNetAway(); fishing.toggle(def(r), r.name); W.at = performance.now();
+    hud.toast(`${r.name[0].toUpperCase() + r.name.slice(1)} out. Hold ${input.device === 'touch' ? 'Fish' : attackKeyName()} to cast, let go to throw.${S().worms ? '' : ' No worms, so bites take longer.'}${licensed() ? '' : ' You have no license: watch out for the police.'}`, 3);
+  }
+  const mine = () => fishing.mode && fishing.rodDef && fishing.rodDef.tackle;
+  let btnWas = null; function button() {   // on a phone the Slash button reads Fish while the rod is out
+    const on = !!fishing.mode && document.body.classList.contains('touch'), b = document.getElementById('t-attack'); if (!b || on === (btnWas !== null)) return;
+    if (on) { btnWas = b.textContent; b.textContent = 'Fish'; } else { b.textContent = btnWas; btnWas = null; }
+  }
+  function tick() { button();
+    if (!mine()) return;
+    if (vehicles.driving || vehicles.takeover || health.dead || inMatch() || gcaIsland.riding || gcaPlanes.flying || gcaChopper.flying || gcaUfo.on || (cityEquipped || gcaSkate.held) && performance.now() - W.at > 900) fishing.putAway();
+  }
+  const near = (p, r) => Math.hypot(ctrl.pos.x - X(p[0]), ctrl.pos.z - Z(p[1])) < r && Math.abs(ctrl.pos.y - Y) < 1.5;
+  /** the counters and shelves (before anything else near them) */
+  function shop() {
+    if (!D.here() || !W.inside || vehicles.driving || health.dead || inMatch() || fishing.busy) return null;
+    for (const r of RODS) if (near(r.at, 1.05)) return S().rods[r.id] ? { label: `You have the ${r.name}`, run: () => buyRod(r) } : { label: `Buy the ${r.name} ($${r.price})`, run: () => buyRod(r) };
+    if (near(AT.license, 1.25)) return { label: licensed() ? 'You have a fishing license' : `Buy a fishing license ($${LICENSE})`, run: license };
+    if (near(AT.worms, 1.25)) return { label: `Buy ${WORMS[0]} worms ($${WORMS[1]}), you have ${S().worms}`, run: worms };
+    if (near(AT.sell, 2)) { const s = stock(); return s.n ? { label: `Sell ${s.n} fish ($${s.$})`, run: sell } : { label: 'Talk to the fishmonger', run: () => hud.toast(best() ? '"Bring me what you catch. I buy all of it."' : '"I buy any fish you catch. The bait shop across the way has rods."', 2.6) }; }
+    return null;
+  }
+  /** the rod, by the water (after everything else) */
+  function rod() {
+    if (vehicles.driving || health.dead || inMatch() || gcaIsland.riding || carry.held || corpses.dragging) return null;
+    if (mine()) return fishing.state === 'ready' ? { label: 'Put the fishing rod away', run: () => fishing.putAway() } : null;
+    const r = !fishing.mode && best(); return r && byWater() ? { label: `Fish here (${r.name})`, run: start } : null;
+  }
+  // ---------- the place. u east, v south of the monument, like everything in gcaDowntown ----------
+  const SHOP = D.PLOTS.bait, MARKET = D.PLOTS.fishmarket, PIER = { u0: 394, u1: 440, half: 2.4, head: 431, wide: 7.5 }, MID = (SHOP.u0 + SHOP.u1) / 2, AT = { license: [MID - 2, -19.2], worms: [MID + 2.1, -19.2], sell: [MID, 14.1] };
+  const LAMPS = [[PIER.u0 + 10, -PIER.half], [PIER.u0 + 22, PIER.half], [PIER.head + .1, -PIER.wide], [PIER.head + .1, PIER.wide]];   // on the pier; gcaNightLights lights them
+  RODS.forEach((r, i) => { r.at = [SHOP.u0 + 1.5, -20.6 + i * 2.1]; });
+  function build(K, group) {
+    const L = K.look(), M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .75 }, o || {})), B = K.board; W.goods = [];
+    const planks = (base, dark, across) => M(0xffffff, { roughness: .85, map: D.tex(256, (c) => { for (let i = 0; i < 8; i++) { const l = Math.random() * 7 - 3; c.fillStyle = `hsl(${base[0]},${base[1]}%,${base[2] + l}%)`; across ? c.fillRect(0, i * 32, 256, 32) : c.fillRect(i * 32, 0, 32, 256); c.fillStyle = dark; across ? c.fillRect(0, i * 32, 256, 2.5) : c.fillRect(i * 32, 0, 2.5, 256); } for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(30,20,10,${Math.random() * .09})`; const x = Math.random() * 256, y = Math.random() * 256, n = 12 + Math.random() * 40; across ? c.fillRect(x, y, n, 1) : c.fillRect(x, y, 1, n); } }, 2) });
+    const teal = planks([188, 34, 42], 'rgba(5,35,40,.55)', true), cream = M(0xf3ead6), navy = planks([212, 42, 33], 'rgba(5,15,40,.55)', true), deck = planks([32, 27, 50], 'rgba(35,22,10,.6)', false), timber = M(0x6e5238, { roughness: .95 }), rope = M(0xd9c49a, { roughness: 1 }), inner = planks([36, 34, 72], 'rgba(90,65,35,.35)', false), ice = M(0xa9cfe2, { roughness: .35 }), red = M(0xd8402f), orange = M(0xf2792b), cv = (r, h, n = 12) => new THREE.CylinderGeometry(r, r, h, n);
+    const fish = (id, size, u, y, v, rot, to) => { const f = makeFish(FISH_KINDS.find((q) => q.id === id)); f.scale.setScalar(size); f.position.set(X(u), Y + y, Z(v)); f.rotation.set(...rot); to.add(f); return f; }, sign = (k, t, w, h, bg, fg, e, u, y, v, turn) => k.sign(B(t, w, h, bg, fg, e), u, y, v, turn);
+    // ----- the bait shop
+    { const p = SHOP, k = K.kit('gca bait shop', 'shop'), H = 3.9, s = p.v1 + .16;
+      K.outside(k, p, { h: 4.9, ceil: H, wall: teal, trim: cream, base: L.stone, solid: true, frame: cream, door: { side: 's', u: MID, w: 2.6, h: 2.6 }, windows: [[1, 2.7, 1.7, 3]] }); K.doors(MID, p.v1 - .1, 2.6, 2.6);
+      k.box(MID - 5.1, 4.55, s, MID + 5.1, 6.7, s + .16, cream, true); sign(k, [{ t: 'GLITCH BAIT & TACKLE', k: 1.3, c: '#ffe9a8' }, { t: 'RODS · WORMS · FISHING LICENSES', k: .6, c: '#ffffff' }], 9.8, 1.9, '#12505a', '#fff', .45, MID, 5.62, s + .18, 0);
+      for (let i = 0; i < 8; i++) { const u = MID - 3.2 + i * .8; k.box(u, 2.95, s, u + .8, 3.03, s + 1.5, i % 2 ? cream : red); k.box(u, 2.75, s + 1.44, u + .8, 2.98, s + 1.5, i % 2 ? cream : red); } for (const u of [MID - 3.1, MID + 3.1]) k.mesh(cv(.05, 2.95, 8), L.white, u, 1.47, s + 1.4, .06, 2.9);
+      { const f = fish(2669, 3.4, MID, 6.0 + 1.5, s - .25, [0, Math.PI / 2, 0], k.g); f.name = 'sign fish'; k.box(MID - .06, 6.6, s - .3, MID + .06, 7.2, s - .2, L.steel); }   // the big pike on the roof
+      // inside
+      k.box(p.u0, -.3, p.v0, p.u1, .03, p.v1, L.boards); k.solid(p.u0, -.3, p.v0, p.u1, .03, p.v1); k.box(p.u0, H - .06, p.v0, p.u1, H, p.v1, L.ceil);
+      for (const q of [[p.u0, p.v0, p.u0 + .05, p.v1], [p.u1 - .05, p.v0, p.u1, p.v1], [p.u0, p.v0, p.u1, p.v0 + .05], [p.u0, p.v1 - .05, MID - 1.4, p.v1], [MID + 1.4, p.v1 - .05, p.u1, p.v1]]) k.box(q[0], 0, q[1], q[2], H, q[3], inner);
+      k.box(MID - 3.6, 0, -20.6, MID + 3.6, 1, -19.9, teal, true); k.box(MID - 3.7, 1, -20.7, MID + 3.7, 1.07, -19.8, L.wood);
+      sign(k, [{ t: 'FISHING LICENSES', k: 1, c: '#ffe9a8' }, { t: '$' + LICENSE + ' · GOOD FOR LIFE', k: .75 }], 2.3, .62, '#12505a', '#fff', .5, AT.license[0], .58, -19.88, 0); sign(k, [{ t: 'LIVE WORMS', k: 1, c: '#ffe9a8' }, { t: WORMS[0] + ' FOR $' + WORMS[1], k: .75 }], 2.3, .62, '#7a3b1f', '#fff', .5, AT.worms[0], .58, -19.88, 0);
+      k.box(AT.license[0] - .35, 1.07, -20.45, AT.license[0] + .1, 1.1, -20.1, L.white); k.box(AT.license[0] + .25, 1.07, -20.5, AT.license[0] + .7, 1.34, -20.15, L.dark); for (let i = 0; i < 5; i++) { const u = AT.worms[0] - .7 + i * .35; k.mesh(new THREE.CylinderGeometry(.13, .11, .17, 12), i % 2 ? L.white : orange, u, 1.155, -20.25); k.mesh(cv(.115, .02), L.soil, u, 1.245, -20.25); }
+      for (const y of [1.25, 1.95, 2.65]) { k.box(MID - 4, y, p.v0 + .05, MID + 4, y + .05, p.v0 + .45, L.wood); for (let i = 0; i < 15; i++) { const u = MID - 3.75 + i * .53, c = [red, orange, L.gold, navy, L.leaf, L.white][(i * 5 + Math.round(y * 9)) % 6], w = .14 + (i * 7 % 3) * .03; k.box(u - w, y + .05, p.v0 + .1, u + w, y + .24 + (i % 4) * .06, p.v0 + .38, c); } }
+      // four rods on the west wall, each with its price
+      k.box(p.u0 + .05, .45, -21.6, p.u0 + .2, .6, -13.3, L.wood); k.box(p.u0 + .05, 1.75, -21.6, p.u0 + .16, 1.87, -13.3, L.wood); RODS.forEach((r) => { const g = makeRod({ col: r.col }); g.scale.setScalar(1.35); g.position.set(X(p.u0 + .28), Y + .62, Z(r.at[1])); g.rotation.set(0, Math.PI / 2, 0); k.g.add(g); r.mesh = g; sign(k, [{ t: r.name.toUpperCase(), k: .8 }, { t: '$' + r.price, k: 1, c: '#ffe9a8' }, { t: r.note, k: .5 }], 1.8, .72, '#12505a', '#fff', .5, p.u0 + .1, 3.3, r.at[1], Math.PI / 2); });
+      // the east side: a tackle table, life rings, oars, a stuffed pike over the door
+      k.box(p.u1 - 2.7, 0, -18, p.u1 - 1.3, .85, -14.6, L.wood, true); k.box(p.u1 - 2.8, .85, -18.1, p.u1 - 1.2, .9, -14.5, cream); for (let i = 0; i < 12; i++) { const u = p.u1 - 2.5 + (i % 3) * .5, v = -17.7 + Math.floor(i / 3) * .9; k.mesh(new THREE.SphereGeometry(.09, 12, 8), i % 2 ? red : orange, u, .99, v); k.mesh(new THREE.SphereGeometry(.095, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2), L.white, u, .99, v); }
+      for (const v of [-20.6, -18.9]) { const r = k.mesh(new THREE.TorusGeometry(.34, .09, 10, 22).rotateY(Math.PI / 2), L.white, p.u1 - .14, 2.3, v); for (let i = 0; i < 4; i++) { const t = i * Math.PI / 2 + .78; k.mesh(new THREE.SphereGeometry(.115, 10, 8), red, p.u1 - .15, 2.3 + Math.sin(t) * .34, v + Math.cos(t) * .34); } }
+      for (const v of [-16.9, -16.3]) { k.mesh(cv(.025, 2, 8), L.wood, p.u1 - .15, 1.6, v); k.box(p.u1 - .17, 2.3, v - .09, p.u1 - .13, 2.95, v + .09, red); } k.box(MID - 1.1, 2.85, p.v1 - .14, MID + 1.1, 3.55, p.v1 - .05, L.wood); fish(2669, 1.7, MID, 3.2, p.v1 - .28, [0, Math.PI / 2, 0], k.g);
+      k.box(p.u1 - 1.2, 0, p.v1 - 1.4, p.u1 - .3, .5, p.v1 - .5, M(0x2f6fd0), true); k.box(p.u1 - 1.24, .5, p.v1 - 1.44, p.u1 - .26, .62, p.v1 - .46, L.white);
+      k.light(MID - 2.5, 3.3, -17, 0xfff0d8, 9, 13); k.light(MID + 2.8, 3.3, -17.5, 0xfff0d8, 9, 13); W.inside = k.done(); K.T.staff.push({ u: MID, v: -21.6, a: 0, o: { shirt: '#f2c14e', pants: '#2f4a5e', shoes: '#3a2a1c' }, r: 34 }); }
+    // ----- the fish market: an open front with the catch on ice
+    { const p = MARKET, k = K.kit('gca fish market', 'shop'), H = 4, n = p.v0 - .16;
+      K.outside(k, p, { h: 5, ceil: H, wall: navy, trim: cream, base: L.stone, solid: true, frame: cream, door: { side: 'n', u: MID, w: 9, h: 3.1 }, windows: [] });
+      k.box(MID - 5.1, 4.55, n - .16, MID + 5.1, 6.7, n, cream, true); sign(k, [{ t: 'FISH MARKET', k: 1.3, c: '#ffffff' }, { t: 'WE BUY YOUR CATCH', k: .6, c: '#ffd43b' }], 9.8, 1.9, '#1c3f6e', '#fff', .45, MID, 5.62, n - .18, Math.PI);
+      for (let i = 0; i < 12; i++) { const u = MID - 4.8 + i * .8; k.box(u, 3.35, n - 1.9, u + .8, 3.43, n, i % 2 ? cream : navy); k.box(u, 3.12, n - 1.9, u + .8, 3.38, n - 1.84, i % 2 ? cream : navy); } for (const u of [MID - 4.7, MID + 4.7]) k.mesh(cv(.05, 3.35, 8), L.white, u, 1.67, n - 1.8, .06, 3.3);
+      k.box(p.u0, -.3, p.v0, p.u1, .03, p.v1, L.tile); k.solid(p.u0, -.3, p.v0, p.u1, .03, p.v1); k.box(p.u0, H - .06, p.v0, p.u1, H, p.v1, L.ceil); for (const q of [[p.u0, p.v0, p.u0 + .05, p.v1], [p.u1 - .05, p.v0, p.u1, p.v1], [p.u0, p.v1 - .05, p.u1, p.v1], [p.u0, p.v0, MID - 4.5, p.v0 + .05], [MID + 4.5, p.v0, p.u1, p.v0 + .05]]) k.box(q[0], 0, q[1], q[2], H, q[3], L.white);
+      k.box(MID - 1.5, 0, 15.3, MID + 1.5, 1.02, 16, navy, true); k.box(MID - 1.6, 1.02, 15.2, MID + 1.6, 1.08, 16.1, L.steel); k.mesh(cv(.2, .05, 18), L.steel, MID + .7, 1.2, 15.65); k.box(MID + .5, 1.08, 15.5, MID + .9, 1.18, 15.8, L.white); k.box(MID + .55, 1.3, 15.9, MID + .85, 1.6, 15.95, L.white); k.box(MID - 1, 1.08, 15.45, MID - .45, 1.36, 15.85, L.dark);
+      for (const s of [-1, 1]) { const u0 = MID + s * 3.4; k.box(u0 - 1.6, 0, 13.6, u0 + 1.6, .78, 15.6, L.steel, true); k.box(u0 - 1.7, .78, 13.5, u0 + 1.7, .98, 13.6, cream); k.box(u0 - 1.7, .78, 15.6, u0 + 1.7, .98, 15.7, cream); for (const q of [-1.7, 1.6]) k.box(u0 + q, .78, 13.5, u0 + q + .1, .98, 15.7, cream); k.box(u0 - 1.6, .78, 13.6, u0 + 1.6, .92, 15.6, ice);
+        for (let i = 0; i < 40; i++) k.mesh(new THREE.OctahedronGeometry(.045 + (i % 3) * .018), ice, u0 - 1.52 + (i * 37 % 101) / 101 * 3.04, .94, 13.68 + (i * 53 % 97) / 97 * 1.84);
+        const rows = s < 0 ? [[2667, .62, 6], [7159, .5, 7], [2667, .6, 6]] : [[7158, .66, 6], [2669, .98, 4], [2670, .22, 10]]; rows.forEach(([id, size, n2], j) => { for (let i = 0; i < n2; i++) fish(id, size, u0 - 1.35 + 2.7 * i / (n2 - 1), .98, 14.12 + j * .58, [0, .25 - (i % 3) * .1, Math.PI / 2 - .12], k.g); }); }
+      const T = ['FISH', 'GREEN PERCH', 'RAINBOW TROUT', 'NORTHERN PIKE', 'SHRIMP'], I = [2667, 7159, 7158, 2669, 2670]; sign(k, [{ t: 'TODAY WE PAY', k: 1.1, c: '#ffd43b' }, ...T.map((t, i) => ({ t: `${t}   $${FISH[I[i]][2]} / LB`, k: .8 }))], 4.6, 1.75, '#20303a', '#ffffff', .5, MID, 3.02, p.v1 - .07, Math.PI);
+      for (const u of [p.u0 + .9, p.u1 - .9]) { k.box(u - .5, 0, p.v1 - 1.3, u + .5, .6, p.v1 - .5, orange, true); k.box(u - .45, .6, p.v1 - 1.25, u + .45, .68, p.v1 - .55, ice); }
+      k.light(MID - 3, 3.4, 15, 0xf2f8ff, 9, 13); k.light(MID + 3, 3.4, 15, 0xf2f8ff, 9, 13); W.market = k.done(); K.T.staff.push({ u: MID, v: 17.2, a: Math.PI, o: { shirt: '#f4f4f0', pants: '#1c3f6e', shoes: '#ffffff' }, r: 34 }); }
+    // ----- the pier
+    { const k = K.kit('gca fishing pier', 'dock'), q = PIER, top = .06, bed = (u, v) => world.terrainHeight(X(u), Z(v)) - Y, post = (u, v, h) => { const b = Math.min(-.4, bed(u, v)) - .4; k.mesh(cv(.15, h - b, 10), timber, u, (h + b) / 2, v); };
+      k.box(q.u0, top - .16, -q.half, q.head, top, q.half, deck); k.solid(q.u0, top - .5, -q.half, q.head, top, q.half); k.box(q.head, top - .16, -q.wide, q.u1, top, q.wide, deck); k.solid(q.head, top - .5, -q.wide, q.u1, top, q.wide); for (const s of [-1, 1]) k.box(q.u0, top - .42, s * (q.half - .25) - .1, q.head, top - .16, s * (q.half - .25) + .1, timber); for (const v of [-q.wide + .3, 0, q.wide - .3]) k.box(q.head, top - .42, v - .1, q.u1, top - .16, v + .1, timber);
+      for (let u = q.u0 + 4; u < q.head; u += 6) for (const s of [-1, 1]) post(u, s * (q.half + .05), 1.1); for (const u of [q.head + .1, q.u1]) for (const v of [-q.wide, 0, q.wide]) if (v || u === q.u1) post(u, v, v ? 1.1 : .5);
+      // a rail down both sides and across the ends; the seaward side is open, to fish from
+      const rail = (u0, v0, u1, v1) => { const alongU = u1 - u0 > v1 - v0; for (const y of [.55, 1]) k.box(u0 - (alongU ? 0 : .04), y, v0 - (alongU ? .04 : 0), u1 + (alongU ? 0 : .04), y + .08, v1 + (alongU ? .04 : 0), L.wood); k.solid(u0 - .06, 0, v0 - .06, u1 + .06, 1.05, v1 + .06, 'fence'); };
+      for (const s of [-1, 1]) { rail(q.u0 + 4, s * q.half, q.head, s * q.half); rail(q.head, s * q.wide, q.u1, s * q.wide); const v = [s * q.half, s * q.wide].sort((x, y) => x - y); rail(q.head, v[0], q.head, v[1]); }
+      for (const [u, v] of LAMPS) { k.mesh(cv(.06, 2.7, 8), L.dark, u, 2.2, v); k.mesh(new THREE.SphereGeometry(.19, 14, 10), L.lamp, u, 3.65, v); k.mesh(new THREE.ConeGeometry(.3, .18, 14), L.dark, u, 3.86, v); }
+      // benches, buckets, rope, crates and a sign
+      for (const s of [-1, 1]) { const v = s * 4.6, u = q.head + 1.1; k.box(u - .25, .45, v - 1, u + .25, .52, v + 1, L.wood); k.box(u - .3, .62, v - 1, u - .24, .95, v + 1, L.wood); for (const a of [-.8, .8]) k.box(u - .2, top, v + a - .05, u + .2, .45, v + a + .05, L.dark); k.solid(u - .3, 0, v - 1, u + .25, .52, v + 1); k.mesh(new THREE.CylinderGeometry(.19, .15, .34, 14), s > 0 ? L.steel : M(0x2f6fd0), q.u1 - 1, top + .17, s * 3.2); }
+      for (const [u, v, h] of [[q.u0 + 1, -q.half - 1.4, .7], [q.u0 + 1.1, -q.half - 2.2, .55], [q.u0 + .9, -q.half - 1.8, 0]]) if (h) { k.box(u - .4, 0, v - .36, u + .4, h, v + .36, L.wood, true); k.box(u - .42, h - .08, v - .38, u + .42, h, v + .38, timber); } for (let i = 0; i < 3; i++) k.mesh(new THREE.TorusGeometry(.3 - i * .02, .045, 7, 22).rotateX(Math.PI / 2), rope, q.head + 1, top + .05 + i * .08, -2.9);
+      for (const s of [-1, 1]) { k.mesh(cv(.13, 3.9, 10), timber, q.u0, 1.95, s * 2.9, .15, 3.8); k.mesh(new THREE.SphereGeometry(.17, 12, 8), rope, q.u0, 3.95, s * 2.9); } k.box(q.u0 - .08, 2.95, -2.9, q.u0 + .08, 3.85, 2.9, timber); for (const t of [-1, 1]) sign(k, [{ t: 'GLITCH CITY PIER', k: 1.2, c: '#ffe9a8' }, { t: 'FISHING WITH A LICENSE ONLY', k: .6 }], 5.4, .82, '#12505a', '#fff', .45, q.u0 + t * .1, 3.4, 0, t * Math.PI / 2);
+      // the square in front: planters and benches out of the way of the two doors, and a sign at the street
+      for (const u of [352.5, 378, 388]) for (const s of [-1, 1]) { const v = s * 8.6; k.box(u - .9, 0, v - .9, u + .9, .5, v + .9, L.stone, true); k.box(u - .78, .45, v - .78, u + .78, .55, v + .78, L.soil); for (const [a, b, r] of [[-.3, -.3, .48], [.35, .1, .42], [-.1, .4, .4]]) k.mesh(new THREE.IcosahedronGeometry(r, 1), a > 0 ? L.leaf : L.hedge, u + a, .85, v + b); }
+      k.mesh(cv(.07, 3.4, 8), L.steel, 350, 1.7, -4.5, .09, 3.4); for (const t of [0, Math.PI]) sign(k, [{ t: 'Bait & Tackle', k: 1 }, { t: 'Fish Market · Pier', k: 1 }], 3.2, 1, '#14633a', '#ffffff', .3, 350 + (t ? .09 : -.09), 2.9, -4.5, t ? Math.PI / 2 : -Math.PI / 2); k.done(); }
+    show();
+  }
+  function show() { for (const r of RODS) if (r.mesh) r.mesh.visible = !S().rods[r.id]; }   // the one you bought is gone from the wall
+  const places = () => W.inside ? [['Glitch Bait & Tackle', MID, -14, 'shop', '🎣'], ['Fish market', MID, 16, 'shop', '🐟'], ['Fishing pier', 436, 0, 'fun', '⚓']].map(([n, u, v, cat, icon]) => ({ n, x: X(u), z: Z(v), cat, icon })) : [];
+  /** the insides are only drawn near by */
+  let far = 0; function cull() { const t = performance.now(); if (t < far || !W.inside) return; far = t + 400; const d = Math.hypot(ctrl.pos.x - X(MID), ctrl.pos.z - Z(0)); for (const g of [W.inside, W.market]) for (const o of g.children) if (o.isGroup && o.name !== 'sign fish') { if (!RODS.some((r) => r.mesh === o && S().rods[r.id])) o.visible = d < 70; } }
+  return { W, lamps: () => D.here() ? LAMPS.map(([u, v]) => ({ x: X(u), y: Y + .06, z: Z(v), head: Y + 3.65, d: 0, pool: 0 })) : [], RODS, AT, S, build, tick: () => { tick(); cull(); }, shop, rod, caught, stock, sell, places, best, mine, get worms() { return S().worms; } };
+})();
+window.gcaWharf = gcaWharf;
 
 // ===================== v1.0.258: street things break: light poles, park benches, the gas station =====================
 // (L: "Light poles should be damageable, so if you run into them, you should knock them down. Still slow down your vehicle a bit ...
@@ -66023,7 +66190,7 @@ const gcaMap=(()=>{
     const bank=q(()=>[].concat(gcaBucks.places()||[]).find(p=>p.kind==='bank'));if(bank)add(P('Bank',bank.x,bank.z,'law','$'));
     const gs=q(()=>gcaArms.A.shop&&gcaArms.A.shop.door);if(gs)add(P('Gun shop',gs.x,gs.z,'shop','⌖'));
     for(const S of q(()=>gcaGear.G.shops)||[]){const v=S.spots&&S.spots.skate;if(v)add(P('Shred Shack ('+(S.label||'shop')+')',v.x,v.z,'shop','⛸'));}
-    if(gcaDowntown.here()){const D=gcaDowntown;add(P('Monument Circle',D.C.x,D.C.z,'place','★'));add(P('Glitch Lanes bowling',D.X(-30),D.Z(60),'fun','●'));add(P('Parking',D.X(38),D.Z(66),'place','P'));add(P('Helipad',D.X(D.HELI.u),D.Z(D.HELI.v),'place','H'));for(const p of gcaIsleTown.places())add(p);}
+    if(gcaDowntown.here()){const D=gcaDowntown;add(P('Monument Circle',D.C.x,D.C.z,'place','★'));add(P('Glitch Lanes bowling',D.X(-30),D.Z(60),'fun','●'));add(P('Parking',D.X(38),D.Z(66),'place','P'));add(P('Helipad',D.X(D.HELI.u),D.Z(D.HELI.v),'place','H'));for(const p of gcaIsleTown.places())add(p);for(const p of gcaWharf.places())add(p);}
     const gx=q(()=>gcaGolf.R.ext);if(gx)add(P('Glitch Greens golf',gx.x,gx.z,'fun','⛳'));
     const bw=q(()=>gcaBowl.B.ext);if(bw)add(P('Glitch Lanes bowling',bw.x,bw.z,'fun','●'));
     const cd=q(()=>gcaTown.clubDoor());if(cd)add(P('Hip Hugger',cd.x,cd.z,'fun','♥'));

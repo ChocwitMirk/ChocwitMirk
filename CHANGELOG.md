@@ -1,3 +1,18 @@
+## 2027-01-01 19:57 ET · Claude · GCA V1 v1.0.296: a pier, a bait shop and a fish market
+CM: "There needs to be a fishing / bait shop where you can buy fishing rod and fishing license so you can fish. The fish can be sold to the fish market. the fishing should already be in here because this is all based off of an early verision of looting legends"
+- **The fishing was still in the game**, but nothing in the new city sold a rod. Casting, bites and reeling are the same as in Looting Legends.
+- **Glitch Bait & Tackle**, on the shore straight east of downtown: training rod $100, fishing rod $200, fiberglass rod $700, mechanical rod $2000, fishing license $50, 10 worms $10. Walk up to what you want and press Use.
+- **Fish market** across the square buys everything in your cooler by the pound, and fish in your backpack too: perch $9, trout $8, pike $6, other fish $5, shrimp $30.
+- **Pier** with lamps at night. You can also fish from the shore and the park's lagoon: stand by open water and press Use. Worms make fish bite sooner.
+- **License:** you can fish without one, but an officer who sees you gives you a star and a $150 ticket (that rule was already in the game).
+- Rods, worms and the catch have their own tackle box and are saved. Any bought rod works at any fishing skill.
+- New fish and rod models, a line that hangs in a curve, a bigger bobber. All three places are on the map.
+- On a phone the attack button can now be held to cast and reel, and reads Fish while the rod is out.
+- How: new module `gcaWharf`, hooks in `Fishing`, `gcaIsle` and `gcaNightLights`. The old city (`?city=old`) has no new buildings and its rods work as before.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless (software graphics): buying everything, casting, catching and selling, worms used up, prompts on the pier, shore and lagoon and none in town, walking into both shops, the officer with and without a license, rod put away in a match, the map, day and night, a phone-sized screen with its own button held, tackle kept after a reload, the old city. Not tested: a real phone or controller, the sounds by ear, online with others, the beaches.
+- Rollback revision: `42a25d6` (v1.0.294). Branch `claude/gca-v1.0.296-fishing`.
+
 ## 2027-01-01 18:18 ET · Claude · GCA V1 v1.0.294: Versus in God Mode, 2 to 4 teams
 CM: "the "god mode" should have a verses game where the city is half blue people and half red people. (up to 4 teams, will split city between each team evenly)"
 - **New option on God Mode, Game:** Together (as before) or Versus with 2, 3 or 4 teams: blue, red, green, yellow.
