@@ -1,3 +1,14 @@
+## 2027-01-01 21:56 ET · Claude · It's Just a Dream: three flashes, tidier words, a real Christmas tree
+Author's yes, 1 January 9:56 pm.
+
+- **The three ladies:** the lights flash exactly three times now.
+- **Words never sit on top of each other.** Door prompts and captions move out of the way of the handwriting, a new line waits until the last one has been read, and lines no longer read backwards from behind.
+- **Graphics:** a proper Christmas tree, steamed-up bathroom mirrors, and Nana's hair in rolled curls.
+- **Fixed:** an error when trying the far double doors on the way back to Hallway E. Memory that was never given back each time a level started again.
+- Files: `games/its-just-a-dream/` (`js/` only), its `AGENTS.md`.
+- Checked headless: the whole game played by script to the credits, all 29 transitions, a slow walk through every level, about 150 usable things tried once each, and words at desktop and phone sizes. No errors, nothing overlapping. Not checked: on the author's PC, a real phone or controller, or by ear.
+- Rollback revision: `539e91d3`. Branch `claude/dream-polish`.
+
 ## 2027-01-01 21:05 ET · Claude · GCA V1 v1.0.304: riding mowers are a rare find, and have no door
 CM: "there needs to be less lawn mowers on the free map, they need to be a somehwat rare vehcile to find. [...] there is also a door animation thats happening on lawn mowers that doesnt need to happen because the lawn mowers dont have doors"
 - **Two riding mowers on the whole island** instead of nine. They stand by two different houses every day, never downtown, and far from each other. Everybody online gets the same two.

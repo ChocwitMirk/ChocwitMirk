@@ -171,7 +171,7 @@ export function buildStage(n, renderer) {
     if (n === 2) { [[15.8, 7.2], [17.1, 7.0], [18.4, 7.2], [16.4, 8.6], [17.9, 8.5]].forEach(([x, z], i) => sit(x, z, Math.PI + (17.4 - x) * -.12, { i, plate: 1 + i % 4 })); sit(26.9, 6.9, -Math.PI / 2, { i: 2, plate: 3 }); }
     if (n <= 1 && !first) { b.push([23.35, 0, 6.6], [0, -2.0, 0]); P.wheelchair(b); b.pop(); box(23.35, 6.6, .7, .7); b.push([23.3, 0, 9.15], [0, 1.57, 0]); P.trolley(b); b.pop(); box(23.3, 9.15, .74, .5); }
     // washroom: 19.2..25.2, 14.4..19.2
-    for (const x of [20.4, 21.6, 22.8]) { b.push([x, 0, 14.75]); P.sink(b); b.pop(); box(x, 14.7, .5, .5); b.push([x, 1.5, 14.48]); b.add('metal', rbox(.42, .56, .02, .008), [0, 0, 0], undefined, 1, n ? 0x4f5652 : 0xaebfc4); b.pop(); } b.add('blob', new THREE.PlaneGeometry(1.15, 2.1), [19.78, .012, 17.55], [-Math.PI / 2, 0, 0]); box(19.78, 17.55, .85, 1.75); b.push([20.42, 1.35, 18.46], [0, Math.PI / 2, 0]); P.curtain(b, .46, 2.1, n === 2 ? 0x8a8a70 : 0xd9e2d6); b.pop();
+    for (const x of [20.4, 21.6, 22.8]) { b.push([x, 0, 14.75]); P.sink(b); b.pop(); box(x, 14.7, .5, .5); b.push([x, 1.5, 14.48]); P.mirror(b, .42, .56, n === 2 ? 1 : 0); b.pop(); } b.add('blob', new THREE.PlaneGeometry(1.15, 2.1), [19.78, .012, 17.55], [-Math.PI / 2, 0, 0]); box(19.78, 17.55, .85, 1.75); b.push([20.42, 1.35, 18.46], [0, Math.PI / 2, 0]); P.curtain(b, .46, 2.1, n === 2 ? 0x8a8a70 : 0xd9e2d6); b.pop();
     b.push([24.6, 0, 18.5], [0, 2.4, 0]); P.wheelchair(b); b.pop(); box(24.6, 18.5, .7, .7);
     if (n === 1) { b.add('metal', rbox(.4, .02, .14, .006), [21.6, .885, 14.62], undefined, 1, 0xb5b9b8); }
     if (n === 2) { // the hairdresser's, room 4: 7.2..12, 4.8..10.8
@@ -223,7 +223,7 @@ export function buildStage(n, renderer) {
 
   // ---------- doors, things to find, things the child thinks ----------
   const thing = (fill, p, r = [0, 0, 0], s = 1) => { const g = P.dyn(mats, fill); g.position.set(...p); g.rotation.set(r[0], r[1], r[2], 'YXZ'); g.scale.setScalar(s); plan.sample(p[0], p[1] + .15, p[2], g.userData.u); group.add(g); return g; };
-  S.make = { glasses: b => P.glasses(b), teeth: b => P.teeth(b), hair: b => P.perm(b, 0xe3dfd8, 100), plate: b => b.add('pic', P.plate(0, .125)) }; S.thing = thing;
+  S.make = { glasses: b => P.glasses(b), teeth: b => P.teeth(b), hair: b => P.wig(b), plate: b => b.add('pic', P.plate(0, .125)) }; S.thing = thing;
   // where each part goes on the pillow (you are laying out a face, looking up)
   for (let i = 1; i < 5; i++) S.make['p' + i] = b => b.add('pic', P.plate(i, .125));
   S.lay = { plate: [[0, .755, .0], [-1.35, Math.PI, 0]], glasses: [[0, .79, .022], [-1.35, Math.PI, 0]], teeth: [[0, .775, -.082], [-1.3, Math.PI, 0]], hair: [[0, .745, .06], [-1.45, Math.PI, 0]] };
@@ -239,5 +239,5 @@ export function buildStage(n, renderer) {
   if (n === 2 || maze || L.nurse || n === 31 || first && !arrive) { S.nurse = P.nurse(mats); group.add(S.nurse); if (first || again || n === 31) S.nurse.visible = false; }
   if (n === 4) { S.nana = P.nana(mats, {}); S.nana.visible = false; S.nana.position.set(1.5, 0, S.bed.z); group.add(S.nana); for (const u of S.nana.userData.us) plan.sample(S.nana.position.x, 1.2, S.nana.position.z, u); }
   S.start ||= n === 5 ? [2.35, 4.4] : n === 4 ? [3.0, 1.0] : [4.25, 1.8]; S.look ||= n === 0 ? [1.5, .6, 4.6] : n === 5 ? [3.5, 1.05, 1.2] : n === 4 ? [2.2, .9, 24] : maze ? [6, 1.1, 2.4] : [1.5, .7, 5.2];
-  S.word = word; S.dispose = () => { group.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); mats.dispose(); S.gridTex.dispose(); S.sun?.shadow.map?.dispose(); }; S.gridTex = plan.gridTex(); return S;
+  S.word = word; S.dispose = () => { group.traverse(o => { o.geometry?.dispose(); o.skeleton?.dispose(); for (const M of [].concat(o.material || [])) { for (const k in M) { const t = M[k]; if (t && (t.isCanvasTexture || t.isDataTexture)) t.dispose(); } M.dispose?.(); } }); /* drawn pictures and bones too, or every restart leaves some behind. One that is shared is only sent to the graphics card again when it is needed */ mats.dispose(); S.gridTex.dispose(); S.sun?.shadow.map?.dispose(); }; S.gridTex = plan.gridTex(); return S;
 }

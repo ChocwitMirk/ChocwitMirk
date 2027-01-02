@@ -43,7 +43,7 @@ export function head({ gape = 0, blank = 0, skin = 0xd9b49a, old = 1 } = {}) {
 export function perm(b, col = 0xd8d4cf, n = 95) {
   for (let i = 0; i < n; i++) { const a = i * 2.39996, y = 1 - i / n * 1.25, r = Math.sqrt(Math.max(0, 1 - y * y)), x = Math.cos(a) * r, z = Math.sin(a) * r; if (z > .42 && y < .62) continue; b.add('cloth', sph(.021 + (i * 7 % 5) * .0022, 8, 6), [x * .082, y * .113 + .012, z * .1 - .006], [0, 0, 0], 1, col); }
 }
-export const glasses = b => Pc.glasses(b);
+export const glasses = b => Pc.glasses(b), wig = b => Pc.wig(b), mirror = (...a) => Pc.mirror(...a);
 export function teeth(b, open = .02) { if (Pc.teeth(b)) return; for (const s of [1, -1]) for (let i = 0; i < 12; i++) { const a = -1.25 + i / 11 * 2.5, x = Math.sin(a) * .03, z = Math.cos(a) * .032; b.add('paint', rbox(.0068, .011, .006, .002, 1), [x, s * (open / 2 + .005), z], [0, a, 0], 1, 0xf1e8cf); b.add('skin', sph(.0062, 7, 5), [x * 1.01, s * (open / 2 + .013), z], [0, a, 0], [1, 1, .9], 0xc4545a); } }
 
 const bob = (b, x, z, w, d) => b.add('blob', quad(w, d), [x, .012, z], [-Math.PI / 2, 0, 0]);
