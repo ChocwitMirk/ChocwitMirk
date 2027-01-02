@@ -3,6 +3,14 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.254 (2027-01-02)
+
+- Nothing hostile above ground has its home within 25 m of where new players stand ([1592](https://github.com/ChocwitMirk/ChocwitMirk/pull/1592)).
+- The line breaks on a turtle: the character is at the pier it was swimming to. The owner of a field that became plain ground after 30 days is told once ([1594](https://github.com/ChocwitMirk/ChocwitMirk/pull/1594)).
+- News after signing in waits until the page can show it ([1592](https://github.com/ChocwitMirk/ChocwitMirk/pull/1592), [1589](https://github.com/ChocwitMirk/ChocwitMirk/pull/1589)), harvest words ([1587](https://github.com/ChocwitMirk/ChocwitMirk/pull/1587)).
+- New tool `keep-map-fixes.mjs` ([1585](https://github.com/ChocwitMirk/ChocwitMirk/pull/1585)).
+- With game v0.7.563. The page and the server should go out together.
+
 ## 0.0.253 (2026-12-30)
 
 - With game v0.7.562 ([1534](https://github.com/ChocwitMirk/ChocwitMirk/pull/1534)): graphics settings in the page only. Nothing in the server's rules changed.

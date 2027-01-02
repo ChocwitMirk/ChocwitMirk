@@ -1,3 +1,20 @@
+## 2027-01-02 10:30 ET · Tim · Looting Legends v0.7.563, server 0.0.254: the controller, caves, new players, and saving in Safari
+3: "Yes always merge everything and make them live when I have you working this way"
+Nine jobs in one release. No new rules, prices or balance.
+- **New players online:** no rat has its home within 25 m of the spot where they stand any more. In one server start out of fifteen it killed newcomers who just stood there (M40, [1592](https://github.com/ChocwitMirk/ChocwitMirk/pull/1592)).
+- **Lootalulu's cave near 116, 190:** you no longer get stuck in the wall, and no longer come up through the roof (M38, [1590](https://github.com/ChocwitMirk/ChocwitMirk/pull/1590)).
+- **Controller:** while building, its list of buttons stands at the side (M37, [1584](https://github.com/ChocwitMirk/ChocwitMirk/pull/1584)), and the chat keeps clear of it. Southpaw holds for menus, backpack, letter board and every text. Down goes from your shoes into the backpack. No more message "null" when you put something down online (M43, [1595](https://github.com/ChocwitMirk/ChocwitMirk/pull/1595)).
+- **Playing alone in Safari or on an iPhone:** such a browser clears saved games you haven't played for a week. The game says so and where to save yours to a file (M48, [1596](https://github.com/ChocwitMirk/ChocwitMirk/pull/1596)).
+- **A broken line on a turtle:** the turtle swims on, and you stand at the pier it was going to. **A field nobody touched for 30 days** still becomes plain ground, but its owner is told (M46, [1594](https://github.com/ChocwitMirk/ChocwitMirk/pull/1594)).
+- **Animals:** the backpack names the pets you left on another island, and news of a fallen pet's body waits until you can see the place (M42, [1589](https://github.com/ChocwitMirk/ChocwitMirk/pull/1589)).
+- **Small things:** the clothes window beside the backpack on an upright iPad, the whole way to a quest on the smallest phones, harvests counted as one says it (M41, [1587](https://github.com/ChocwitMirk/ChocwitMirk/pull/1587)); pictures for torches, candles and lamps.
+- **For whoever keeps the original maps:** `server/tools/keep-map-fixes.mjs` puts our map changes into a fresh map file (M39, [1585](https://github.com/ChocwitMirk/ChocwitMirk/pull/1585)).
+- The page and the server should go out together. CM's server still has 0.0.252 and was not touched.
+- Files: `games/looting-legends-playtest/index.html`, `server/src/`, `server/test/`, `server/tools/keep-map-fixes.mjs`, `server/handoff/M37.md` to `M43.md`, `M46.md`, `M48.md`, versions, `TASKS.md`, `HANDOVER.md`.
+- Checked: @@CHECKED@@
+- Not checked: a real controller, a real iPhone or iPad, Safari itself (only its engine), Firefox, CM's server.
+- Rollback revision: `79881685`. Branch `claude/looting-legends-v0.7.563`.
+
 ## 2027-01-02 07:18 ET · Claude · GCA V1 v1.0.317: people who talk to you, and Story mode
 
 Owner, with twelve recordings: "here are some sounds for random people that walk by. the flood guy needs to have a pink polo on and have little white dog with him. He needs to have dark greyish hoarse shoe shape hair (bald on top but not on sides) and he needs to be one of the first people you run into if you choose story mode"
