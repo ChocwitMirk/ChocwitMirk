@@ -1,20 +1,11 @@
-## 2027-01-02 02:20 ET · Claude · GCA V1 v1.0.316: characters much closer to your picture
-3: "youre getting there but the characters still need to look significantly better"
-3: "get the models as close to that picture i sent as possible"
-3: "the necks / chins need some work to look better"
-- **Necks and chins:** the jaw runs in one round line from the cheeks to under the chin, all the way round, with no ridge, dark band or corner. The neck is clearly visible, goes smoothly into the shoulders and has soft cords, collarbones and a little shade under the chin (`gcaFace.chin`, `jaw`, `gcaBody.neck`).
-- **Skin:** warmer colour, pores, small differences in tone, fine hairs on arms and shins from close by, and soft edges where light turns to shade (`gcaBody.SKIN`, `SOFT`, `live`). The skin you start with gets it too; the game used to leave that one colour out.
-- **Hands** have four separate fingers and a thumb with joints, nails and creases, also in first person (`fingers()`).
-- **Bodies:** thicker arms, bigger chest, clearer stomach muscles, kneecaps and thighs, slimmer ankles.
-- **Faces:** rounder eyes closer together with lids and a glint, angled brows made of hairs, a slimmer nose, neater lips, smaller and lower ears. The edge of the face no longer shows.
-- **Hair** is made of strands on most styles. The buzz cut is short fur that fades out down the sides (`strands`, `hairShell`, `hairCover`).
-- **Shoes are real sneakers:** a textured sole, panels, stitching, metal eyelets, crossed laces and a tongue (`sneaker()`). Everybody's, also your starting pair.
-- **Clothes:** round knitted collars, sleeves that don't flare, straight jeans that fall over the shoe, softer folds, boxers with a striped waistband, and shirt pictures as big as a real print.
-- Fixed on the way: the torn vest of the police, glitter where two fingers touch, a small bump on one shoulder, and skin showing through tank tops while walking.
-- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
-- Checked headless: side by side with the picture, 10 outfits front and back, 12 runners, 11 costumes, tank tops walking and running, police, a soldier, people in town, your own character in town and in first person, no page errors. Guns and a motorbike were checked before the neck and chin work, not after. Not tested: a real phone, online, by hand, speed on a real graphics card.
-- Still different from the picture: eyes and mouth sit a little lower on the head, and hair and cloth are less fine.
-- Rollback revision: `e04c3c7f` (v1.0.315). Branch `claude/gca-v1.0.316-better-characters`.
+## 2027-01-02 05:56 ET · Claude · Jacko'd Up! v0.12.0 is on the site, with Trivia Mayhem
+Levi: "Once this is done, go ahead and post it to the website."
+- **New game at `games/jackod-up/`**: the whole party game show, plus the new trivia-only mode (413 questions, buzzers, steals, punishment stages). Open it with the orange book code `jacko`, or from More Games.
+- Phones can join a host with a 4-letter code under PLAY ONLINE, each with its own buzzer. Browsers connect directly (PeerJS, no server of ours), so some mobile networks will refuse.
+- One self-contained file. The source, questions and build script are in `studio-projects/jackod-up`.
+- Files: `games/jackod-up/index.html`, `index.html`, `more-games/index.html`, `CHANGELOG.md`.
+- Checked headless: the book code, the More Games link, trivia on desktop and phone sizes, the game's own test suites, and three browsers joined over WebRTC on one computer. Not tested: real phones, phones on different networks, real controllers, by ear.
+- Rollback revision: `6c803a3e`. Branch `claude/jackod-up-v0.12.0`.
 
 ## 2027-01-02 02:12 ET · Claude · GCA V1 v1.0.315: the world looks better
 3: "work on the overall graphics more [...] please clean up everything as much as possible"
