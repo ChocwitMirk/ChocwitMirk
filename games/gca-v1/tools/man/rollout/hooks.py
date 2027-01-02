@@ -1,0 +1,52 @@
+import sys
+p=sys.argv[1]; s=open(p).read()
+def R(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
+HID=lambda k,v:"Object.defineProperty(%s, '%s', { value: %s, writable: true, configurable: true, enumerable: false })"%(k[0],k[1],v)
+R("  attachBody(mesh) {\n","  attachBody(mesh) {\n    "+HID(("mesh.userData","gcaLook"),"this")+";   // v1.0.318: for gcaSkin\n")
+R("  function skin(body, color) { for","  function skin(body, color) { "+HID(("body.userData","gcaSkinC"),"color")+"; for")
+R("    if (c) gcaFace.dress(model, gcaFace.townFace(who), c.clone().multiply(BASE));","    if (c) { const k = c.clone().multiply(BASE); "+HID(("body.userData","gcaSkinC"),"k")+"; gcaFace.dress(model, gcaFace.townFace(who), k); }")
+R("    const f = clean(face), h = f.hairColor || hair || HAIR, key = JSON.stringify([f, h, fine, mode]);\n","    const f = clean(face), h = f.hairColor || hair || HAIR, key = JSON.stringify([f, h, fine, mode]);\n    "+HID(("model.userData","gcaWho"),"{ face: f, hair: hair || h, mode }")+"; if (window.gcaSkin && gcaSkin.on) return find(model);   // v1.0.318: the new people have faces of their own\n")
+R("  function shut(model, on) { const g = find(model)","  function shut(model, on) { if (window.gcaSkin) gcaSkin.shut(model, on); const g = find(model)")
+R("  return { cloth, set, mute, parts,","  return { cloth, set, mute, uni: m => UNI.get(m), parts,")
+R("if (s.part) sm.userData.partOf = s.part; sm.frustumCulled","if (s.part) sm.userData.partOf = s.part; sm.userData.what = id; sm.frustumCulled")
+R("  patternCache.set(kind, t);","  t.name = kind; patternCache.set(kind, t);")
+R("  function set(model, L, R) { const p = pair(model);","  function set(model, L, R) { if (window.gcaSkin && gcaSkin.on) { gcaSkin.ask(model); if (gcaSkin.hands(model, L, R)) return; } const p = pair(model);")
+R("  function tick(dt) {\n    gcaFace.tick(dt);\n","  function tick(dt) {\n    gcaFace.tick(dt); gcaSkin.tick(dt);\n")
+R("!m.isSkinnedMesh || m.userData.gcaWound || !m.geometry.index","!m.isSkinnedMesh || m.userData.gcaWound || gcaSkin.isGone(m) || !m.geometry.index")
+R("    const walk = o => {\n      if (!o.visible) return; let q = null;\n      if (o.isSkinnedMesh &&","    const walk = o => {\n      if (!o.visible) return; let q = null;\n      if (gcaSkin.isGone(o)) q = null; else if (o.isSkinnedMesh &&")
+R("build: +s.build || 0, skin: String(s.skin || SKINS[2]) }, p.model);","build: +s.build || 0, muscle: +s.muscle || 0, skin: String(s.skin || SKINS[2]) }, p.model);")
+R("    p.model.traverse(o => { if (o.isMesh) o.castShadow = false; if (o.isSkinnedMesh) { o.boundingSphere = BALL; o.frustumCulled = true; } });\n","    p.model.traverse(o => { if (o.isMesh) o.castShadow = false; if (o.isSkinnedMesh) { o.boundingSphere = BALL; o.frustumCulled = true; } }); yield; yield* gcaSkin.steps(p.model);\n")
+# not everybody is a muscle man
+s=s.replace("build: +Math.max(-1, Math.min(1, build() + rnd(-.12, .12))).toFixed(2), height","build: +Math.max(-1, Math.min(1, build() + rnd(-.12, .12))).toFixed(2), muscle: fit(), height")
+R("build: +Math.max(-1, Math.min(1, D.build() + rnd(-.12, .12))).toFixed(2), height","build: +Math.max(-1, Math.min(1, D.build() + rnd(-.12, .12))).toFixed(2), muscle: elder ? 0 : fit(), height")
+R("  // faces are sculpted when first seen, so a session","  // v1.0.318 (owner: \"the skinny people need to look skinny instead of everyone being muscle men\"): about one in seven trains\n  const fit = () => Math.random() < .15 ? 1 : Math.random() < .3 ? .4 : 0;\n  // faces are sculpted when first seen, so a session")
+R("    if(!civ){dressHead(model,copTpl.height,soldier);gcaBody.finish(model);}","    if(!civ){dressHead(model,copTpl.height,soldier);gcaBody.finish(model);model.userData.gcaKind={build:[-.3,0,.2,.55,0][cops.length%5],muscle:soldier?1:[.2,.6,0,0,1][cops.length%5]};}")
+R("    if(!civ)gcaBody.finish(model,{female,elder});","    if(!civ){gcaBody.finish(model,{female,elder});model.userData.gcaKind={build:Math.random()*1.6-.9,muscle:0};}")
+R("hero.load('assets/characters/leafling/leafling.glb', (e) => {","gcaSkin.load().catch(e => console.warn('GCA new people', e));\nhero.load('assets/characters/leafling/leafling.glb', (e) => {")
+R("g.name = 'gca-hair'; F().toBone","g.name = 'gca-hair'; g.userData.style = k; F().toBone")
+R("p.height = 1.7 * p.look.values.height;","p.height = 1.7 * p.look.values.height; p.model.userData.gcaKind = { build: +s.build || 0, muscle: +s.muscle || 0, female: !!(L && L.female), elder: !!(L && L.elder) };")
+R("      return { look: { skin: s, build:","      return { female, look: { skin: s, build:")
+R("   // (.25: on heavy people the shirt swells more than the skin under it) let t = 0;","   /* (.25: on heavy people the shirt swells more than the skin under it) */ let t = 0;")
+R("  headTable(body, anchor) {\n","  headTable(body, anchor) {\n    anchor.updateMatrix();   // v1.0.318: a holder made this very moment had no size yet, and the ninja's mask ended up inside the head\n")
+R("pos: [-0.01, 0.115, 0],  rot: [0, 0, 0], note: 'sword, staff, wand (blade on +Z)'","pos: [-0.044, 0.106, -0.006],  rot: [0, 0, 0], note: 'sword, staff, wand (blade on +Z)'")
+assert s.count("(d.pistol ? 1.3 : 1.15)")==2; s=s.replace("(d.pistol ? 1.3 : 1.15)","(d.pistol ? 1 : 1.06)")   # the new hands are smaller
+R("at(.44, -.08, .08);","at(.37, -.08, .08);"); R("at(.44, -.04, .08);","at(.37, -.04, .08);"); R("off(.44, -.05, .08), pos = low","off(.37, -.05, .08), pos = low")   # elbows bent, and the left hand reaches further along the gun
+R("V().set(.016, -.022, .012).multiplyScalar(K)","V().set(-.024, -.03, .014).multiplyScalar(K)"); R("new THREE.Vector3(.016, -.022, .012).multiplyScalar(tpK)","new THREE.Vector3(-.024, -.03, .014).multiplyScalar(tpK)")
+assert s.count("[-.01, .115, 0]")==4; s=s.replace("[-.01, .115, 0]","GRIP_R")
+R("  const smooth = t => t * t * (3 - 2 * t);\n  // ---- v1.0.114 first-person viewmodel","""  // v1.0.318: where a handle lies in the new, smaller hands. The left one comes from below: the palm up, the thumb along the barrel
+  const GRIP_R = [-.044, .106, -.006], UNDER = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-.5, .866, 0), new THREE.Vector3(-.866, -.5, 0), new THREE.Vector3(0, 0, 1)));
+  const leftQ = (q, pose) => Q().copy(q).multiply(pose === 'cup' ? UNDER : HAND_R);
+  const smooth = t => t * t * (3 - 2 * t);\n  // ---- v1.0.114 first-person viewmodel""")
+R("off = sockOffset(C2, hq, gcaBody.sock(hold))","lq = leftQ(q, hold), off = sockOffset(C2, lq, gcaBody.sock(hold))")
+R("addScaledVector(R, -.6).addScaledVector(F, -.2), hq);   // v1.0.137: the palm on the handguard, not the wrist","addScaledVector(R, -.6).addScaledVector(F, -.2), lq);   // v1.0.137: the palm on the handguard, not the wrist")
+R("o2 = sockOffset(C2, hq, gcaBody.sock(L))","lq = leftQ(q, L), o2 = sockOffset(C2, lq, gcaBody.sock(L))")
+R("ik(A2, B2, C2, w, V().copy(SL).addScaledVector(up, -1).addScaledVector(R, -.6).addScaledVector(F, -.2), hq);","ik(A2, B2, C2, w, V().copy(SL).addScaledVector(up, -1).addScaledVector(R, -.6).addScaledVector(F, -.2), lq);")
+R("sock = pose => SOCK[pose] || [.01, GRIP, 0];","old = pose => SOCK[pose] || [.01, GRIP, 0], sock = pose => gcaSkin.sock(pose);")
+s=s.replace("sock(pose)[0], sock(pose)[1], sock(pose)[2]","old(pose)[0], old(pose)[1], old(pose)[2]")
+s=s.replace("position.set(-.01,.115,0)","position.set(-.044,.106,-.006)"); R("baton.position.set(-.01,.1,0)","baton.position.set(-.044,.106,-.006)")
+R("    const w = o.hand.getWorldPosition(new THREE.Vector3()).addScaledVector(dir, .06); root.worldToLocal(w);","    const w = o.hand.localToWorld(new THREE.Vector3(-.044, .106, -.006)); root.worldToLocal(w);")
+R("cane.scale.set(1/ws.x,1/ws.y,1/ws.z);hand.add(cane);","cane.scale.set(1/ws.x,1/ws.y,1/ws.z);cane.position.set(-.044,.106,-.006);hand.add(cane);")
+R("g.position.set(0, .1 / s.y, .035 / s.z); h.add(g);","g.position.set(-.04, .115, .02); h.add(g);")
+open(p,'w').write(s)

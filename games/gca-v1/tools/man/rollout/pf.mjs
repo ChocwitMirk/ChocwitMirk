@@ -1,0 +1,2 @@
+export default async(g,say)=>{for(let i=0;i<80&&!await g.ev('gcaSkin.on&&gcaBots.prepare()');i++)await new Promise(r=>setTimeout(r,150));
+say(await g.ev(`(()=>{let q=5;Math.random=()=>(q=q*16807%2147483647)/2147483647;const L=gcaBots.deal(24),t=[];for(const C of L){window.PROF=window.PROF||{};const t0=Date.now(),p=gcaBots.body(C);t.push(Date.now()-t0);}return [t.join(),Object.entries(PROF).sort((a,b)=>b[1][1]-a[1][1])]})()`));}
