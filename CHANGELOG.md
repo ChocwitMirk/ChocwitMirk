@@ -1,3 +1,15 @@
+## 2027-01-02 00:37 ET · Claude · GCA V1 v1.0.309: every house on the island can be explored
+3: "The houses and buildings should be able to be explored for weapsons etc."
+3: "I also want to start having the main freeroam map be similar to the globe map in how you can go in and explore almost every house or building."
+- **All 635 houses open up.** Walk to the front door and press the button (X on a controller), or sprint and it flies open. Inside are furnished rooms, up to 17 in the biggest, with a real upstairs in 303 of them. Each house has its own layout and stays the same every visit.
+- **Things to search**: wardrobes, dressers, nightstands, desks, fridges, cupboards, bathroom cabinets, toolboxes, footlockers, gun cabinets, safes and weapon crates. They open when you search them. Guns, ammo, grenades, cash, food and bandages, and sometimes nothing. Safes, gun cabinets and crates always hold something.
+- At least one gun lies about in nearly every house. A house fills up again ten minutes after you leave it.
+- **13 weapon crates inside the buildings downtown**: bank, club, bowling alley, sports shop, hospital, police station, office building, both towers, bait shop and fish market.
+- You can look and shoot out of the windows. At night the rooms are lit. Online, doors, searches and taken guns are the same for everybody.
+- How: `gcaIndoors` (new, after gcaIsleTown). A house is still a solid block in the street's mesh until you come near; then its rooms are made over a few frames, and opening the door swaps the block for walls. At most three houses have rooms at once. `gcaIsleTown.house()` leaves a hole behind the painted door; `gcaCrate.inside()` places the indoor crates; one of `gcaNightLights`' four real lights goes to the room you are in.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: every house walked through on a grid (all rooms reached; 1 of 15,642 things to search is blocked), door, sprinting in, searching, stairs, night, a house shot down while open, a match starting, two players joined. Rooms take 15 to 30 ms to make. Not tested: a real controller, phone or graphics card, by ear, the old city (`?city=old`).
+- Rollback revision: `27a7af7` (v1.0.308). Branch `claude/gca-v1.0.309-explore-houses`.
 ## 2027-01-01 21:30 ET · Claude · GCA V1 v1.0.308: a cleaner settings menu, and hidden cheats
 CM: "the cheat menu needs to be hidden unless you type "cheats" inside the settings menu" and "also clean up the settings / pause menu, make it look better"
 - **Cheats are hidden.** With the settings open, type `cheats` and the page opens. It hides again when the settings close; cheats you turned on stay on. On a phone, type it in the Code box. The developer window hides the page the same way.
