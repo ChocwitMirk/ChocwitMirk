@@ -156,7 +156,8 @@ function harvest(ctx, session, inv, { id }) {
     if (!inv.give(got.give.id, got.give.n)) throw new Refuse('Make room in your backpack first.');
     return got;
   });
-  session.send({ t: 'sys', kind: 'loot', text: `Harvested ${r.give.n} ${r.name}.${r.regrows ? ` It will grow more ${r.name}. Keep it watered.` : ''}` });
+  const { countName } = ctx.game['app/game/inventory.js'];   // M41: "Harvested 1 grapes", "3 carrot"
+  session.send({ t: 'sys', kind: 'loot', text: `Harvested ${countName(r.give.n, r.name)}.${r.regrows ? ` It will grow more ${countName(2, r.name).slice(2)}. Keep it watered.` : ''}` });
 }
 function clear(ctx, session, inv, { id }) {
   needTool(ctx, inv, 'pick', 'pick');
@@ -188,7 +189,7 @@ function reap(ctx, session, inv, { yaw, swing }) {
   const grass = swing ? 0 : cutPlants(ctx, session, inArc);
   if (!crop && !grass) throw new Refuse(full ? 'Make room in your backpack first.' : 'Nothing ripe or grassy within reach.');
   if (crop + grass > 1) note(session, `You cut ${[crop && `${crop} crop${crop > 1 ? 's' : ''}`, grass && `${grass} plant${grass > 1 ? 's' : ''}`].filter(Boolean).join(' and ')}.`);
-  if (crop) session.send({ t: 'sys', kind: 'loot', text: `Harvested ${Object.entries(got).map(([name, n]) => `${n} ${name}`).join(', ')}.` });
+  if (crop) session.send({ t: 'sys', kind: 'loot', text: `Harvested ${Object.entries(got).map(([name, n]) => ctx.game['app/game/inventory.js'].countName(n, name)).join(', ')}.` });
 }
 
 const dig = (ctx, session, inv, msg) => ctx.tools.dig(session, msg);   // tools.mjs

@@ -272,7 +272,6 @@ export function start(ctx) {
       const inv = inventoryOf(ctx, s), v = voyageOf(inv);
       if (v.completed || v.rats >= 3 || !onStarterShore(s)) continue;
       change(ctx, [s], () => { v.rats += 1; inv.changed(); });
-      s.send({ t: 'sys', kind: 'info', text: `Voyage supplies: ${v.rats}/3 rats.` });
     }
   });
   ctx.on('creature:death', (creature, killer) => {
