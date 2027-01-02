@@ -49638,7 +49638,7 @@ class InventoryUI {
         <nav class="inv-tabs" aria-label="Inventory views">${tabs}</nav>
         ${extra || `${this.mapHtml(false)}
         <div class="inv-xp"><i style="width:${(frac * 100).toFixed(1)}%"></i><span>XP ${L.exp - lo}/${hi - lo}</span></div>
-        <div class="inv-friends"><span>Allies</span><div class="ally-marks${allies.length ? '' : ' empty'}" aria-hidden="true">${Array.from({length:Math.min(10, Math.max(1, allies.length))},()=>'<i></i>').join('')}</div><strong>${allies.length}</strong></div>${(L.petsRest || []).length ? `<div class="inv-friends" title="Three pets can follow you. These come by themselves as soon as there is room."><span>Pets waiting for room</span><strong>${esc(listOf(L.petsRest.map(petLabel)))}</strong></div>` : ''}
+        <div class="inv-friends"><span>Allies</span><div class="ally-marks${allies.length ? '' : ' empty'}" aria-hidden="true">${Array.from({length:Math.min(10, Math.max(1, allies.length))},()=>'<i></i>').join('')}</div><strong>${allies.length}</strong></div>${(L.petsRest || []).length ? `<div class="inv-friends" title="Three pets can follow you. These come by themselves as soon as there is room."><span>Pets waiting for room</span><strong>${esc(listOf(L.petsRest.map(petLabel)))}</strong></div>` : ''}${this.petsAway().length ? `<div class="inv-friends" title="You told them to stay there. Recall them from the pet orders, or go and fetch them."><span>Pets waiting elsewhere</span><strong>${esc(listOf(this.petsAway()))}</strong></div>` : ''}
         <div class="slots">${slots}</div>
         <div class="container">
           <div class="inv-bar cont-head" title="${packNote}"><b>${esc(packName)}</b><em>${L.bag.length}/${size}</em></div>
@@ -62988,6 +62988,7 @@ const invUI = new InventoryUI(inv, {
 const automap = new Automap();
 invUI.automap = automap;
 invUI.allies = () => creatures.friends;
+invUI.petsAway = () => petList().filter((r) => !petHere(r)).map((r) => `${petLabel(r)} on ${AREAS[petSpot(r).area]?.name || 'another island'}`);   // M42: after a week away nothing said where you had left them
 invUI.onQuests = openQuestLog;
 // v0.7.134 (owner: "they should be accessed inside the inventory menu - you should be able to turn on build mode")
 invUI.onBuild = () => { build.toggle(); if (build.active) hud.toast(input.device === 'gamepad' ? 'Build mode: RT place · LB/RB turn · B to leave' : `Build mode: ${myKey('attack') === 'LMB' ? 'click' : myKey('attack')} to place · ${myKey('buildRotL')}/${myKey('buildRotR')} turn · ${myKey('build')} or Esc to leave`); };
@@ -64853,8 +64854,10 @@ async function petBodies() {
   const B = inv.L.petBodies; if (ONLINE || petBodiesComing || !B || !B.length) return;
   petBodiesComing = true;
   try {
+    const gone = B.filter((b) => Date.now() > b.until); for (const b of gone) petBodyGone(b.rec);
+    // M42: this was over before the map had loaded, and of two you heard only of the second
+    if (gone.length) hud.toastIn(gone.length > 1 ? `While you were away the bodies of ${listOf(gone.map((b) => petWord(b.rec)))} crumbled away. Their souls are gone.` : `${petWord(gone[0].rec, true)}'s body has crumbled away. Its soul is gone.`, 5);
     for (const b of [...B]) {
-      if (Date.now() > b.until) { petBodyGone(b.rec); hud.toast(`${petWord(b.rec, true)}'s body has crumbled away. Its soul is gone.`, 2.4); continue; }
       if (b.area !== areaKey || creatures.list.some((c) => c.petCorpse && c.petCorpse.rec.id === b.rec.id)) continue;
       const w = world, r = await corpses.spawnBody(b.rec.kind, b.x, b.y, b.z, b.yaw);
       if (world !== w || inv.L.petBodies !== B) { creatures.despawn(r); return; }
