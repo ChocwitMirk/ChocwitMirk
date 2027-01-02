@@ -44,7 +44,7 @@ const three = (t) => {
 test('Voyage Supplies: a rat counts for the friend close by, not for the one far off', (t) => {
   const { ctx, a, b, c, all, dies } = three(t), rats = () => all.map((p) => quests.voyageOf(inventoryOf(ctx, p)).rats);
   c.pos.x = 31; dies('Rat', a); assert.deepEqual(rats(), [1, 1, 0]);
-  assert.match(b.read(), /Voyage supplies: 1\/3 rats/);
+  assert.doesNotMatch(b.read(), /Voyage supplies/, 'M41: the quest box counts them, the chat repeated it');
   c.pos.x = 30; dies('Rat', b); assert.deepEqual(rats(), [2, 2, 1]);
   b.area = 'huntingisland'; dies('Rat', a); assert.deepEqual(rats(), [3, 2, 2], 'on another map');
   b.area = 'island'; dies('Rat', a); assert.deepEqual(rats(), [3, 3, 3], 'who has three stays at three');

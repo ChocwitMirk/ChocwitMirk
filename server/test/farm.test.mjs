@@ -205,7 +205,7 @@ test('what a tool did is said, as the game says it (L26)', async (t) => {
   a.farm('plant', { id, item: PEAS }); assert.deepEqual(said(), [`note: Planted ${CROPS[PEAS].name}: about ${CROPS[PEAS].grow} hours while watered.`]);
   a.farm('water', { yaw: 0 }); assert.deepEqual(said(), ['note: Watered 1 plot for 6 hours · can 39/40']);
   s.clock.now += 5.9 * HOUR; a.farm('water', { yaw: 0 }); s.clock.now += 5.9 * HOUR;
-  a.farm('harvest', { id }); assert.match(said().join(), /^loot: Harvested \d+ .*\. It will grow more .*\. Keep it watered\.$/);
+  a.farm('harvest', { id }); assert.match(said().join(), /^loot: Harvested (an? |\d+ )?\S.*\. It will grow more .*s\. Keep it watered\.$/);
   const b = s.player('Bertil', { x: FIELD.x + 12, z: FIELD.z });
   b.farm('till', { yaw: 0 }); const [bid] = b.plots().find((p) => p[8]); b.farm('clear', { id: bid });
   assert.deepEqual(b.got.filter((m) => m.t === 'sys').map((m) => m.text), ['You break up the farm plot.']);
