@@ -1,3 +1,15 @@
+## 2027-01-02 01:27 ET · Claude · GCA V1 v1.0.314: the world looks better
+3: "work on the overall graphics more [...] please clean up everything as much as possible"
+- **Trees and street lamps are new models.** The box and lollipop trees are leafy trees and firs that sway a little, and the big orange lanterns are slim lamp posts. Same places, same size to bump into. A tree that comes between the camera and you opens up, so it doesn't hide you.
+- **Houses and buildings:** siding, shingled roofs, dirt and shade at the foot of walls, windows that mirror the sky.
+- **Ground:** greener lawns, warmer sand, worn asphalt with cracks, soft shade under every tree and beside every house.
+- **Sky and sea:** heaped clouds with a lit side, a deeper blue, and blue water instead of milky.
+- **It draws faster in town than before:** the sky and the lawn are drawn last, only where nothing stands in front of them. Nothing new to download.
+- How: `gcaScape` (`swap`, `thin`, `dress`, `shade`), `gcaLook.skyMaterial`, `realisticGround`, `waterMaterial`.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless (software graphics): walking, driving, Nuketown and Planet matches, day, dusk, night, and a phone-sized touch screen, no errors. Time to draw a picture: 16 to 24% less in town and the suburbs, 5% more by the sea. Not tested: a real graphics card, phone or controller, online, the old city (`?city=old`).
+- Rollback revision: `27a7af7` (v1.0.308). Branch `claude/gca-v1.0.314-world-graphics`.
+
 ## 2027-01-01 21:30 ET · Claude · GCA V1 v1.0.308: a cleaner settings menu, and hidden cheats
 CM: "the cheat menu needs to be hidden unless you type "cheats" inside the settings menu" and "also clean up the settings / pause menu, make it look better"
 - **Cheats are hidden.** With the settings open, type `cheats` and the page opens. It hides again when the settings close; cheats you turned on stay on. On a phone, type it in the Code box. The developer window hides the page the same way.
