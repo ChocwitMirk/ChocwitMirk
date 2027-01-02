@@ -6,7 +6,7 @@ CM: "clean up all the character models to make them look better and a little mor
 - How: `gcaBeasts` reads `assets/animals/animals.bin`, made by `tools/make-animals.mjs`. Clothes: `gcaTrim`, `cutPiece` (`snapCut`, `evenRim`, `settle`), `dd-hoodie`. `assets/creatures/dog.glb` and `cat.glb` are unused now.
 - Files: `games/gca-v1/index.html`, `games/gca-v1/assets/animals/animals.bin`, `games/gca-v1/tools/make-animals.mjs`, `animals-town.mjs`, `animals-farm.mjs`, `CHANGELOG.md`.
 - Checked headless: outfits standing and running on thin, normal and heavy people, all costumes, three guns in hand, animals in town (knocked over, getting up, running off) and on the farm, no page errors. Cutting a piece of clothing for the first time takes about 0.1 s longer. Not tested: a real phone, online, by hand, the shoulder pets and the UFO picking up an animal.
-- Rollback revision: `f98364a4` (v1.0.295). Branch `claude/gca-v1.0.299-characters`.
+- Rollback revision: `724831c` (v1.0.301). Branch `claude/gca-v1.0.299-characters`.
 
 ## 2027-01-01 20:34 ET · Claude · GCA V1 v1.0.301: new planes, and boats on the island
 CM: "I want the planes to look better, the boats to work better"
