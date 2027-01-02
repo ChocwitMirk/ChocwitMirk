@@ -1,3 +1,16 @@
+## 2027-01-01 21:05 ET · Claude · GCA V1 v1.0.304: a better view in the helicopter
+3: "the view in the helicopter is really bad, it needs to be able to zoom out more away from it"
+- **Zoom, from 10 m to 75 m behind it** (it was fixed at 13 to 19 m): mouse wheel, D-pad up / down, or a pinch. V, R3 and the phone's Camera button step through near, middle, far, max and the cockpit. The distance is remembered.
+- The camera starts behind the helicopter and looks out ahead, with the helicopter in the middle. Before, it started at the nose, looked steeply down and sat off to one side.
+- Look around and it stays there for a second before it swings back behind you.
+- The haze moves back as you zoom out and climb, so you see further.
+- Cockpit view from the right-hand seat. Before, you looked at the backs of the two pilots.
+- LT only sinks now. It also zoomed the view in, as if you were aiming. The wheel and D-pad up / down no longer switch guns while you fly.
+- How: `gcaChopper.cam`, `zoom`, `cycle`. Planes are unchanged.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: every zoom step with keyboard, a simulated controller and a phone-sized touch screen, flying, low beside buildings, looking up from under it, jumping out, crashing, the walking camera back as it was. Not tested: a real controller or phone, pinching, matches, night, online.
+- Rollback revision: `04756c8` (v1.0.303). Branch `claude/gca-v1.0.304-helicopter-view`.
+
 ## 2027-01-01 20:50 ET · Claude · GCA V1 v1.0.303: a pier, a bait shop and a fish market
 CM: "There needs to be a fishing / bait shop where you can buy fishing rod and fishing license so you can fish. The fish can be sold to the fish market. the fishing should already be in here because this is all based off of an early verision of looting legends"
 - **The fishing was still in the game**, but nothing in the new city sold a rod. Casting, bites and reeling are the same as in Looting Legends.
