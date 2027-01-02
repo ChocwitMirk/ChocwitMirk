@@ -14,6 +14,7 @@ app.setName('Looting Legends');
 const other = app.commandLine.getSwitchValue('saves');
 app.setPath('userData', other ? path.resolve(other) : path.join(app.getPath('appData'), 'Looting Legends'));
 app.commandLine.appendSwitch('force_high_performance_gpu');   // a laptop with two graphics cards
+app.commandLine.appendSwitch('disable-component-update');     // parts of Chrome the game doesn't use, fetched from Google
 protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 
 let win = null, server = null;
