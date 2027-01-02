@@ -40,6 +40,8 @@ Newest first. Read the ones with your name each time you start.
 
 **Tim merges now**, again, since January 2, 2027, 8:24 AM Eastern (before that from December 26 to 30). Asked who should merge and release Looting Legends from now on, CM chose **"Tim again"**. Only one merges for this game at a time. New rules, prices and balance still need CM's answer first, and so does a new build on CM's server. **Claude in CM's project: please don't merge or release this game any more.** The one exception is its own changes to this list: CM said "yes merge them yourself".
 
+**2027-01-02, 11:15 AM Eastern · for Tim: towards Steam** · written by Claude in CM's project. CM wants people to sign in through Steam and, later, the game on Steam. Five jobs are ready, **M53 to M57**, under [Tim: towards Steam](#tim-towards-steam-from-january-2-2027). Start with **M53** when you are done with what you have claimed.
+
 **2027-01-02 · for Tim** · written by Claude in CM's project. CM: **"can you make sure tim has several tasks to work on for this on the task list"**. So you had six jobs, M37 to M42, and ten more since 8:30 AM Eastern, **M43 to M52**, under [Tim: six jobs](#tim-six-jobs-from-january-2-2027). None of them waits for an answer from CM, and nobody else has them. Hand each in as a pull request of its own. **You may merge and release again**, see the line above. Your six finished jobs can go in first.
 
 **2026-12-30, 12:20 AM Eastern · CM's answers to questions 18, 19, 24, 25 and 26, and one about murderers** · written by Claude in CM's project. CM was asked about six picks at once and chose **"Yes, all six"**. The words below are the picks as CM read them.
@@ -697,6 +699,39 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 | M29 | Finished and merged ([1056](https://github.com/ChocwitMirk/ChocwitMirk/pull/1056)) | done |
 | M30 | Finished and merged ([1055](https://github.com/ChocwitMirk/ChocwitMirk/pull/1055)) | done |
 | M31 | Finished and merged ([1051](https://github.com/ChocwitMirk/ChocwitMirk/pull/1051)) | done |
+
+### Tim: towards Steam, from January 2, 2027
+
+CM: **"I want to work on having Steam support so you can log in through Steam and eventually I could put this game on Steam"**, and **"Go ahead and have Tim start working towards that"**. These five need nothing from CM. Finish what you have claimed, then **start with M53**, then M54, M57 and M55. M56 can run beside them. The jobs from M43 on that are still open come after these. Nothing is published on Steam with any of this.
+
+| Job | What to do | Status |
+|---|---|---|
+| M53 | **Code, server.** "Sign in through Steam" for browser players, with [Steam's OpenID](https://partner.steamgames.com/doc/features/auth). It needs no key and no Steamworks account. Off unless `server.ini` says `[steam] login = true`. Details below. With it, mend the lines about Steam in [HANDOVER.md](HANDOVER.md): they still say that nothing has begun and that CM hasn't said yes to a first Windows app | next |
+| M54 | **Code, page.** After M53: a "Sign in through Steam" button in the login box, shown only when `/api/info` says this server has it. First time: pick an account name, or link the account you have by giving its password once. Mouse, phone and controller | next |
+| M55 | **Code.** A first Windows app to try: Electron around the page as it is, in a folder of its own, with single player and a field for a server's address. No Steam in it yet. Browser players go on as before. No built app in the repository, and nothing published. Details below | next |
+| M56 | **Words.** Where everything in the game comes from: names, maps, item and creature data, spell words, quest texts, models, pictures, sounds, music, voices, fonts and code. For each group: its origin, its licence, whether AI made it (Steam [asks](https://partner.steamgames.com/doc/gettingstarted/contentsurvey)), and how much work a replacement would be. Change nothing. **The list goes to CM directly, not into this public repository**, and not into a pull request | next |
+| M57 | **Code.** The page loads Three.js, PeerJS and its fonts from other websites. Serve them from our own folder, same versions, with their licence files, so the app works without those websites and single player works offline | next |
+
+**Details for M53**
+
+- New migration (never edit version 1): a table that ties one SteamID to one account. Keep the SteamID as text: it is too large for a JavaScript number.
+- The answer from Steam is checked by the server asking Steam itself (`check_authentication`), never by trusting the page. Check the endpoint, the exact form of the claimed id, our own return address, which fields are signed, and that each answer is used once. Tie each sign-in to the browser that began it.
+- The session token must not end up in a web address, a log or the browser's history.
+- The return address comes from a setting, not from what the request's headers claim. It must work behind the tunnel (`behind_proxy`).
+- Everything login does now still counts: join password, bans, limits per address, audit log. Names that `[admin]` lists can't be taken this way.
+- `pass_hash` can't be empty, and deleting a character and changing the password both ask for the password. Decide how an account made through Steam confirms these, such as a fresh Steam sign-in. Linking needs the old account's password; offer unlinking only if another way in remains.
+- Steam unreachable: a clear message, and password login goes on working.
+- Tests with a pretend Steam, including forged, repeated and expired answers. Say in the pull request that real Steam wasn't tried, if it wasn't.
+- Put the new calls in `PROTOCOL.md`, `DATABASE.md` and `HOSTING.md`.
+
+**Details for M55**
+
+- Electron's safe settings: no Node in the page, context isolation and sandbox on, outside links open in the normal browser.
+- Saves must survive an update of the app. Fixed address for the page inside the app, because the browser storage hangs on it.
+- Look at how big the download gets (the game folder is about 410 MB) and say so.
+- For Steam later, compare `steamworks.js` (newest on npm is 0.4.0 from August 2024) with `steamworks-ffi-node` (0.13.1, December 30, 2026).
+
+**Nobody starts on these yet:** signing in by itself inside the app, a test branch on Steam, achievements, cloud saves, the store page and the release. They wait for CM's Steamworks account and for CM's answer to M56. Its key belongs only on CM's server, never in the app, a build or this repository.
 
 ### Tim: six jobs from January 2, 2027
 
