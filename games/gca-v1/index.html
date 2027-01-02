@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.298</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.301</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30769,7 +30769,7 @@ class Vehicles {
       c.vx+=impulse*share*dx;c.vz+=impulse*share*dz;
       if(closing>2){
         if(c===this.driving&&closing>5)this.ctx.rig?.kick?.(Math.min(1.5,closing*.07));   // v1.0.58: feel the hit
-        this.jolt(c,dx,dz,closing,contact);
+        this.jolt(c,dx,dz,closing,contact);if(!other&&closing>8.5)try{gcaRuin.bump(c,dx,dz,closing,contact);}catch(_){}   // v1.0.300
         if(other){
           other.vx=ox-impulse*(1-share)*dx;other.vz=oz-impulse*(1-share)*dz;
           other.speed=other.vx*Math.sin(other.heading)+other.vz*Math.cos(other.heading);
@@ -36277,7 +36277,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.298';   // v1.0.298: new planes, and boats on the island that drive like boats. // v1.0.295: all the cars modelled anew in one style: pillars and glass, lamps and grilles in the bodywork, deep wheels, lacquer. v1.0.294: God Mode has a Versus game, 2 to 4 teams. // v1.0.293: the lobby and the pictures of the modes. // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
+const VERSION = '1.0.301';   // v1.0.301: new planes, and boats on the island that drive like boats. // v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.295: all the cars modelled anew in one style: pillars and glass, lamps and grilles in the bodywork, deep wheels, lacquer. v1.0.294: God Mode has a Versus game, 2 to 4 teams. // v1.0.293: the lobby and the pictures of the modes. // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -42836,6 +42836,7 @@ const gcaFx = (() => {
       else { const ground = n.y > .7, c = ground ? [.5, .43, .34] : [.68, .66, .62];
         for (let i = 0; i < 3 * N; i++) put(SMOKE, e, { life: rnd(.45, .95), size: .12 * big, to: rnd(.55, .95) * big, c, op: .5, vel: cone(n, .35, rnd(.9, 2.6)), drag: 4, g: -.3, floor: ground ? gy : -1e5 });
         for (let i = 0; i < 6 * N; i++) put(CHUNK, e, { life: rnd(.5, .95), size: rnd(.018, .045) * big, c: c.map(v => v * rnd(.55, .95)), vel: cone(out, .7, rnd(1.6, 5.2)), g: 12, spin: rnd(-14, 14), floor: gy, bounce: .35 }); } }
+    if (solid && !o.car) try { gcaRuin.shot(p, n); } catch (e) { console.warn('GCA ruin:', e); }   // v1.0.300
     if (solid && !o.car && q < 70) mark(p, n, S.energy ? .34 : rnd(.12, .16) * (big > 1 ? 1.5 : 1), S.energy ? 1 : 0, 26, S.c, S.glow);
   }
   function splash(at, r) {
@@ -42870,7 +42871,7 @@ const gcaFx = (() => {
     put(SMOKE, b, { wait: .03, life: rnd(.8, 1.5), size: .2, to: rnd(.8, 1.2), c: [.6, .59, .57], op: .5, vel: V(rnd(-.4, .4), rnd(0, .6), rnd(-.4, .4)), drag: 1.4, heat: .5 });
   }
   function tick(dt) { make(); dt = Math.min(dt, .05); clock += dt; step(dt); caseTick(dt); light(); draw(); }
-  return { STYLES, KINDS, styleOf, shot, muzzle, hit, boom, dust, casing, rocketTrail, splash, mark, clear, tick, put, get count() { return P.length; } };
+  return { STYLES, KINDS, styleOf, shot, muzzle, hit, boom, dust, casing, rocketTrail, splash, mark, clear, tick, put, facing, get count() { return P.length; } };
 })();
 window.gcaFx = gcaFx;
 
@@ -44947,6 +44948,7 @@ const gcaGun = (() => {
     if (gcaDoll.here) { r *= .6; o = { ...o, mark: false }; }   // v1.0.292: you are the giant, not the bang
     gcaWindows.blast(pos, r);   // v1.0.192
     gcaFx.boom(pos, r, kind, o);
+    try { gcaRuin.blast(pos, r, kind); } catch (e) { console.warn('GCA ruin:', e); }   // v1.0.300
   }
   const dust = (pos, r, n) => gcaFx.dust(pos, r, n);   // v1.0.159: a giant's foot
   // a rocket (RPG) or a thrown grenade / C4 flying to 'to', then land()
@@ -45410,7 +45412,7 @@ const gcaAim = (() => {
     }
     return first;
   }
-  return { trace, stopped, eye, body, wall, car, shootable, rootOf, get meshes() { return drawn().length; } };
+  return { trace, stopped, eye, body, wall, car, shootable, rootOf, drawn, get meshes() { return drawn().length; } };
 })();
 window.gcaAim = gcaAim;
 
@@ -52316,6 +52318,7 @@ const gcaWarm = (() => {
     if (n >= 3 || typeof renderer.compile !== 'function') return;
     const now = performance.now(); if (!at) { at = now + 3000; return; } if (now < at) return;
     n++; at = now + 12000;
+    try { gcaWreck.warm(); gcaRuin.look(); } catch (e) { console.warn('GCA wreck warm-up', e); }   // v1.0.300
     try { gcaGun.warm(); } catch (e) { console.warn('GCA gun warm-up', e); }   // v1.0.116
     gcaLights.begin(scene, camera);
     // compile() starts the builds and returns; the driver finishes them while the game runs (three's compileAsync is not used: in
@@ -60557,7 +60560,7 @@ function gcaAchieve(id,name,desc){
   return true;
 }
 window.gcaAchieve=gcaAchieve;
-// ===================== v1.0.298: hulls, wings and boats drawn smooth (gcaHull) =====================
+// ===================== v1.0.301: hulls, wings and boats drawn smooth (gcaHull) =====================
 // (owner: "I want the planes to look better, the boats to work better"): what gcaPlanes and gcaIsland build their models with. A Maker
 // collects shapes by material and ends as one mesh per material, so a plane with a few hundred parts is about eight draws.
 //  · skin(rings, {cell}) = a smooth skin over cross sections; cell(i, j) names the material of each square ('' = a hole), for windows.
@@ -60727,7 +60730,7 @@ const gcaIsland=(()=>{
       I.skiSpots.push({n:'Jet skis ('+n+')',x:sx,z:sz});}
     try{I.boxes=[];buildPiers();}catch(e){console.warn('GCA piers:',e);}
     I.cityFor=world;}
-  // v1.0.298: the piers. [name, u, v, way out to sea du, dv]: the first spot is on land, the pier runs straight out from the sand until the
+  // v1.0.301: the piers. [name, u, v, way out to sea du, dv]: the first spot is on land, the pier runs straight out from the sand until the
   // water is deep enough. Two speedboats and a fishing boat at each. Solid, so you can walk and fish on it.
   const PIERS=[['east of downtown',386,-27,1,0],['Pebble Beach',-925,145,-1,0],['South Beach',-155,1195,0,1]];
   function buildPiers(){
@@ -60863,7 +60866,7 @@ const gcaIsland=(()=>{
       const t=new THREE.Group();t.add(w,bar);t.updateMatrixWorld(true);bar.attach(o.getObjectByName('bar'));g.add(w,bar);
       u.rider=Object.assign({},SKI.rider,{bar});
     }).catch(e=>console.warn('GCA jet ski model:',e));}
-  // ---------- v1.0.298 (owner: "I want ... the boats to work better"): the speedboat and the fishing boat ----------
+  // ---------- v1.0.301 (owner: "I want ... the boats to work better"): the speedboat and the fishing boat ----------
   // The new island had no boats at all. Three piers now rent them: east of downtown, Pebble Beach and South Beach (buildPiers). They
   // drive like a car: throttle and brake, reverse, and left / right turns the wheel, not the camera (boatStep). y 0 is the waterline.
   const hullUV=(p,v)=>[(p[2]+3.6)/7.2,v];
@@ -61022,7 +61025,7 @@ const gcaIsland=(()=>{
     if(R.pts>0){inv.addGold(R.pts);hud.toast('Wave ridden! +$'+R.pts,1.6);}
     if(!quiet)hud.toast('Hopped off',.8);}
   function hopOff(){const R=I.ride;if(!R)return;if(R.r.kind==='wski'){hud.toast('You let go and swim back to the dock.',1.6);endRide(null,true);return;}if(R.r.kind==='surf'){const s=landSpot(R.r.x,R.r.z,R.r.y);if(!s){hud.toast('Too far from land. Ride to '+(gcaDowntown.on?'':'the dock or ')+'the beach to hop off.',2);return;}endRide(s);return;}
-    // v1.0.298: a boat or jet ski lets you off anywhere. Close to a pier or a beach you step onto it, otherwise you go for a swim beside it
+    // v1.0.301: a boat or jet ski lets you off anywhere. Close to a pier or a beach you step onto it, otherwise you go for a swim beside it
     const r=R.r,H=HULL[r.kind],s=landSpot(r.x,r.z,r.y,H.L+4.5);if(s){endRide(s);return;}
     const o=H.W+.9,sx=r.x+Math.cos(r.yaw)*o,sz=r.z-Math.sin(r.yaw)*o,q=world.near(sx,sz).some(b=>sx>b.min[0]-.4&&sx<b.max[0]+.4&&sz>b.min[2]-.4&&sz<b.max[2]+.4)?-1:1;
     splash(r.x+Math.cos(r.yaw)*o*q,r.z-Math.sin(r.yaw)*o*q,1);endRide({x:r.x+Math.cos(r.yaw)*o*q,y:WL()-1.15,z:r.z-Math.sin(r.yaw)*o*q},true);hud.toast('In you go! Swim back to it to get on again.',1.6);}
@@ -61033,7 +61036,7 @@ const gcaIsland=(()=>{
   function rideStep(wx,wz,f,e,dt){
     if(I.ride.r.kind==='wski')return towStep(wx,wz,f,e,dt);   // v1.0.46
     if(I.ride.r.kind==='surf')return surfStep(wx,wz,f,e,dt);   // v1.0.93
-    if(isBoat(I.ride.r.kind))return boatStep(wx,wz,f,e,dt);   // v1.0.298
+    if(isBoat(I.ride.r.kind))return boatStep(wx,wz,f,e,dt);   // v1.0.301
     const R=I.ride,r=R.r,K=RIDE[r.kind],mag=Math.min(1,Math.hypot(wx,wz)),w=waveAt(r.x,r.z),shore=Math.atan2(-1,0);
     const onWave=w.h>.25&&Math.abs(wrap(r.yaw-shore))<1.25;
     let target=0;R.turn=0;
@@ -61244,7 +61247,7 @@ const gcaIsland=(()=>{
     if(!I.snd){const o=C.createOscillator(),o2=C.createOscillator(),f=C.createBiquadFilter(),g=C.createGain();o.type='sawtooth';o2.type='square';o2.detune.value=12;f.type='lowpass';f.frequency.value=600;g.gain.value=0;
       o.connect(f);o2.connect(f);f.connect(g);g.connect(C.destination);o.start();o2.start();I.snd={o,o2,f,g};}
     return I.snd;}
-  // v1.0.298: behind the boat as it turns, until you look round yourself
+  // v1.0.301: behind the boat as it turns, until you look round yourself
   function boatCam(R,dt){const L=lastInput||{};I.lookT=Math.abs(L.lookX||0)+Math.abs(L.lookY||0)>.0005?0:(I.lookT||0)+dt;const r=R.r,v=Math.abs(R.speed);rig.distTarget=RIDE[r.kind].cam+Math.min(3,v*.11);if(I.lookT>1.2){if(R.speed>-1)rig.yaw+=wrap(r.yaw-rig.yaw)*(1-Math.exp(-(1+Math.min(1.6,v*.1))*dt));if(rig.mode!=='first'&&v>2)rig.pitch+=(-.2-rig.pitch)*(1-Math.exp(-1.2*dt));}}
   // ---------- each frame ----------
   function tick(dt){
@@ -61594,6 +61597,7 @@ const gcaNet=(()=>{
   function onEvent(m){
     if(gcaBR.onNet(m)||gcaNades.onNet(m))return;   // v1.0.121, v1.0.197
     if(gcaPower.onNet(m))return;   // v1.0.168
+    if(m.k==='ruin'){try{if(!gcaBR.on)gcaWork.down(String(m.i));}catch(e){console.warn('GCA net ruin:',e);}return;}   // v1.0.300
     if(m.k==='street'){try{gcaStreet.onNet(m);}catch(e){console.warn('GCA net street:',e);}return;}   // v1.0.258
     if(m.k==='ball'){try{const b=gcaBalls.spawn(m.kind==='fb'?'fb':'bb',m.p[0],m.p[1],m.p[2]);b.vx=m.v[0];b.vy=m.v[1];b.vz=m.v[2];b.mine=false;b.age=0;b.spin=m.kind==='fb'?25:-6;}catch(e){console.warn('GCA net ball:',e);}}
     else if(m.k==='crate'){try{gcaCrate.onNet(m);}catch(e){console.warn('GCA net crate:',e);}}
@@ -63714,6 +63718,7 @@ const gcaStreet = (() => {
   function shot(at, dmg) { if (gcaDoll.here) { gcaDoll.shot(at, dmg); return; } fresh(); const q = S.gas; if (!q || q.down) return; const k = part(q, at); if (!k) return; for (let i = 0; i < 5; i++) gcaFx.put(0, at, { life: rnd(.2, .5), size: rnd(.02, .04), c: [1, .6, .2], lum: 3, add: 1, vel: V(rnd(-3, 3), rnd(0, 4), rnd(-3, 3)), g: 11, stretch: .02 }); hurtGas(q, dmg * k, true); }
   function blast(at, r, dmg) {   // every explosion on this screen that does damage comes by here (gcaCars.blastAt)
     if (gcaDoll.here) { gcaDoll.blast(at, r, dmg); return; }   // v1.0.292
+    if (dmg >= 30 && !(gcaBR.on && online())) try { gcaWork.smashNear(at, r * .6, Math.min(150, dmg * .9)); } catch (e) { console.warn('GCA ruin:', e); }   // v1.0.300: a house can be blown up
     if (!S.w || S.w !== world) return; const q = S.gas; if (q && !q.down) { const d = Math.min(...[-2, 2].map(x => Math.hypot(at.x - q.x - x, at.y - q.y - 1, at.z - q.z))) - .6; if (d < r) hurtGas(q, dmg >= 40 ? GAS_HP : dmg, true); }
     if (dmg < 40) return; for (const o of S.map.values()) { if (o.down || o.kind === 'gas') continue; const x = o.x - at.x, z = o.z - at.z, d = Math.hypot(x, z); if (d < r * (o.kind === 'pole' ? .6 : .9) && Math.abs(o.y - at.y) < r) knock(o, x + .01, z, 10 * (1.3 - d / r), true); }
   }
@@ -63807,10 +63812,12 @@ const gcaIsleTown = (() => {
     };
     return P;
   }
+  const TOWN = [];   // v1.0.300: every house by itself, for gcaRuin
   const far = (m) => (globalThis.gcaFarList || (globalThis.gcaFarList = new Set())).add(m);   // skipped past the fog
   function meshes() {
     const mats = { body: M(0xffffff, { vertexColors: true, roughness: .88 }), glass: M(0xffffff, { vertexColors: true, roughness: .12, metalness: .35 }), lit: M(0xffffff, { vertexColors: true, roughness: .2, metalness: .2, emissive: 0xffc46b, emissiveIntensity: 0 }) }; T.night.push([mats.lit, 1.05]);
-    for (const s of squares.values()) for (const k in s) { const b = s[k]; if (!b.p.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.p), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(b.n.map((x) => Math.round(x * 127))), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(b.c), 3, true)); const m = new THREE.Mesh(g, mats[k]); m.name = 'gca island ' + k; m.castShadow = k === 'body'; m.receiveShadow = true; T.g.add(m); far(m); } squares.clear();
+    for (const s of squares.values()) for (const k in s) { const b = s[k]; if (!b.p.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.p), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(b.n.map((x) => Math.round(x * 127))), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(b.c), 3, true)); const m = new THREE.Mesh(g, mats[k]); m.name = 'gca island ' + k; m.castShadow = k === 'body'; m.receiveShadow = true; T.g.add(m); far(m); b.mesh = m; b.p = b.n = b.c = null; } squares.clear();
+    for (const h of TOWN) { const pieces = h.b.filter(q => q[0].mesh && q[2] > q[1]).map(q => [q[0].mesh, q[1], q[2]]); let keep = null; (globalThis.gcaPlaced || (globalThis.gcaPlaced = [])).push({ name: 'House', key: h.key, parts: [], pieces, boxes: h.boxes, show: (on) => { if (on === !keep) return; if (!on) keep = pieces.map(([m, a, e]) => m.geometry.attributes.position.array.slice(a * 3, e * 3)); pieces.forEach(([m, a, e], i) => { const P = m.geometry.attributes.position; if (on) P.array.set(keep[i], a * 3); else P.array.fill(-1e4, a * 3, e * 3); P.addUpdateRange(a * 3, (e - a) * 3); P.needsUpdate = true; }); if (on) keep = null; } }); } TOWN.length = 0;
   }
   // ---------- the houses: the little grey buildings on the drawing ----------
   const WALLS = ['#e9e2d0', '#d7dde0', '#c9d6cf', '#e6d3b8', '#b9c6d2', '#f0ede4', '#d6c2ae', '#c8b9a6', '#a9b8a4', '#dcc7c0', '#b7aa9a', '#cfd8e2'], ROOFS = ['#4a4d53', '#5e4a40', '#6b4038', '#3f4a55', '#57534c', '#6f6256'], DOORS = ['#9c2f2f', '#24507a', '#2f5d43', '#e0a92e', '#3a3a3f', '#7a4a2a'], LEAF = ['#4c8a3a', '#5f9d45', '#3f7a35'];
@@ -63951,7 +63958,7 @@ const gcaIsleTown = (() => {
   // ---------- all of it, once per world ----------
   function build(K, group) {
     T.lifts = []; T.night = []; T.g = group; squares.clear();
-    for (const f of [() => I.HOUSES.forEach(house), beaches, () => streets(K), () => airport(K), () => football(K), () => baseball(K), () => tunnel(K), () => downtown(K), meshes]) try { f(); } catch (e) { console.warn('GCA island:', e); }
+    for (const f of [() => I.HOUSES.forEach((h) => { const q = square(h.u + Math.cos(h.f) * h.D / 2, h.v + Math.sin(h.f) * h.D / 2), at = () => ['body', 'glass', 'lit'].map((k) => q[k].p.length / 3), a = at(), n = world.boxes.length; house(h); const b = at(); TOWN.push({ key: 'h' + h.i, b: ['body', 'glass', 'lit'].map((k, i) => [q[k], a[i], b[i]]), boxes: world.boxes.slice(n) }); }), beaches, () => streets(K), () => airport(K), () => football(K), () => baseball(K), () => tunnel(K), () => downtown(K), meshes]) try { f(); } catch (e) { console.warn('GCA island:', e); }
     T.nightAt = 0; world._grid = null;
   }
   function tick() { const t = performance.now(); if (t < (T.nightAt || 0)) return; T.nightAt = t + 500; const k = gcaNightLights.nightK(); if (k === T.nightWas) return; T.nightWas = k; for (const [m, i] of T.night) m.emissiveIntensity = i * k; }
@@ -64333,7 +64340,7 @@ const gcaPlanes=(()=>{
   const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.15},o||{}));
   const box=(g,w,h,d,m,x,y,z)=>{const me=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);me.position.set(x,y,z);me.castShadow=true;g.add(me);return me;};
   // ---------- the models (made from simple shapes; nose toward +z, wheels on y 0) ----------
-  // ---------- v1.0.298 (owner: "I want the planes to look better"): the models, built with gcaHull (nose toward +z, wheels on y 0) ----------
+  // ---------- v1.0.301 (owner: "I want the planes to look better"): the models, built with gcaHull (nose toward +z, wheels on y 0) ----------
   // Real wing sections, painted panel lines and rivets, flaps and rudder that move with the stick, wheels that fold away in the air, a
   // propeller that blurs, and a cockpit you can see into with you sitting in it. What a model hands back: g, prop, blur, gear, surf
   // (moving parts), lamps, rider (where the pilot sits, see gcaIsland.seat), and for the jets glow, fire, flames, shock and light.
@@ -64458,7 +64465,7 @@ const gcaPlanes=(()=>{
     const st=new THREE.Group();st.position.set(0,1.42,2.14);g.add(st);{const Q=new gcaHull.Maker();Q.bar('dark',.022,[0,-.3,.05],[0,.06,0]);Q.ball('dark',.045,0,.08,0);Q.done(st);}
     g.userData.rider={hip:[0,1.42,1.68],foot:[.15,1.16,2.55],lean:.0,bar:st,grip:[.06,.06,-.03],turn:'z'};
     return Object.assign({g,gear,surf,lamps:lampsOf(g,T,[T.span/2+.14,1.28,-.9],[0,4.1,-4.55]),rider:true,canopy:true},exhaust(g,[[0,1.48,-4.72]],.4));}
-  // v1.0.89: a plane drawn by a model file. v1.0.298: it stands on wheels now (it lay on its belly), and the flames that were part of the
+  // v1.0.89: a plane drawn by a model file. v1.0.301: it stands on wheels now (it lay on its belly), and the flames that were part of the
   // model, and never went out, are cut off: both engines burn with the throttle
   const LIFT=.62;
   function glbMesh(T){
@@ -64681,7 +64688,7 @@ const gcaPlanes=(()=>{
     camera.updateMatrixWorld();v.project(camera);const out=v.z>1||Math.abs(v.x)>1||Math.abs(v.y)>1;G.ring.hidden=out;if(out)return;
     const R=renderer.domElement.getBoundingClientRect();G.ring.style.color=G.target?'#ff5a4d':'#f4fce3';
     G.ring.style.transform=`translate(${(R.left+(v.x+1)/2*R.width).toFixed(1)}px,${(R.top+(1-v.y)/2*R.height).toFixed(1)}px)`;}
-  // v1.0.298: what moves on a plane: wheels fold once you have climbed away and come down again near the ground, flaps and rudder follow the stick,
+  // v1.0.301: what moves on a plane: wheels fold once you have climbed away and come down again near the ground, flaps and rudder follow the stick,
   // the propeller blurs, the lamps blink, and you sit in the cockpit
   const _ax=new THREE.Vector3();
   function moving(p,dt,mine){
@@ -65534,6 +65541,342 @@ window.gcaSewer=gcaSewer;
 //    press E at the back of the truck to climb it, to a roof if it reaches one or to the basket at the top.
 //  · v1.0.86 (owner: "also add a forklift"): a forklift at the Public Works yard. Drive its forks under a car (nose it up to the car's
 //    side or end) and press C (D-pad down) to lift it; drive it somewhere and press C again to set it down.
+// ===================== v1.0.300: what damage looks like (gcaWreck: vehicles, gcaRuin: buildings) =====================
+// (owner: "I want all of the cars and buildings to look better when damaged or destroyed", "they just need to look a little less cheap")
+// gcaBits: everything that is thrown about and then lies there: lumps of wall, bent panels, beams, wheels. One instanced mesh per shape.
+const gcaBits=(()=>{
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z),rnd=(a,b)=>a+Math.random()*(b-a),UP=V(0,1,0),K={},Q=new THREE.Quaternion(),Q2=new THREE.Quaternion(),E=new THREE.Euler(),M4=new THREE.Matrix4(),S3=V(),P3=V(),col=new THREE.Color();
+  function rock(){const g=new THREE.IcosahedronGeometry(.5,0),P=g.attributes.position,at=new Map();for(let i=0;i<P.count;i++){const k=[P.getX(i),P.getY(i),P.getZ(i)].map(v=>v.toFixed(2)).join();if(!at.has(k))at.set(k,rnd(.72,1.15));const s=at.get(k);P.setXYZ(i,P.getX(i)*s,P.getY(i)*s,P.getZ(i)*s);}g.computeVertexNormals();return g;}
+  function sheet(){let g=new THREE.PlaneGeometry(1,1,7,6);const P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i);P.setXYZ(i,x*(1-.12*Math.abs(y)),.16*Math.sin(x*3.4+.5)+.09*Math.sin(x*9+y*7)+.07*Math.cos(y*11-x*4),y+.03*Math.sin(x*8));}g=g.toNonIndexed();g.computeVertexNormals();return g;}
+  function wheel(){const g=new THREE.LatheGeometry([[.02,-.3],[.55,-.3],[.6,-.36],[.9,-.36],[1,-.24],[1,.24],[.9,.36],[.6,.36],[.56,.22],[.2,.2],[.02,.26]].map(p=>new THREE.Vector2(p[0],p[1])),16);g.rotateZ(Math.PI/2);const c=[],P=g.attributes.position;for(let i=0;i<P.count;i++){const r=Math.hypot(P.getY(i),P.getZ(i)),k=r>.58?.16:1;c.push(k,k,k);}g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));return g;}
+  const KIND={rock:[rock,110,{roughness:1,flatShading:true}],sheet:[sheet,36,{roughness:.55,metalness:.35,side:THREE.DoubleSide}],beam:[()=>new THREE.BoxGeometry(1,1,1),50,{roughness:.9}],wheel:[wheel,10,{roughness:.8,vertexColors:true}]};
+  function kind(k){if(!K[k]){const [g,n,m]=KIND[k],N=Math.round(n*(TOUCH?.6:1)),o=new THREE.InstancedMesh(g(),new THREE.MeshStandardMaterial(m),N);o.name='gca bits';o.frustumCulled=false;o.castShadow=o.receiveShadow=true;o.raycast=()=>{};o.count=0;o.setColorAt(0,col.set(0xffffff));K[k]={o,N,L:[]};}if(K[k].o.parent!==scene)scene.add(K[k].o);return K[k];}
+  const floor=(x,y,z)=>{const h=world.surfaceAt(x,z,y+.6).h;return Number.isFinite(h)?h:y;};
+  /** k: 'rock' | 'sheet' | 'beam' | 'wheel'; s: size in metres; c: colour; v: how it flies. Without v it just lies there. */
+  function add(k,p,s,c,v,life=40){const T=kind(k);if(T.L.length>=T.N)T.L.shift();const b={k,p:p.clone(),s:s.clone(),c:new THREE.Color(c),v:v?v.clone():V(0,0,0),q:new THREE.Quaternion().setFromEuler(E.set(rnd(0,6),rnd(0,6),rnd(0,6))),w:V(rnd(-1,1),rnd(-.4,.4),rnd(-1,1)).normalize(),sp:v?rnd(4,13):0,t:0,life:life*rnd(.8,1.2),rest:!v,half:k==='sheet'?.05:k==='wheel'?s.x*.36:Math.min(s.x,s.y,s.z)*.4};
+    if(k==='wheel'){b.q.setFromUnitVectors(V(1,0,0),V(rnd(-1,1),0,rnd(-1,1)).normalize());b.roll=true;b.half=s.y*.97;}T.L.push(b);T.dirty=true;return b;}
+  function tick(dt){for(const k in K){const T=K[k];let on=T.dirty;T.dirty=false;
+    for(let i=T.L.length-1;i>=0;i--){const b=T.L[i];b.t+=dt;if(b.t>b.life){T.L.splice(i,1);on=true;continue;}if(b.life-b.t<.8)on=true;if(b.rest)continue;on=true;
+      b.v.y-=15*dt;b.p.addScaledVector(b.v,dt);if(!b.roll)b.q.premultiply(Q.setFromAxisAngle(b.w,b.sp*dt));
+      if(b.v.y<0){const h=floor(b.p.x,b.p.y-b.v.y*dt,b.p.z)+b.half;if(b.p.y<=h){b.p.y=h;
+        if(b.roll){const sp=Math.hypot(b.v.x,b.v.z);b.v.y=b.v.y<-2?b.v.y*-.45:0;b.v.multiplyScalar(Math.exp(-.5*dt));if(sp>.9){const ax=S3.set(b.v.z/sp,0,-b.v.x/sp),x=P3.set(1,0,0).applyQuaternion(b.q);if(x.dot(ax)<0)x.negate(),b.q.multiply(Q2.setFromAxisAngle(UP,Math.PI));b.q.premultiply(Q2.setFromUnitVectors(x,ax.clone()));b.q.premultiply(Q.setFromAxisAngle(ax,sp/b.s.y*dt));}
+          else{b.roll=false;b.half=b.s.x*.36;b.flat=true;}}
+        else if(b.v.y<-2.2){b.v.y*=-.3;b.v.x*=.6;b.v.z*=.6;b.sp*=.5;}
+        else{b.v.y=0;b.v.x*=.75;b.v.z*=.75;b.sp=0;b.set=(b.set||0)+dt;const n=P3.set(b.k==='wheel'?1:0,b.k==='wheel'?0:1,0).applyQuaternion(b.q);if(n.y<0)n.negate();b.q.premultiply(Q2.identity().slerp(Q.setFromUnitVectors(n,UP),Math.min(1,dt*9)));if(b.set>.7)b.rest=true;}}}}
+    if(!on)continue;const n=T.L.length;for(let i=0;i<n;i++){const b=T.L[i],q=Math.max(0,Math.min(1,(b.life-b.t)/.8));T.o.setMatrixAt(i,M4.compose(b.p,b.q,S3.copy(b.s).multiplyScalar(q)));T.o.setColorAt(i,b.c);}
+    T.o.count=n;T.o.instanceMatrix.needsUpdate=true;T.o.instanceColor.needsUpdate=true;}}
+  function clear(){for(const k in K){K[k].L.length=0;K[k].dirty=true;}}
+  return {add,tick,clear,kind,get count(){return Object.values(K).reduce((a,t)=>a+t.L.length,0);}};
+})();
+window.gcaBits=gcaBits;
+
+// gcaWreck: dents where something hit, paint scraped to the metal, cracked and shattered windows, bullet holes, soot over a smoking engine, and
+// after an explosion a real wreck: crumpled, burnt to rust and ash with the embers still glowing, windows out, seats burnt, a wheel gone.
+// It works on whatever model a vehicle has: each damaged one gets its own copy of its body (split finer so it can bend) and of its paint, and
+// gets the clean ones back when it is mended or copied. Everything is in the car's own metres: x sideways, y up, z along the nose.
+const gcaWreck=(()=>{
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a),HITS=12,all=new Map(),bike=c=>!!c.moto||/^(moto|dirt)$/.test(c.family||'')||c.isMower;
+  const wob=(x,y,z)=>Math.sin(x*5.1+Math.sin(z*3.7)*1.3)*.5+Math.sin(y*6.3+x*2.1+z*1.3)*.3+Math.sin(z*6.9+y*2.7)*.4;
+  // ---------- the paint ----------
+  const NOISE=`float gW3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 a=vec4(0.,1.,57.,58.)+dot(i,vec3(1.,57.,113.)),b=a+113.;vec4 u=fract(sin(a)*43758.5453),v=fract(sin(b)*43758.5453);vec4 m=mix(u,v,f.z);vec2 n=mix(m.xz,m.yw,f.x);return mix(n.x,n.y,f.y);}
+    float gW(vec3 p){return gW3(p)*.65+gW3(p*2.3+5.)*.35;}`;
+  function dress(m,U){
+    const n=m.clone(),was=m.onBeforeCompile,key=m.customProgramCacheKey?m.customProgramCacheKey.bind(m):()=>'';n.userData={...m.userData};n.side=THREE.DoubleSide;n.shadowSide=m.shadowSide??THREE.FrontSide;
+    n.onBeforeCompile=function(s,r){if(was)was.call(this,s,r);Object.assign(s.uniforms,U);
+      s.vertexShader=s.vertexShader.replace('void main() {','attribute vec4 gcaP; varying vec4 vGP;\nvoid main() { vGP = gcaP;');
+      s.fragmentShader=s.fragmentShader.replace('void main() {',`uniform vec4 gH[${HITS}]; uniform vec4 gD; uniform vec4 gG; varying vec4 vGP; ${NOISE}
+void main() {`)
+      .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+        vec3 gp=vGP.xyz; float gOn=step(1e-4,abs(gp.x)+abs(gp.y)+abs(gp.z)),gw=clamp(vGP.w,0.,1.)*gOn,gn=gW(gp*6.),gm=gW(gp*21.),gGlass=step(roughnessFactor,.15)*step(metalnessFactor,.6)*step(gG.x,gp.y)*gOn,gCrack=0.;
+        #ifdef USE_MAP
+        #else
+          gGlass=0.;
+        #endif
+        if(gD.x>.5&&gGlass>.5&&gW(gp*3.6)+.25*gm>.36)discard;
+        for(int i=0;i<${HITS};i++){vec4 h=gH[i];if(h.w==0.)continue;vec3 q=gp-h.xyz;float d=length(q),R=abs(h.w);if(d>R*1.3)continue;
+          if(gGlass>.5){vec2 e=vec2(length(q.xz)*sign(q.x+q.z+1e-5),q.y);float a=atan(e.y,e.x),sd=fract(h.x*7.3+h.z*3.1)*6.28,jag=gW3(vec3(a*2.6+sd,sd,1.))*.6+gW3(vec3(a*7.,sd,4.))*.4;
+            if(h.w<0.&&d<R*(.55+.75*jag))discard;
+            float N=h.w<0.?15.:11.,k=abs(fract(a*N/6.2832+sd+.16*gW3(vec3(d*16.,a*3.,sd)))-.5)*6.2832/N*d;float fade=1.-smoothstep(R*.45,R*1.1,d*(.7+.7*jag));
+            gCrack=max(gCrack,(1.-smoothstep(.002,.007,k))*fade);float rg=abs(fract(d/R*3.4+.25*jag+sd)-.5)*R/3.4;gCrack=max(gCrack,(1.-smoothstep(.0015,.006,rg))*fade*.75*step(.45,gW3(vec3(a*3.,floor(d/R*3.4),sd))));
+            if(h.w>0.&&R<.45){gCrack=max(gCrack,1.-smoothstep(.02,.05,d));if(d<.014)discard;}}
+          else if(R<.45){float b=1.-smoothstep(.016,.021,d),g=1.-smoothstep(.03,.046,d+.012*gm);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.5,.52),g);metalnessFactor=mix(metalnessFactor,.7,g);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.004),b);roughnessFactor=mix(roughnessFactor,.9,b);}}
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.8,.84),gCrack*.85);roughnessFactor=mix(roughnessFactor,.6,gCrack);
+        float gS=(1.-gGlass)*smoothstep(.3,.8,gw)*smoothstep(.56,.68,gW3(gp*vec3(5.,40.,5.)+gn*2.)*.62+gW3(gp*vec3(26.,90.,26.))*.2+gw*.16);
+        diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.3*gw),vec3(.2,.205,.215)*(.6+.6*gm),gS*.8);metalnessFactor=mix(metalnessFactor,.55,gS);roughnessFactor=mix(roughnessFactor,.5,gS);
+        float gSoot=gD.z*smoothstep(gG.y*.08,gG.y*.44,gp.z)*smoothstep(gG.x*.35,gG.x,gp.y)*smoothstep(.12,.6,gn+gD.z*.35);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012),gSoot*.9);roughnessFactor=mix(roughnessFactor,.95,gSoot);
+        if(gD.x>0.){float ru=gW(gp*2.7+7.),as=gW(gp*9.+3.);ru=gW(gp*1.5+7.)*.8+gn*.2;float up=smoothstep(gG.x*.35,gG.x*1.5,gp.y);vec3 b=mix(vec3(.014,.013,.012),vec3(.045,.042,.039),gn);b=mix(b,vec3(.12,.048,.02)*(.5+.9*gm),smoothstep(.42,.72,ru)*.8);b=mix(b,vec3(.15,.143,.135)*(.6+.6*gm),smoothstep(.4,.85,as*.75+up*.3)*.45);b=mix(b,vec3(.17,.16,.15),smoothstep(.74,.86,gm)*.35);
+          if(gOn<.5)b=vec3(.03,.027,.025);if(gGlass>.5)b=vec3(.01);diffuseColor.rgb=mix(diffuseColor.rgb,b,gD.x);roughnessFactor=mix(roughnessFactor,.94,gD.x);metalnessFactor=mix(metalnessFactor,.12,gD.x);}
+        if(!gl_FrontFacing)diffuseColor.rgb*=.12;`)
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+        {vec3 gf=cross(dFdx(vViewPosition),dFdy(vViewPosition));float gl=length(gf);if(gl>1e-9){gf/=gl;if(dot(gf,normal)<0.)gf=-gf;normal=normalize(mix(normal,gf,smoothstep(.06,.32,gw)*.75));}}`)
+      .replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
+        #ifdef USE_CLEARCOAT
+          material.clearcoat*=(1.-gD.x)*(1.-max(gSoot,gS));
+        #endif`)   // burnt or scraped paint has no lacquer left
+      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+        totalEmissiveRadiance*=1.-gD.x;totalEmissiveRadiance+=vec3(1.,.17,.015)*gD.y*gOn*smoothstep(.66,.84,gW(gp*6.+3.))*smoothstep(.45,.6,gW3(gp*1.7+2.))*1.5;`);};
+    n.customProgramCacheKey=()=>key()+'-gca-wreck';n.needsUpdate=true;return n;}
+  // ---------- a body that can bend ----------
+  // split every edge longer than L in half, again and again. An edge is judged by its length alone, so neighbours always agree and no gap opens
+  const finer=new Map();
+  function split(src,rel,key){
+    if(finer.has(key))return finer.get(key);
+    const A=src.attributes,names=Object.keys(A).filter(n=>n!=='gcaP'&&!/^(skin|morph)/.test(n)),G=['getX','getY','getZ','getW'],D={},P=[],v=V(0,0,0),n0=A.position.count;
+    for(const n of names){const a=A[n],o=D[n]=[];for(let i=0;i<n0;i++)for(let k=0;k<a.itemSize;k++)o.push(a[G[k]](i));}
+    for(let i=0;i<n0;i++){v.fromBufferAttribute(A.position,i).applyMatrix4(rel);P.push(v.x,v.y,v.z);}
+    const ix=src.index?Array.from(src.index.array).slice(0,src.userData.lod||Infinity):Array.from({length:n0},(_,i)=>i),len=(a,b)=>Math.hypot(P[a*3]-P[b*3],P[a*3+1]-P[b*3+1],P[a*3+2]-P[b*3+2]);
+    let area=0;for(let i=0;i<ix.length;i+=3){const a=len(ix[i],ix[i+1]),b=len(ix[i+1],ix[i+2]),c=len(ix[i+2],ix[i]),s=(a+b+c)/2;area+=Math.sqrt(Math.max(0,s*(s-a)*(s-b)*(s-c)));}
+    const L=n0>45000?1e9:Math.max(TOUCH?.24:.17,Math.sqrt(area/(TOUCH?2600:6500))*1.5),mid=new Map();
+    const half=(a,b)=>{const k=a<b?a*1e7+b:b*1e7+a;let m=mid.get(k);if(m!==undefined)return m;m=P.length/3;for(let q=0;q<3;q++)P.push((P[a*3+q]+P[b*3+q])/2);for(const n of names){const s=A[n].itemSize,o=D[n];for(let q=0;q<s;q++)o.push((o[a*s+q]+o[b*s+q])/2);}mid.set(k,m);return m;};
+    let T=ix;for(let pass=0;pass<5;pass++){const O=[];let cut=0;for(let i=0;i<T.length;i+=3){const a=T[i],b=T[i+1],c=T[i+2],x=len(a,b)>L?half(a,b):-1,y=len(b,c)>L?half(b,c):-1,z=len(c,a)>L?half(c,a):-1;
+        if(x<0&&y<0&&z<0){O.push(a,b,c);continue;}cut++;
+        if(x>=0&&y>=0&&z>=0)O.push(a,x,z,x,b,y,z,y,c,x,y,z);else if(x>=0&&y>=0)O.push(a,x,c,x,b,y,x,y,c);else if(y>=0&&z>=0)O.push(a,b,z,b,y,z,z,y,c);else if(x>=0&&z>=0)O.push(a,x,z,x,b,c,z,x,c);else if(x>=0)O.push(a,x,c,x,b,c);else if(y>=0)O.push(a,b,y,a,y,c);else O.push(a,b,z,z,b,c);}
+      T=O;if(!cut||T.length>120000)break;}
+    const used=new Map(),order=[];T=T.map(i=>{let j=used.get(i);if(j===undefined){used.set(i,j=order.length);order.push(i);}return j;});   // only the corners this part really uses (the wheels were cut out of the same list)
+    const R={P:new Float32Array(order.length*3),at:{},ix:order.length>65535?new Uint32Array(T):new Uint16Array(T)};order.forEach((i,j)=>{for(let q=0;q<3;q++)R.P[j*3+q]=P[i*3+q];});
+    for(const n of names){const s=A[n].itemSize,a=new Float32Array(order.length*s);order.forEach((i,j)=>{for(let q=0;q<s;q++)a[j*s+q]=D[n][i*s+q];});R.at[n]=[a,s];}
+    if(finer.size>30)finer.clear();finer.set(key,R);return R;}
+  const proto=THREE.Object3D.prototype.clone;
+  function open(c){   // this vehicle's own copy of everything
+    let D=all.get(c);if(D&&D.obj===c.obj)return D;if(D)drop(c);if(!c.obj)return null;try{if(!c._wh&&c._whObj!==c.obj)vehicles._place(c);}catch(_){}
+    const U={gH:{value:Array.from({length:HITS},()=>new THREE.Vector4())},gD:{value:new THREE.Vector4()},gG:{value:new THREE.Vector4(1,c.len||4.4,0,0)}};
+    D={c,obj:c.obj,U,mats:new Map(),mesh:[],parts:new Map(),hit:0,t:0,bound:null,cab:null,kit:false,homes:null,hidden:[]};
+    const meshes=[];D.obj.traverse(m=>{if(!m.isMesh||!m.material||/^gca (brake lamp|wreck)/.test(m.name))return;for(let p=m;p&&p!==D.obj;p=p.parent)if(p.userData.gcaDoor)return;meshes.push(m);});
+    for(const m of meshes){const f=k=>{let n=D.mats.get(k);if(!n)D.mats.set(k,n=dress(k,U));if(k.userData.gcaKit)D.kit=true;return n;},was=m.material;m.material=Array.isArray(was)?was.map(f):f(was);let wheel=false;for(let p=m;p&&p!==D.obj;p=p.parent)if(p.userData.gcaWheel)wheel=true;D.mesh.push({m,mat:was,mine:m.material,geo:null,wheel});}
+    D.obj.clone=function(deep){swap(D,false);try{return proto.call(this,deep);}finally{swap(D,true);}};   // traffic and garages copy parked cars: the copy is a clean one
+    all.set(c,D);D.H=size(D);U.gG.value.x=D.H*.58;return D;}
+  function swap(D,on){for(const e of D.mesh){e.m.material=on?e.mine:e.mat;if(e.geo)e.m.geometry=on?e.geo:e.was;}for(const o of D.hidden)o.visible=!on;if(D.cabin)on?D.obj.add(D.cabin):D.cabin.removeFromParent();}
+  const _r=new THREE.Matrix4(),_i=new THREE.Matrix4();
+  const frame=D=>{const o=D.obj,s=o.scale;o.updateMatrixWorld(true);return new THREE.Matrix4().makeRotationY(-(D.c.axisYaw||0)).multiply(_r.makeScale(s.x,s.y,s.z)).multiply(_i.copy(o.matrixWorld).invert());};
+  function size(D){const F=frame(D),b=new THREE.Box3(),t=new THREE.Box3();for(const e of D.mesh){const g=e.m.geometry;if(e.wheel||e.m.isInstancedMesh)continue;if(!g.boundingBox)g.computeBoundingBox();b.union(t.copy(g.boundingBox).applyMatrix4(_r.multiplyMatrices(F,e.m.matrixWorld)));}D.box=b.isEmpty()?new THREE.Box3(V(-1,0,-2.2),V(1,1.5,2.2)):b;return D.box.max.y;}
+  function bend(D,e,F){   // ready one part for bending
+    if(e.geo||e.wheel||e.m.isInstancedMesh||e.m.isSkinnedMesh)return !!e.geo;const src=e.m.geometry;if(!src.attributes.position||src.attributes.position.count>160000)return false;
+    const rel=new THREE.Matrix4().multiplyMatrices(F,e.m.matrixWorld),T=split(src,rel,src.uuid+rel.elements.map(v=>v.toFixed(2)).join()),g=new THREE.BufferGeometry();
+    for(const n in T.at)g.setAttribute(n,new THREE.BufferAttribute(n==='position'?T.at[n][0].slice():T.at[n][0],T.at[n][1]));g.setIndex(new THREE.BufferAttribute(T.ix,1));
+    const n=T.P.length/3,W=new Float32Array(n*4);for(let i=0;i<n;i++){W[i*4]=T.P[i*3];W[i*4+1]=T.P[i*3+1];W[i*4+2]=T.P[i*3+2];}g.setAttribute('gcaP',new THREE.BufferAttribute(W,4));
+    g.boundingBox=src.boundingBox?src.boundingBox.clone():null;if(src.boundingSphere){g.boundingSphere=src.boundingSphere.clone();g.boundingSphere.radius*=1.15;}
+    e.was=src;e.geo=g;e.P=T.P;e.O=new Float32Array(n*3);e.W=W;e.back=rel.clone().invert();e.m.geometry=g;return true;}
+  function write(e){const a=e.geo.attributes.position,m=e.back.elements,P=e.P,O=e.O,o=a.array;for(let i=0;i<o.length;i+=3){const x=P[i]+O[i],y=P[i+1]+O[i+1],z=P[i+2]+O[i+2];o[i]=m[0]*x+m[4]*y+m[8]*z+m[12];o[i+1]=m[1]*x+m[5]*y+m[9]*z+m[13];o[i+2]=m[2]*x+m[6]*y+m[10]*z+m[14];}a.needsUpdate=true;e.geo.attributes.gcaP.needsUpdate=true;}
+  const body=D=>D.parts.list||(D.parts.list=D.mesh.filter(e=>!e.wheel).map(e=>{const g=e.m.geometry;if(!g.boundingSphere)g.computeBoundingSphere();return [e,g.boundingSphere.radius*(D.obj.scale.x||1)];}).sort((a,b)=>b[1]-a[1]).slice(0,40).filter(q=>q[1]>.14).map(q=>q[0]));
+  // ---------- hits ----------
+  const local=(c,x,y,z)=>{const s=Math.sin(c.heading),k=Math.cos(c.heading),dx=x-c.x,dz=z-c.z;return V(dx*k-dz*s,y-c.y,dx*s+dz*k);};
+  function spot(D,p,w){D.U.gH.value[D.hit++%HITS].set(p.x,p.y,p.z,w);}
+  function dent(D,p,d,r,depth){
+    const F=frame(D);for(const e of body(D)){if(!e.geo){const b=(e.box||(e.box=new THREE.Box3().copy(e.m.geometry.boundingBox||(e.m.geometry.computeBoundingBox(),e.m.geometry.boundingBox)).applyMatrix4(_r.multiplyMatrices(F,e.m.matrixWorld))));if(b.distanceToPoint(p)>r)continue;}
+      if(!bend(D,e,F))continue;const P=e.P,O=e.O,W=e.W;let any=false;
+      for(let i=0,j=0;i<P.length;i+=3,j+=4){const x=P[i]-p.x,y=(P[i+1]-p.y)*1.15,z=P[i+2]-p.z,q=(x*x+y*y+z*z)/(r*r);if(q>=1)continue;any=true;const n=wob(P[i]*2.2,P[i+1]*2.2,P[i+2]*2.2),f=(1-q)*(1-q)*(1+.55*n),a=depth*f;
+        O[i]+=d.x*a+n*depth*.16*f;O[i+1]+=d.y*a+n*depth*.2*f;O[i+2]+=d.z*a;const l=Math.hypot(O[i],O[i+1],O[i+2]);if(l>.46){const k=.46/l;O[i]*=k;O[i+1]*=k;O[i+2]*=k;}W[j+3]=Math.min(1,W[j+3]+f*(.25+depth*3.2));}
+      if(any)write(e);}}
+  const hw=D=>Math.min(D.c.wid*.5||1,D.box.max.x),hl=D=>D.c.len*.5||2.2;
+  function cabin(D){   // where the windows are: the part of the body that stands above the bonnet
+    if(D.cab)return D.cab;const F=frame(D),b=new THREE.Box3(),v=V(0,0,0);for(const e of body(D).slice(0,3)){const g=e.m.geometry,P=g.attributes.position,ix=g.index,M=new THREE.Matrix4().multiplyMatrices(F,e.m.matrixWorld);for(let i=0,n=ix?g.userData.lod||ix.count:P.count;i<n;i+=2){v.fromBufferAttribute(P,ix?ix.getX(i):i).applyMatrix4(M);if(v.y>D.H*.76)b.expandByPoint(v);}}
+    if(b.isEmpty())b.set(V(-.7,1,-1),V(.7,1.5,.6));return D.cab=b;}
+  function shards(D,p,n){if(!D.kit||TOUCH&&n>8)n=Math.min(n,8);const w=world3(D.c,p);for(let i=0;i<n;i++)gcaFx.put(5,w.clone().add(V(rnd(-.35,.35),rnd(-.15,.2),rnd(-.35,.35))),{life:rnd(.6,1.3),size:rnd(.015,.045),c:[.72,.86,.92],vel:V(rnd(-2.6,2.6),rnd(.6,3.6),rnd(-2.6,2.6)),g:11,spin:rnd(-18,18),floor:D.c.y+.02,bounce:.3});}
+  const world3=(c,p)=>{const s=Math.sin(c.heading),k=Math.cos(c.heading);return V(c.x+p.x*k+p.z*s,c.y+p.y,c.z-p.x*s+p.z*k);};
+  function pane(D,p,how){   // the window nearest to p: cracked (how 1) or knocked out (2)
+    if(!D.kit)return;const b=cabin(D),y=D.H*.8,f=V(0,y,b.max.z+.12),r=V(0,y,b.min.z-.1),s=V(Math.sign(p.x||1)*(b.max.x+.05),y,cl(p.z,b.min.z+.35,b.max.z-.15)),q=[f,r,s].sort((a,c)=>a.distanceToSquared(p)-c.distanceToSquared(p))[0];
+    q.x+=q===s?0:cl(p.x*.5,-.35,.35);spot(D,q,how>1?-rnd(.75,1):rnd(.6,.85));if(how>1){inside(D);shards(D,q,18);try{gcaFeel.play&&gcaHear&&streetSound.play('92001',.12);}catch(_){}}}
+  /** something pushed this vehicle: nx, nz the way it was pushed, at point {x, z}, strength in m/s */
+  function crash(c,nx,nz,strength,point){
+    if(strength<3.6||c.wrecked||!c.obj||!c.obj.visible)return;const t=performance.now()/1000;if(t-(c._dentT||-9)<.14)return;const P=ctrl.pos;if(Math.hypot(c.x-P.x,c.z-P.z)>130)return;c._dentT=t;
+    const D=open(c);if(!D)return;const s=Math.sin(c.heading),k=Math.cos(c.heading),d=V(nx*k-nz*s,-.05,nx*s+nz*k).normalize(),p=local(c,point.x,c.y,point.z),W=hw(D),L=hl(D);
+    if(Math.abs(d.z)>.7){p.z=-Math.sign(d.z)*L;p.x=cl(p.x,-W*.8,W*.8);}else{p.x=-Math.sign(d.x)*W;p.z=cl(p.z,-L*.85,L*.85);}p.y=D.H*rnd(.3,.45);
+    const f=bike(c)?.35:/^(tank|dozer|digger)$/.test(c.family||'')?.15:/^(monster|bus|firetruck)$/.test(c.family||'')?.6:1;dent(D,p,d,cl(.5+strength*.035,.55,1.15),cl((strength-2.6)*.021,.03,.3)*f);
+    if(strength>8&&Math.random()<.85)pane(D,V(p.x,D.H*.8,p.z),strength>13?2:1);
+    if(strength>11&&!bike(c)){const w=world3(c,V(p.x,.5,p.z)),col=paint(c);for(let i=0;i<(strength>16?2:1);i++)gcaBits.add('sheet',w,V(rnd(.3,.6),rnd(.5,.9),rnd(.2,.4)),col,V(-nx*rnd(1,4)+rnd(-2,2),rnd(2,4.5),-nz*rnd(1,4)+rnd(-2,2)),25);}}
+  function bullet(c,point,big){
+    if(!point||c.wrecked||!c.obj)return;const D=open(c);if(!D)return;const p=local(c,point.x,point.y,point.z);
+    let best=.5,q=null,o=0;for(const e of D.mesh){if(!e.geo)continue;const P=e.P,O=e.O;for(let i=0;i<P.length;i+=3){const a=P[i]+O[i]-p.x,b=P[i+1]+O[i+1]-p.y,g=P[i+2]+O[i+2]-p.z,l=a*a+b*b+g*g;if(l<best){best=l;q=e;o=i;}}}if(q)p.sub(V(q.O[o],q.O[o+1],q.O[o+2]));   // the hole belongs to the metal, wherever that has been bent to
+    if(D.kit&&p.y>D.H*.6){let n=1;for(const h of D.U.gH.value)if(h.w>0&&h.w<.45&&Math.hypot(h.x-p.x,h.y-p.y,h.z-p.z)<.6)n++;if(n>=3){for(const h of D.U.gH.value)if(h.w>0&&h.w<.45&&h.y>D.H*.6&&Math.hypot(h.x-p.x,h.y-p.y,h.z-p.z)<.6)h.w=0;spot(D,p,-rnd(.7,.9));inside(D);shards(D,p,16);return;}shards(D,p,4);}
+    spot(D,p,big?.4:.32);}
+  function blast(c,pos,k){   // an explosion beside it that it lived through
+    if(c.wrecked||!c.obj||k<=0)return;const D=open(c);if(!D)return;const p=local(c,pos.x,pos.y,pos.z),W=hw(D),L=hl(D),q=V(cl(p.x,-W,W),cl(p.y,.35,D.H*.8),cl(p.z,-L,L)),d=V(-q.x*.8,-.1,-q.z*.5).normalize();dent(D,q,d,1.25,.1+.16*k);pane(D,q,k>.45?2:1);if(k>.7)pane(D,V(-q.x,q.y,q.z),1);D.soot=Math.min(1,(D.soot||0)+k*.4);}
+  const paint=c=>{let h=0x8a8f96;try{if(!c._bodyCol)c._bodyCol=gcaSpray.bodyColour(c);if(c._bodyCol)h=c._bodyCol.getHex();}catch(_){}return h;};
+  // ---------- seats and a dark floor, for when the windows are out ----------
+  let inM=null;
+  function inside(D){
+    if(D.cabin||!D.kit)return;const b=cabin(D),y=D.H*.655,g=new THREE.Group(),s=D.obj.scale;inM=inM||{dark:new THREE.MeshStandardMaterial({color:0x0c0c0e,roughness:1}),seat:new THREE.MeshStandardMaterial({color:0x2c2521,roughness:.95}),ash:new THREE.MeshStandardMaterial({color:0x1d1815,roughness:1})};
+    g.matrixAutoUpdate=false;g.matrix.makeScale(1/s.x,1/s.y,1/s.z).multiply(_r.makeRotationY(D.c.axisYaw||0));const box=(w,h,d,x,yy,z,m,r=0)=>{const o=new THREE.Mesh(m===inM.seat?gcaCarKit.box(w,h,d,Math.min(w,h,d)*.4):new THREE.BoxGeometry(w,h,d),m);o.name='gca wreck seat';o.position.set(x,yy,z);o.rotation.x=r;o.castShadow=false;g.add(o);return o;};
+    const X=b.max.x,z0=b.min.z,z1=b.max.z,l=z1-z0;box(X*2-.02,.03,l+.3,0,y,(z0+z1)/2,inM.dark);for(const u of l>1.5?[.62,.2]:[.45])for(const q of [-1,1]){box(X*.72,D.H*.19,.12,q*X*.46,y+D.H*.09,z0+l*u,inM.seat,-.14);box(X*.34,D.H*.06,.08,q*X*.46,y+D.H*.2,z0+l*u-.03,inM.seat,-.14).userData.top=true;}
+    const w=new THREE.Mesh(new THREE.TorusGeometry(.16,.018,6,16),inM.dark);w.name='gca wreck seat';w.position.set(X*.46,y+.12,z1-.02);w.rotation.x=-.5;g.add(w);g.name='gca wreck inside';D.cabin=g;D.obj.add(g);if(D.c.wrecked)char(D);}
+  function char(D){if(D.cabin&&!D.ash){D.ash=true;D.cabin.matrix.multiply(_r.makeTranslation(0,-D.H*.1,0)).multiply(_r.makeScale(.84,1,.9));}if(D.cabin)D.cabin.traverse(o=>{if(o.isMesh&&o.material===inM.seat){o.material=inM.ash;o.scale.set(.8,.55,.8);o.position.y-=D.H*(o.userData.top?.13:.05);}});}
+  // ---------- blown up ----------
+  function wreck(c,quiet){
+    const col=paint(c),D=open(c);if(!D)return false;const F=frame(D),H=D.H,W=hw(D),L=hl(D),two=bike(c),big=/^(tank|dozer|digger|monster|bus|firetruck)$/.test(c.family||''),f=two?.25:big?.5:1,b=two?null:cabin(D);
+    D.U.gD.value.set(1,quiet?0:1,0,0);D.heat=quiet?0:1;const wh=(c._wh&&c._wh.list)||[],lost=!two&&wh.length>=4&&!big?Math.floor(Math.random()*wh.length):-1;let cx=0,cz=0;
+    if(lost>=0){const w=wh[lost],p=V(0,0,0).setFromMatrixPosition(w.matrixWorld).applyMatrix4(F);cx=Math.sign(p.x);cz=Math.sign(p.z);w.visible=false;D.hidden.push(w);if(!quiet){const r=(w.userData.r||.4)*(D.obj.scale.y||1),at=world3(c,p),a=Math.atan2(at.x-c.x,at.z-c.z);gcaBits.add('wheel',at.setY(c.y+.7),V(r*.8,r,r),0x6b655f,V(Math.sin(a)*rnd(4,8),rnd(5,9),Math.cos(a)*rnd(4,8)),60);}}
+    if(wh.length>=3&&!two){D.homes=c._wh.home.map(v=>v.clone());c._wh.home.forEach((v,i)=>{v.y-=(wh[i].userData.r||.4)*.17;});for(const w of wh){D.scaled=w.scale.x;w.scale.multiplyScalar(.84);}}
+    const ph=rnd(0,6);for(const e of body(D)){if(!bend(D,e,F))continue;const P=e.P,O=e.O,A=e.W;
+      for(let i=0,j=0;i<P.length;i+=3,j+=4){const x=P[i],y=P[i+1],z=P[i+2],u=cl(y/H,0,1),n=wob(x*.8+ph,y*.8,z*.8),n2=wob(x*2+2,y*2+ph,z*2);let ox=n*.045+n2*.012,oy=n2*.014,oz=n*.035;
+        if(!two){oy-=.075+(lost>=0?.085*cl(1+(cx*x/W+cz*z/L)*.9,0,2)*.7:0);
+          if(u>.62){const k=(u-.62)/.38,m=b?Math.exp(-Math.pow((z-(b.min.z+b.max.z)/2)/Math.max(.6,(b.max.z-b.min.z)*.6),2)):.6;oy-=k*(.07+.13*m*(1-Math.abs(x)/W))*(1+.35*n);ox+=k*.07*Math.sin(ph);}   // the roof sags
+          if(!big&&u>.4&&z>L*.36&&z<L*.93){const k=Math.exp(-Math.pow((z-L*.62)/(L*.13),2));oy+=k*.2*(1-.4*Math.pow(x/W,2))*(1+.25*n);oz-=k*.05;}   // the bonnet buckles
+          ox+=Math.sign(x)*Math.exp(-Math.pow((u-.42)/.2,2))*(.03+.06*n);}
+        O[i]+=ox*f;O[i+1]+=oy*f;O[i+2]+=oz*f;if(!two&&y+O[i+1]<.07)O[i+1]=.07-y;A[j+3]=Math.min(1,A[j+3]+.2+.3*Math.abs(n2));}
+      write(e);}
+    D.obj.traverse(o=>{if(o.name==='gca brake lamp'&&o.visible){o.visible=false;D.hidden.push(o);}});if(D.kit){inside(D);char(D);}
+    if(!quiet){const N=two?2:big?7:5,dark=new THREE.Color(col).multiplyScalar(.22).lerp(new THREE.Color(0x1a1715),.55).getHex();   // the bonnet, doors and lids are thrown clear
+      for(let i=0;i<N;i++){const a=Math.random()*6.28,v=rnd(3,8.5);gcaBits.add('sheet',V(c.x+Math.sin(a)*.7,c.y+1,c.z+Math.cos(a)*.7),i<2?V(1.15,1.3,.95):V(rnd(.35,.8),1,rnd(.3,.7)),i%3===2?0x2a2622:dark,V(Math.sin(a)*v,rnd(6,12),Math.cos(a)*v),60);}
+      for(let i=0;i<7;i++){const a=Math.random()*6.28,v=rnd(3,10);gcaBits.add('beam',V(c.x,c.y+.9,c.z),V(rnd(.05,.12),rnd(.04,.08),rnd(.2,.6)),0x1f1c1a,V(Math.sin(a)*v,rnd(5,11),Math.cos(a)*v),45);}
+      if(D.kit&&b)for(const p of [V(0,H*.8,b.max.z),V(W,H*.8,0),V(-W,H*.8,0)])shards(D,p,12);}
+    return true;}
+  // ---------- as good as new ----------
+  function drop(c){const D=all.get(c);if(!D)return;all.delete(c);swap(D,false);delete D.obj.clone;if(D.homes&&c._wh&&c._wh.home.length===D.homes.length){c._wh.home.forEach((v,i)=>v.copy(D.homes[i]));for(const w of c._wh.list)w.scale.setScalar(D.scaled||1);}
+    for(const e of D.mesh)if(e.geo)e.geo.dispose();for(const m of D.mats.values())m.dispose();if(D.cabin)D.cabin.traverse(o=>{if(o.isMesh)o.geometry.dispose();});}
+  const heal=c=>{if(!c.wrecked)drop(c);};
+  let sweep=0;
+  function tick(dt){
+    for(const [c,D] of all){D.t+=dt;if(D.obj!==c.obj){drop(c);continue;}const g=D.U.gD.value;if(c.wrecked){if(D.heat>0){D.heat=Math.max(0,D.heat-dt/14);g.y=D.heat*D.heat*(.8+.2*Math.sin(D.t*9)+.1*Math.sin(D.t*23));}continue;}
+      const f=c.hp/(c.maxHp||1),s=Math.max(D.soot||0,cl((.62-f)/.45,0,1));g.z+=(s-g.z)*Math.min(1,dt*1.5);if(c.hp>=c.maxHp&&D.low){drop(c);continue;}if(c.hp<c.maxHp-1)D.low=true;}   // repaired: the dents go too
+    if((sweep-=dt)>0)return;sweep=2;const on=new Set(vehicles.list);for(const c of [...all.keys()])if(!on.has(c)&&c!==vehicles.driving)drop(c);
+    if(all.size>(TOUCH?12:26)){const L=[...all.keys()].filter(c=>!c.wrecked&&c!==vehicles.driving).sort((a,b)=>Math.hypot(b.x-ctrl.pos.x,b.z-ctrl.pos.z)-Math.hypot(a.x-ctrl.pos.x,a.z-ctrl.pos.z));if(L[0]&&Math.hypot(L[0].x-ctrl.pos.x,L[0].z-ctrl.pos.z)>60)drop(L[0]);}}
+  // one hidden triangle in the damaged paint, so the graphics card has the shader ready before the first crash (gcaWarm compiles the scene)
+  let warmed=null;
+  function warm(){if(warmed&&warmed.parent===scene)return;if(!warmed){const k=vehicles.list.find(c=>{let y=false;c.obj&&c.obj.traverse(o=>{if(o.name==='gca car body')y=true;});return y;});if(!k)return;let m=null;k.obj.traverse(o=>{if(!m&&o.name==='gca car body')m=o;});warmed=new THREE.Mesh(m.geometry,dress(m.material,{gH:{value:Array.from({length:HITS},()=>new THREE.Vector4())},gD:{value:new THREE.Vector4()},gG:{value:new THREE.Vector4(1,4,0,0)}}));warmed.name='gca wreck warm';warmed.visible=false;warmed.castShadow=warmed.receiveShadow=true;warmed.raycast=()=>{};}scene.add(warmed);}
+  return {crash,bullet,blast,wreck,heal,drop,tick,warm,all,open};
+})();
+window.gcaWreck=gcaWreck;
+
+// gcaRuin: an explosion by a wall blows a hole in it (broken brick round a dark hole, cracks, soot, lumps of wall below it, smoke), shots crack
+// shop windows and then knock them out, a car leaves a cracked wall behind. The houses out on the island, and every building that could be
+// knocked down before, come apart into pieces that fall, and stay a ruin with bits of wall still standing.
+const gcaRuin=(()=>{
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a),UP=V(0,1,0),S={w:null,holes:[],glass:[],falls:[],smoke:[],match:false,t:0,last:0,lastG:0};
+  // ---------- the pictures: three holes, a broken window, a window with a bullet in it, a cracked wall ----------
+  let mats=null;
+  function seeded(s){return()=>{s=s*16807%2147483647;return s/2147483647;};}
+  function art(){
+    const N=TOUCH?256:384,C=3,R=2,d=new Uint8ClampedArray(N*C*N*R*4),h=new Float32Array(N*C*N*R),r0=seeded(4711),G=64,lat=Float32Array.from({length:G*G},r0),n2=(x,y)=>{x+=640;y+=640;const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=u*u*(3-2*u),b=v*v*(3-2*v),g=(p,q)=>lat[(q%G)*G+p%G];return (g(i,j)*(1-a)+g(i+1,j)*a)*(1-b)+(g(i,j+1)*(1-a)+g(i+1,j+1)*a)*b;};
+    const fb=(x,y)=>n2(x,y)*.55+n2(x*2.1+9,y*2.1)*.3+n2(x*4.3,y*4.3+5)*.15;
+    for(let t=0;t<6;t++){const rr=seeded(t*977+31),cr=Array.from({length:t===4?15:t===3?17:t===5?9:10},(_,i,a)=>({a:(i+rr()*.75)/(t===4?15:t===3?17:t===5?9:10)*Math.PI*2,l:.5+rr()*.5,s:rr()*50,w:.6+rr()*.9})),jag=Array.from({length:22},()=>rr()),tx=t%C,ty=Math.floor(t/C),sq=t===1?1.25:t===2?.8:1;
+      const star=a=>{const u=((a/(Math.PI*2)+1)%1)*22,i=Math.floor(u),f=u-i;return jag[i%22]*(1-f)+jag[(i+1)%22]*f;};
+      for(let py=0;py<N;py++)for(let px=0;px<N;px++){const x=(px+.5)/N*2-1,y=1-(py+.5)/N*2,rad=Math.hypot(x,y),a=Math.atan2(y,x),o=((ty*N+py)*N*C+tx*N+px);let c=[0,0,0],al=0,z=0;
+        let ck=0;for(const q of cr){let da=Math.abs(Math.atan2(Math.sin(a-q.a),Math.cos(a-q.a)))+0;const wig=(n2(rad*7+q.s,q.s)-.5)*.5/(.5+rad*2);da=Math.abs(Math.atan2(Math.sin(a-q.a-wig),Math.cos(a-q.a-wig)));if(da>.5||rad>q.l)continue;const w=(t===3||t===4?.006:.013)*q.w*(1-rad/q.l)+.0025,e=da*rad;if(e<w*1.6)ck=Math.max(ck,cl((w*1.6-e)/(w*.9),0,1)*cl((q.l-rad)*9,0,1));}
+        const edge=cl((1-Math.max(Math.abs(x),Math.abs(y)))*12,0,1);
+        if(t<3){const X=x/sq*1,Y=y*(t===1?1.15:1),q=Math.hypot(X,Y),Re=.3+.17*n2(Math.cos(a)*2.2+t*7,Math.sin(a)*2.2+t*3)+.05*n2(Math.cos(a)*9,Math.sin(a)*9+t),Rb=Re+.1+.06*n2(Math.cos(a)*5+3,Math.sin(a)*5),Rp=Rb+.05+.1*n2(Math.cos(a)*4+t,Math.sin(a)*4+8),soot=Math.pow(cl(1-rad,0,1),1.3)*(.35+.9*fb(x*3+t,y*3));
+          if(q<Rp){al=1;const g=fb(x*9,y*9);if(q<Re){const k=cl((Re-q)/.22,0,1),bm=Math.abs(Math.sin(x*16+t))<.13&&n2(x*3,t)>.3?.05:0;c=[.05+bm,.043+bm*.8,.038+bm*.6].map(v=>v*(1-k*.8)+.07*(1-k)*g);z=-1;}
+              else if(q<Rb){const row=Math.floor(y*13),bx=x*6.5+(row%2)*.5,fx=bx-Math.floor(bx),fy=y*13-row,mort=fx<.07||fy<.13,s=.55+.45*n2(Math.floor(bx)*3.7+9,row*5.1);c=mort?[.42,.4,.36]:[.52*s,.22*s,.15*s];const k=.45+.55*cl((q-Re)/.09,0,1);c=c.map(v=>v*k*(.75+.5*g));z=-.5-(mort?.07:0);}
+              else{const s=.5+.35*g;c=[s,s*.95,s*.87];z=-.16-.1*g;}}
+          else{al=Math.max(ck*.92,cl(soot*.95,0,.78));const k=ck>soot?.03:.035;c=[k,k*.93,k*.87];z=-ck*.3;}
+          al*=edge;}
+        else if(t===3){const Re=.3+.5*star(a);if(rad<Re){al=.97;const g=fb(x*3,y*3);c=[.018+.03*g,.022+.03*g,.028+.03*g];z=-.6;if(Re-rad<.018){c=[.75,.86,.9];}}else{al=cl(ck*.85+.07,0,1)*cl((1-rad)*5,0,1);c=[.8,.9,.94];}}
+        else if(t===4){let ring=0;for(const k of [.17,.34,.55]){const e=Math.abs(rad-k*(.86+.3*star(a*1+k*9)));if(star(a+k*40)>.42)ring=Math.max(ring,cl((.014-e)/.008,0,1));}al=cl(Math.max(ck,ring*.8)*.9+(rad<.3?.16*(1-rad/.3):0),0,1);c=[.86,.94,.97];if(rad<.045){al=1;c=[.02,.02,.025];}}
+        else{const Re=.16+.26*n2(Math.cos(a)*3+40,Math.sin(a)*3);if(rad<Re){const g=fb(x*10,y*10),s=.42+.4*g;al=1;c=[s,s*.94,s*.85];z=-.4-.3*g;}else{al=Math.max(ck*.9,.22*cl(1-rad*1.3,0,1)*fb(x*4,y*4)*2);c=[.05,.046,.042];z=-ck*.35;}al*=edge;}
+        h[o]=z;const i=o*4,q=v=>Math.round(255*Math.pow(cl(v,0,1),1/2.2));d[i]=q(c[0]);d[i+1]=q(c[1]);d[i+2]=q(c[2]);d[i+3]=Math.round(255*cl(al,0,1));}}
+    const W=N*C,Hh=N*R,nm=new Uint8ClampedArray(W*Hh*4);for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){const g=(a,b)=>h[cl(b,0,Hh-1)*W+cl(a,0,W-1)],dx=(g(x-1,y)-g(x+1,y))*3.2,dy=(g(x,y+1)-g(x,y-1))*3.2,l=Math.hypot(dx,dy,1),i=(y*W+x)*4;nm[i]=127.5+127.5*dx/l;nm[i+1]=127.5+127.5*dy/l;nm[i+2]=127.5+127.5/l;nm[i+3]=255;}
+    const tex=(p,s)=>{const c=document.createElement('canvas');c.width=W;c.height=Hh;c.getContext('2d').putImageData(new ImageData(p,W,Hh),0,0);const T=new THREE.CanvasTexture(c);if(s)T.colorSpace=THREE.SRGBColorSpace;T.anisotropy=8;return T;};
+    return [tex(d,1),tex(nm,0)];}
+  function look(){if(mats)return mats;const [map,nm]=art(),o={transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8};
+    return mats={hole:new THREE.MeshStandardMaterial({map,normalMap:nm,roughness:.95,...o}),pane:new THREE.MeshStandardMaterial({map,roughness:.35,...o}),rock:new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true})};}
+  // ---------- laying a picture on whatever is there ----------
+  const first=o=>Array.isArray(o.material)?o.material[0]:o.material,isGlass=o=>{const m=first(o);return !!m&&(/glass|window|pane/i.test((m.name||'')+' '+(o.name||''))||m.roughness<=.15&&!m.map&&!!m.color&&m.color.b>=m.color.r);},NOT=/tree|leaf|leaves|plant|grass|bush|nature|palm|ruin|bits|door|sky|water|light|pole|sign/i;
+  const sp=new THREE.Sphere(),im=new THREE.Matrix4(),wm=new THREE.Matrix4();
+  /** the triangles facing n inside a square of side s round at, cut to its edges: { wall, pane } as lists of corners (position, normal, uv) */
+  function gather(at,n,s,depth,only){
+    const X=V(0,0,0).crossVectors(UP,n).normalize(),Y=V(0,0,0).crossVectors(n,X),r=s*.5,out={wall:[],pane:[]},big=new THREE.Sphere(at,r*1.5);
+    const tri=new Float64Array(9);
+    const one=(g,M,list,both)=>{const P=g.attributes.position,I=g.index?g.index.array:null,N=I?I.length:P.count,m=M.elements,m0=M.determinant(),raw=!P.isInterleavedBufferAttribute&&!P.normalized?P.array:null,st=P.itemSize;
+      for(let i=0;i<N;i+=3){let lo=1e9,hi=-1e9;for(let k=0;k<3;k++){const j=I?I[i+k]:i+k,x=raw?raw[j*st]:P.getX(j),y=raw?raw[j*st+1]:P.getY(j),z=raw?raw[j*st+2]:P.getZ(j);tri[k*3]=m[0]*x+m[4]*y+m[8]*z+m[12]-at.x;tri[k*3+1]=m[1]*x+m[5]*y+m[9]*z+m[13]-at.y;tri[k*3+2]=m[2]*x+m[6]*y+m[10]*z+m[14]-at.z;const q=tri[k*3]*n.x+tri[k*3+1]*n.y+tri[k*3+2]*n.z;if(q<lo)lo=q;if(q>hi)hi=q;}
+        if(hi<-depth||lo>depth)continue;const ax=tri[3]-tri[0],ay=tri[4]-tri[1],az=tri[5]-tri[2],bx=tri[6]-tri[0],by=tri[7]-tri[1],bz=tri[8]-tri[2];let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;const l=Math.hypot(nx,ny,nz);if(l<1e-10)continue;nx/=l;ny/=l;nz/=l;let dn=nx*n.x+ny*n.y+nz*n.z;const back=dn<0;if(back){if(!both&&m0>=0)continue;dn=-dn;nx=-nx;ny=-ny;nz=-nz;}if(dn<.5)continue;   // the match maps are drawn from both sides
+        let p=[];for(let k=0;k<3;k++){const a=tri[k*3],b=tri[k*3+1],c=tri[k*3+2];p.push([a*X.x+b*X.y+c*X.z,a*Y.x+b*Y.y+c*Y.z,a*n.x+b*n.y+c*n.z]);}
+        for(const [q,e,v] of [[0,1,r],[0,-1,r],[1,1,r],[1,-1,r],[2,1,depth],[2,-1,depth]]){const o=[];for(let k=0;k<p.length;k++){const a=p[k],b=p[(k+1)%p.length],da=v-a[q]*e,db=v-b[q]*e;if(da>=0)o.push(a);if(da>=0!==db>=0){const t=da/(da-db);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]);}}p=o;if(p.length<3)break;}
+        for(let k=1;k<p.length-1;k++)for(const c of back?[p[0],p[k+1],p[k]]:[p[0],p[k],p[k+1]]){const e=c[2]+.012;list.push(at.x+X.x*c[0]+Y.x*c[1]+n.x*e,at.y+X.y*c[0]+Y.y*c[1]+n.y*e,at.z+X.z*c[0]+Y.z*c[1]+n.z*e,nx,ny,nz,c[0]/s+.5,c[1]/s+.5);}}};
+    for(const o of gcaAim.drawn()){if(!o.parent||NOT.test(o.name)||!o.geometry||!o.geometry.attributes.position)continue;const pane=isGlass(o);if(only&&!pane)continue;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();
+      if(o.isInstancedMesh){if(o.count>400)continue;for(let i=0;i<o.count;i++){o.getMatrixAt(i,im);wm.multiplyMatrices(o.matrixWorld,im);if(sp.copy(g.boundingSphere).applyMatrix4(wm).intersectsSphere(big))one(g,wm,pane?out.pane:out.wall,first(o)&&first(o).side===2);}continue;}
+      if(!sp.copy(g.boundingSphere).applyMatrix4(o.matrixWorld).intersectsSphere(big))continue;one(g,o.matrixWorld,pane?out.pane:out.wall,first(o)&&first(o).side===2);}
+    return out;}
+  function sheet(L,tile,mat,flip){const n=L.length/8,p=new Float32Array(n*3),q=new Float32Array(n*3),u=new Float32Array(n*2),tx=tile%3,ty=1-Math.floor(tile/3);for(let i=0;i<n;i++){for(let k=0;k<3;k++){p[i*3+k]=L[i*8+k];q[i*3+k]=L[i*8+3+k];}const a=flip?1-L[i*8+6]:L[i*8+6];u[i*2]=(tx+.004+a*.992)/3;u[i*2+1]=(ty+.004+L[i*8+7]*.992)/2;}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(q,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));const m=new THREE.Mesh(g,mat);m.name='gca ruin';m.renderOrder=1;m.receiveShadow=true;m.raycast=()=>{};return m;}
+  const gone=(L,i)=>{const h=L[i];h.g.removeFromParent();h.g.traverse(o=>{if(o.isMesh)o.geometry.dispose();});L.splice(i,1);};
+  /** broken lumps and bent iron sticking out round the edge of a hole */
+  function rim(at,n,r){const X=V(0,0,0).crossVectors(UP,n).normalize(),Y=V(0,0,0).crossVectors(n,X),P=[],C=[],q=V(0,0,0),push=(g,M,c)=>{g=g.index?g.toNonIndexed():g;const a=g.attributes.position;for(let i=0;i<a.count;i++){q.fromBufferAttribute(a,i).applyMatrix4(M);P.push(q.x,q.y,q.z);C.push(...c);}};
+    const ro=new THREE.IcosahedronGeometry(.5,0),ba=new THREE.CylinderGeometry(.016,.016,1,5),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),K=[[.3,.1,.065],[.42,.4,.36],[.2,.075,.05],[.5,.47,.42]];
+    for(let i=0,N=Math.round(9+r*9);i<N;i++){const a=(i+Math.random())/N*6.28,d=r*rnd(.84,1.1),s=rnd(.1,.24)*Math.sqrt(r);q.copy(at).addScaledVector(X,Math.cos(a)*d).addScaledVector(Y,Math.sin(a)*d).addScaledVector(n,-s*.12);const k=K[i%4].map(v=>v*rnd(.7,1.1));push(ro,M.compose(q.clone(),Q.setFromEuler(E.set(rnd(0,6),rnd(0,6),rnd(0,6))),V(s,s*rnd(.5,.9),s)),k);}
+    for(let i=0;i<3+r*2;i++){const a=rnd(0,6.28),d=r*rnd(.75,.95),l=rnd(.25,.6)*r,w=V(0,0,0).addScaledVector(X,-Math.cos(a)).addScaledVector(Y,-Math.sin(a)*.8).addScaledVector(n,rnd(.25,.9)).normalize();q.copy(at).addScaledVector(X,Math.cos(a)*d).addScaledVector(Y,Math.sin(a)*d).addScaledVector(w,l*.4);push(ba,M.compose(q.clone(),Q.setFromUnitVectors(UP,w),V(1,l,1)),[.16,.075,.04]);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();const m=new THREE.Mesh(g,look().rock);m.name='gca ruin';m.castShadow=m.receiveShadow=true;m.raycast=()=>{};return m;}
+  // which wall is beside pos: { at, n } or null
+  function wallBy(pos,far){let b=null,bd=far;for(const back of [0,.7]){if(back&&bd<1)break;for(let i=0;i<12;i++){const a=i/12*6.2832,d=[Math.sin(a),0,Math.cos(a)];const o=[pos.x-d[0]*back,pos.y+.15,pos.z-d[2]*back],l=world.raycast(o,d,far+back)-back;if(l<bd&&l>-.65){bd=l;b=V(d[0],0,d[2]);b.l=l;}}}
+    if(!b)return null;const p=V(pos.x,pos.y+.15,pos.z).addScaledVector(b,b.l),f=gcaFx.facing(p,b);return f&&Math.abs(f.n.y)<.5?f:null;}
+  const away=p=>Math.hypot(p.x-camera.position.x,p.z-camera.position.z);
+  function dusty(p,n,k,c=[.6,.56,.5]){for(let i=0;i<8*k;i++)gcaFx.put(1,p.clone().add(V(rnd(-.5,.5),rnd(-.5,.5),rnd(-.5,.5)).multiplyScalar(k)),{wait:rnd(0,.12),life:rnd(1.2,2.8),size:.6*k,to:rnd(1.6,2.8)*k,c,op:.5,vel:n.clone().multiplyScalar(rnd(.8,3.4)).add(V(rnd(-.8,.8),rnd(-.3,1),rnd(-.8,.8))),drag:1.7,g:-.1,spin:rnd(-.4,.4)});}
+  /** a hole of about size metres across, blown in the wall at point at that faces n */
+  function hole(at,n,size,quiet){
+    look();for(let i=S.holes.length-1;i>=0;i--){const h=S.holes[i];if(h.at.distanceTo(at)<(h.size+size)*.34&&h.n.dot(n)>.8){size=Math.min(3.6,Math.hypot(h.size,size*.7));at=h.at.clone().lerp(at,.35);gone(S.holes,i);}}   // hit in the same place again: it gets bigger
+    const s=size*2.5,tile=Math.floor(Math.random()*3),L=gather(at,n,s,Math.min(.45,size*.3)),g=new THREE.Group();g.name='gca ruin';if(!L.wall.length&&!L.pane.length)return false;
+    if(L.wall.length)g.add(sheet(L.wall,tile,look().hole,Math.random()<.5));if(L.pane.length)g.add(sheet(L.pane,3,look().pane,Math.random()<.5));
+    let here=0;for(let i=0;i<L.wall.length;i+=8)if(Math.abs(L.wall[i+6]-.5)<.22&&Math.abs(L.wall[i+7]-.5)<.22)here++;if(here||L.wall.length/8>30&&L.wall.length>L.pane.length)g.add(rim(at,n,size*.5));
+    scene.add(g);S.holes.push({g,at:at.clone(),n:n.clone(),size,t:0});while(S.holes.length>(TOUCH?14:34))gone(S.holes,0);
+    if(!quiet&&away(at)<140){const wall=L.wall.length>=L.pane.length,C=[0x8c4a36,0x9a948a,0x6f3a2c,0xb0a898,0x7d776c];for(let i=0;i<(wall?6+size*6:3);i++)gcaBits.add('rock',at.clone().add(V(rnd(-.4,.4),rnd(-.4,.4),rnd(-.4,.4)).multiplyScalar(size)).addScaledVector(n,.25),V(rnd(.1,.34),rnd(.09,.24),rnd(.1,.34)).multiplyScalar(Math.sqrt(size)),C[i%5],n.clone().multiplyScalar(rnd(1,6)).add(V(rnd(-2.4,2.4),rnd(.5,5),rnd(-2.4,2.4))),80);
+      dusty(at.clone().addScaledVector(n,.3),n,Math.min(2,size*.8));if(L.pane.length)chips(at,n,22,size);S.smoke.push({p:at.clone().addScaledVector(n,.1).add(V(0,size*.2,0)),t:rnd(7,12),r:size*.3,e:0});}
+    return true;}
+  function chips(p,n,k,s=1){for(let i=0;i<k;i++)gcaFx.put(5,p.clone().add(V(rnd(-.5,.5),rnd(-.5,.5),rnd(-.5,.5)).multiplyScalar(s)),{life:rnd(.7,1.5),size:rnd(.02,.06),c:[.7,.85,.92],vel:n.clone().multiplyScalar(rnd(.5,4)).add(V(rnd(-1.5,1.5),rnd(0,2.5),rnd(-1.5,1.5))),g:11,spin:rnd(-18,18),floor:p.y-4,bounce:.25});}
+  /** every explosion that is seen comes by here (gcaGun.explode) */
+  function blast(pos,r,kind){if(gcaDoll.here||gcaPlanet.on||!world||r<1.9||away(pos)>170)return;const t=performance.now()/1000;if(t-S.last<.06)return;const w=wallBy(pos,Math.min(3.6,r*.8));if(!w)return;S.last=t;hole(w.at,w.n,cl(r*.4,.9,2.5)*(1-.1*Math.min(3,w.at.distanceTo(pos))));}
+  /** a shot landed at p on something facing n: if that is a window it cracks, and the third one breaks it */
+  function shot(p,n){if(gcaDoll.here||gcaPlanet.on||Math.abs(n.y)>.5||away(p)>70)return;const t=performance.now()/1000;if(t-S.lastG<.07)return;S.lastG=t;
+    for(const h of S.glass)if(h.big&&h.at.distanceTo(p)<h.size*.36)return;const L=gather(p,n,.9,.36,true);if(!L.pane.length)return;let c=0;for(const h of S.glass)if(!h.big&&h.at.distanceTo(p)<.8)c++;const big=c>=2;if(big){for(let i=S.glass.length-1;i>=0;i--)if(S.glass[i].at.distanceTo(p)<.8)gone(S.glass,i);}
+    const s=big?2.1:.9,g=sheet(big?gather(p,n,s,.36,true).pane:L.pane,big?3:4,look().pane,Math.random()<.5),G=new THREE.Group();G.add(g);scene.add(G);S.glass.push({g:G,at:p.clone(),n:n.clone(),size:s,big,t:0});while(S.glass.length>(TOUCH?16:44))gone(S.glass,0);chips(p,n,big?26:5,big?.9:.25);if(big)try{sfxAt('glass',p.x,p.z,.6);}catch(_){}}
+  /** a car ran into a wall: nx, nz points from the wall to the car */
+  function bump(c,nx,nz,v,pt){if(v<8.5||gcaDoll.here||gcaPlanet.on)return;const t=performance.now()/1000;if(t-S.last<.3)return;const d=V(-nx,0,-nz).normalize(),o=V(c.x,c.y+.7,c.z),l=world.raycast(o.toArray(),d.toArray(),c.len*.5+2);if(!(l<c.len*.5+2))return;const f=gcaFx.facing(o.addScaledVector(d,l),d);if(!f||Math.abs(f.n.y)>.4)return;S.last=t;look();
+    const s=cl(v*.13,1.2,2.8),L=gather(f.at,f.n,s,.25),g=new THREE.Group();if(L.wall.length)g.add(sheet(L.wall,5,look().hole,Math.random()<.5));if(L.pane.length)g.add(sheet(L.pane,3,look().pane,false));if(!g.children.length)return;scene.add(g);S.holes.push({g,at:f.at.clone(),n:f.n.clone(),size:s*.3,t:0});
+    for(let i=0;i<5;i++)gcaBits.add('rock',f.at.clone().addScaledVector(f.n,.2),V(rnd(.07,.2),rnd(.06,.14),rnd(.07,.2)),i%2?0x9a948a:0x7d776c,f.n.clone().multiplyScalar(rnd(.5,3)).add(V(rnd(-2,2),rnd(1,3),rnd(-2,2))),40);dusty(f.at,f.n,.8);if(L.pane.length)chips(f.at,f.n,20,1);}
+
+  // ---------- a building comes apart ----------
+  const ANIM=`float gt=max(0.,gT-gC.w),gy=max(gR.z,gC.y-4.6*gt*gt),gk=gC.w>1e5?0.:clamp(gt/max(.05,sqrt(max(0.,gC.y-gR.z)/4.6)),0.,1.),ga=gR.y*gk*gk,gs=sin(ga),gc=cos(ga);vec3 gx=vec3(cos(gR.x),0.,sin(gR.x));`,SPIN=`(V*gc+cross(gx,V)*gs+gx*dot(gx,V)*(1.-gc))`;
+  function fallMat(m,U,depth){const n=depth?new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}):m.clone(),was=m&&!depth?m.onBeforeCompile:null,key=m&&!depth?m.customProgramCacheKey():'';n.side=THREE.DoubleSide;
+    n.onBeforeCompile=function(s,r){if(was)was.call(m,s,r);s.uniforms.gT=U;s.vertexShader=s.vertexShader.replace('void main() {','uniform float gT; attribute vec4 gC; attribute vec4 gR; varying vec2 vGF;\nvoid main() {\n'+ANIM+'vGF=vec2(gk,fract(gR.y*3.7+gR.x*5.3));').replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n{vec3 V=objectNormal;objectNormal='+SPIN+';}').replace('#include <begin_vertex>','vec3 transformed;{vec3 V=position-gC.xyz;transformed='+SPIN+'+vec3(gC.x+gx.z*gR.w*gk,gy,gC.z-gx.x*gR.w*gk);}');
+      if(!depth)s.fragmentShader=s.fragmentShader.replace('void main() {','varying vec2 vGF;\nvoid main() {').replace('#include <color_fragment>','#include <color_fragment>\nif(!gl_FrontFacing)diffuseColor.rgb=vec3(.25,.215,.175)*(.6+.4*diffuseColor.g);diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb*(.35+.5*vGF.y),vec3(.27,.24,.2)*(.4+.8*vGF.y),.35),vGF.x);');};
+    n.customProgramCacheKey=()=>key+'-gca-fall'+(depth?'d':'');return n;}
+  const hash=(x,y,z)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s);};
+  /** e: a building of gcaWork: bb = its box, parts = its meshes, and tris() for the island's houses. quiet: it is already down */
+  function shatter(e,quiet){
+    const B=e.bb,cx=(B.x0+B.x1)/2,cz=(B.z0+B.z1)/2,hx=(B.x1-B.x0)/2,hz=(B.z1-B.z0)/2;let base=world.surfaceAt(cx,cz,B.y1+1).h;if(!Number.isFinite(base)||base>B.y1-1)base=B.y0;base=Math.max(base,B.y0);
+    const H=B.y1-base,U={value:quiet?99:0},by=new Map(),pile=(x,z)=>{const u=cl(Math.max(Math.abs(x-cx)/hx,Math.abs(z-cz)/hz),0,1);return Math.min(3.2,.5+H*.17)*(1-u*u*.85);},q=V(0,0,0),nrm=new THREE.Matrix3();
+    const put=(mat)=>{let b=by.get(mat);if(!b)by.set(mat,b={p:[],n:[],u:[],c:[],C:[],R:[],col:false});return b;};
+    const piece=(x,y,z,k)=>{const h1=hash(x,y,k),h2=hash(z,x,y),h3=hash(y,z,k+3),top=(y-base)/H,out=Math.max(Math.abs(x-cx)/hx,Math.abs(z-cz)/hz),stays=y-base<1+h1*2.1&&out>.8&&h2<.5;return {C:[x,y,z,stays?1e6:(1-top)*.35+h1*.75+(1-h3)*.25],R:[h2*6.283,(h1<.5?-1:1)*(1+h3*2.2),Math.min(y,base+pile(x,z)*(.25+.75*h3)),(h3-.35)*1.9]};};
+    const cells=new Map(),cell=(x,y,z)=>{const j=Math.floor((y-base)/1.5),k=Math.floor(x/1.7+hash(j,3,1))+','+j+','+Math.floor(z/1.7+hash(j,7,2));return k;};
+    let n=0;
+    const tri=(b,T,lv)=>{   // T: three corners [x,y,z, nx,ny,nz, u,v, r,g,b]
+      const d=(a,c)=>Math.hypot(a[0]-c[0],a[1]-c[1],a[2]-c[2]),l=[d(T[0],T[1]),d(T[1],T[2]),d(T[2],T[0])],m=Math.max(...l);
+      if(m>1.5&&lv<7&&n<26000){const i=l.indexOf(m),a=T[i],c=T[(i+1)%3],o=T[(i+2)%3],h=a.map((v,k)=>(v+c[k])/2);tri(b,[a,h,o],lv+1);tri(b,[h,c,o],lv+1);return;}
+      const x=(T[0][0]+T[1][0]+T[2][0])/3,y=(T[0][1]+T[1][1]+T[2][1])/3,z=(T[0][2]+T[1][2]+T[2][2])/3;if(y<base-.05)return;n++;const key=cell(x,y,z);let w=cells.get(key);if(!w)cells.set(key,w=piece(x,y,z,cells.size%97));
+      for(const p of T){b.p.push(p[0],p[1],p[2]);b.n.push(p[3],p[4],p[5]);b.u.push(p[6],p[7]);b.c.push(p[8],p[9],p[10]);b.C.push(...w.C);b.R.push(...w.R);}};
+    const mesh=(g,M,mat,a0=0,a1=Infinity)=>{const A=g.attributes,P=A.position,I=g.index,N=Math.min(a1,I?I.count:P.count),b=put(mat);if(A.color)b.col=true;nrm.getNormalMatrix(M);const step=Math.max(1,Math.ceil((N-a0)/3/15000));
+      for(let i=a0;i<N-2;i+=3*step){const T=[];for(let k=0;k<3;k++){const j=I?I.getX(i+k):i+k;q.fromBufferAttribute(P,j).applyMatrix4(M);const o=[q.x,q.y,q.z];if(A.normal){q.fromBufferAttribute(A.normal,j).applyMatrix3(nrm).normalize();o.push(q.x,q.y,q.z);}else o.push(0,1,0);o.push(A.uv?A.uv.getX(j):0,A.uv?A.uv.getY(j):0,A.color?A.color.getX(j):1,A.color?A.color.getY(j):1,A.color?A.color.getZ(j):1);T.push(o);}tri(b,T,0);}};
+    const M=new THREE.Matrix4();
+    for(const p of e.parts||[]){if(p.im){const b=p.base||(p.base=new THREE.Matrix4(),p.im.getMatrixAt(p.i,p.base),p.base);mesh(p.im.geometry,M.multiplyMatrices(p.im.matrixWorld,b),first(p.im));}else{const o=p.mesh||p.obj;if(!o)continue;o.updateMatrixWorld(true);o.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&m.geometry.attributes.position)mesh(m.geometry,m.matrixWorld,first(m));});}}
+    for(const [m,a0,a1] of e.pieces||[])mesh(m.geometry,m.matrixWorld,m.material,a0,a1);
+    // what was inside the walls: lumps of brick and plaster, roof timbers
+    {const b=put(look().rock),ro=new THREE.IcosahedronGeometry(.5,0),bo=new THREE.BoxGeometry(1,1,1).toNonIndexed(),Q=new THREE.Quaternion(),E=new THREE.Euler(),K=[[.33,.12,.08],[.45,.42,.37],[.26,.24,.22],[.52,.48,.41],[.2,.15,.1]];b.col=true;const N=Math.round(cl(hx*hz*3.2,60,TOUCH?110:230));
+      const lump=(g,x,y,z,s,c,w)=>{M.compose(V(x,y,z),Q.setFromEuler(E.set(rnd(0,6),rnd(0,6),rnd(0,6))),s);nrm.getNormalMatrix(M);const P=g.attributes.position,A=g.attributes.normal;for(let i=0;i<P.count;i++){q.fromBufferAttribute(P,i).applyMatrix4(M);b.p.push(q.x,q.y,q.z);q.fromBufferAttribute(A,i).applyMatrix3(nrm).normalize();b.n.push(q.x,q.y,q.z);b.u.push(0,0);b.c.push(...c);b.C.push(...w.C);b.R.push(...w.R);}};
+      for(let i=0;i<N;i++){const x=cx+rnd(-.93,.93)*hx,z=cz+rnd(-.93,.93)*hz,y=base+rnd(.15,.8)*H,s=rnd(.25,.95),w=piece(x,y,z,i);w.C[3]=Math.min(w.C[3],1.4);if(w.C[3]>9)w.C[3]=.5;w.R[2]=base+pile(x,z)*rnd(.3,1);lump(ro,x,y,z,V(s*rnd(.7,1.4),s*rnd(.5,.9),s),K[i%5].map(v=>v*rnd(.75,1.1)),w);}
+      for(let i=0;i<N/6;i++){const x=cx+rnd(-.8,.8)*hx,z=cz+rnd(-.8,.8)*hz,y=base+rnd(.5,.95)*H,w=piece(x,y,z,i+500);w.C[3]=rnd(.2,1);w.R[1]=rnd(-1.2,1.2);w.R[2]=base+pile(x,z)*rnd(.7,1.15)+.1;lump(bo,x,y,z,V(.13,.13,rnd(1.6,3.4)),[.3,.19,.1].map(v=>v*rnd(.6,1.1)),w);}}
+    const g=new THREE.Group();g.name='gca ruin';g.matrixAutoUpdate=false;const mid=V(cx,(base+B.y1)/2,cz),ball=new THREE.Sphere(mid,Math.hypot(hx+3,H/2+2,hz+3)),dm=fallMat(null,U,true);
+    for(const [m,b] of by){if(!b.p.length)continue;const o=new THREE.BufferGeometry();
+      for(const [k,a,s] of [['position',b.p,3],['normal',b.n,3],['uv',b.u,2],['gC',b.C,4],['gR',b.R,4],...(b.col?[['color',b.c,3]]:[])])o.setAttribute(k,new THREE.Float32BufferAttribute(a,s));o.boundingSphere=ball.clone();o.boundingBox=new THREE.Box3().setFromCenterAndSize(mid,V(hx*2+6,H+4,hz*2+6));
+      const k=new THREE.Mesh(o,fallMat(m,U));k.customDepthMaterial=dm;k.name='gca ruin';k.castShadow=k.receiveShadow=true;k.raycast=()=>{};g.add(k);}
+    scene.add(g);const f={g,U,t:0,cx,cz,hx,hz,base,H,e,boxes:[]};e.ruin=f;if(!quiet){S.falls.push(f);cloud(f);}
+    for(const k of [.92,.62,.32]){const h=pile(cx+hx*k,cz)*.62;f.boxes.push(world.addBox(cx-hx*k,base-.2,cz-hz*k,cx+hx*k,base+h,cz+hz*k,{color:'none',tag:'step'}));}grid(f.boxes,true);   // you climb over it
+    // the holes that were in its walls go with it
+    for(const L of [S.holes,S.glass])for(let i=L.length-1;i>=0;i--){const p=L[i].at;if(p.x>B.x0-.6&&p.x<B.x1+.6&&p.z>B.z0-.6&&p.z<B.z1+.6)gone(L,i);}
+    return f;}
+  function grid(L,on){if(!on){const s=new Set(L);let n=0;for(const b of world.boxes)if(!s.has(b))world.boxes[n++]=b;world.boxes.length=n;}const G=world._G,A=world._grid;if(!A)return;for(const b of L)for(let i=Math.floor((b.min[0]-1)/G);i<=Math.floor((b.max[0]+1)/G);i++)for(let j=Math.floor((b.min[2]-1)/G);j<=Math.floor((b.max[2]+1)/G);j++){const k=i*100003+j,a=A.get(k)||[],q=a.indexOf(b);if(on&&q<0)a.push(b);if(!on&&q>=0)a.splice(q,1);A.set(k,a);}}
+  function cloud(f){const k=TOUCH?.5:1,R=Math.max(f.hx,f.hz),T=[.62,.57,.5];
+    for(let i=0;i<44*k;i++){const a=i/(44*k)*6.283+rnd(-.1,.1),x=Math.sin(a),z=Math.cos(a);gcaFx.put(1,V(f.cx+x*f.hx*.9,f.base+rnd(.2,1.4),f.cz+z*f.hz*.9),{wait:rnd(.5,1.3),life:rnd(2.6,5),size:1.6,to:rnd(4.5,7.5),c:T.map(v=>v*rnd(.85,1.1)),op:.55,vel:V(x*rnd(3,8),rnd(.2,1.2),z*rnd(3,8)),drag:1.1,g:-.12,spin:rnd(-.25,.25),floor:f.base});}
+    for(let i=0;i<30*k;i++)gcaFx.put(1,V(f.cx+rnd(-1,1)*f.hx,f.base+rnd(0,.9)*f.H,f.cz+rnd(-1,1)*f.hz),{wait:rnd(.1,1.5),life:rnd(3,6.5),size:2,to:rnd(5,9),c:T.map(v=>v*rnd(.75,1)),op:.5,vel:V(rnd(-.8,.8),rnd(.6,2.6),rnd(-.8,.8)),drag:.5,g:-.15,spin:rnd(-.2,.2)});
+    const C=[0x8c4a36,0x9a948a,0x5a4a3c,0xb0a898];for(let i=0;i<16*k;i++){const a=rnd(0,6.28);gcaBits.add(i%4?'rock':'beam',V(f.cx+Math.sin(a)*f.hx,f.base+rnd(1,f.H*.8),f.cz+Math.cos(a)*f.hz),i%4?V(rnd(.2,.5),rnd(.15,.35),rnd(.2,.5)):V(.1,.1,rnd(.8,1.8)),C[i%4],V(Math.sin(a)*rnd(2,6),rnd(1,5),Math.cos(a)*rnd(2,6)),120);}
+    for(let i=0;i<3;i++)S.smoke.push({p:V(f.cx+rnd(-.6,.6)*f.hx,f.base+1.2,f.cz+rnd(-.6,.6)*f.hz),t:rnd(18,30),r:1.2,e:-2});}
+  function rebuild(e){const f=e.ruin;if(!f)return;e.ruin=null;f.g.removeFromParent();f.g.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});grid(f.boxes,false);const i=S.falls.indexOf(f);if(i>=0)S.falls.splice(i,1);}
+  // ---------- each frame ----------
+  function tick(dt){
+    if(S.w!==world){S.w=world;S.falls.length=S.smoke.length=0;while(S.holes.length)gone(S.holes,0);while(S.glass.length)gone(S.glass,0);gcaBits.clear();}const on=!!gcaBR.on;if(on!==S.match){S.match=on;while(S.holes.length)gone(S.holes,0);while(S.glass.length)gone(S.glass,0);S.smoke.length=0;gcaBits.clear();}
+    S.t+=dt;gcaBits.tick(dt);for(let i=S.falls.length-1;i>=0;i--){const f=S.falls[i];f.t+=dt;f.U.value=f.t;if(f.t>.9&&!f.thud){f.thud=true;const d=Math.hypot(f.cx-ctrl.pos.x,f.cz-ctrl.pos.z);try{rig.kick(Math.max(0,.8-d/70));streetSound.play('394903',.5*Math.max(0,1-d/120));}catch(_){}}if(f.t>12){f.U.value=99;S.falls.splice(i,1);}}
+    for(const L of [S.holes,S.glass])for(let i=L.length-1;i>=0;i--){const h=L[i];h.t+=dt;if(h.t>300&&away(h.at)>45)gone(L,i);}
+    for(let i=S.smoke.length-1;i>=0;i--){const s=S.smoke[i];s.t-=dt;if(s.t<0){S.smoke.splice(i,1);continue;}if(away(s.p)>130)continue;s.e+=dt*4;if(s.e>1){s.e-=1;gcaFx.put(1,s.p.clone().add(V(rnd(-1,1)*s.r,rnd(-.3,.3)*s.r,rnd(-1,1)*s.r)),{life:rnd(1.8,3.4),size:.35+s.r*.3,to:rnd(1.2,2)+s.r,c:[.16,.15,.14],op:.34*Math.min(1,s.t/4),vel:V(rnd(-.2,.3),rnd(.8,1.6),rnd(-.2,.3)),drag:.3,g:-.15,spin:rnd(-.4,.4)});}}}
+  return {blast,shot,bump,hole,shatter,rebuild,tick,look,S,wallBy,gather};
+})();
+window.gcaRuin=gcaRuin;
+
 const gcaWork=(()=>{
   const W={built:null,tries:0,next:0,yard:null,station:null,list:[],g:null,boxes:[],arm:null,armMode:false,climb:null,cKey:false,dust:[],debris:[],fly:[],spray:[],sprayT:0,
     demo:{cur:null,list:[],down:[],count:0},tipBox:null};
@@ -65713,30 +66056,33 @@ const gcaWork=(()=>{
     if(!world._grid)return;
     for(const b of L)for(let i=Math.floor((b.min[0]-1)/G);i<=Math.floor((b.max[0]+1)/G);i++)for(let j=Math.floor((b.min[2]-1)/G);j<=Math.floor((b.max[2]+1)/G);j++){
       const a=world._grid.get(i*100003+j),q=a?a.indexOf(b):-1;if(q>=0)a.splice(q,1);}}
-  function collapse(e){
-    e.falling={t:0};W.demo.list.push(e);W.demo.count++;
+  function collapse(e,far){   // far: on another player's screen
+    if(e.down||e.falling)return;e.falling={t:0};W.demo.list.push(e);W.demo.count++;
     dropBoxes(e.boxes);if(e.ramps)world.ramps=world.ramps.filter(r=>!e.ramps.includes(r));   // v1.0.142: and the stairs of a house you can walk into
     const B=e.bb,cx=(B.x0+B.x1)/2,cz=(B.z0+B.z1)/2;e.at={x:cx,y:B.y0,z:cz};
-    for(let k=0;k<26;k++)puff(rnd(B.x0,B.x1),B.y0+rnd(0,(B.y1-B.y0)*.7),rnd(B.z0,B.z1),rnd(2.5,5),0xa39d90,rnd(2.5,4));
-    for(let k=0;k<18;k++)chunk(rnd(B.x0,B.x1),B.y0+rnd(1,(B.y1-B.y0)),rnd(B.z0,B.z1));
+    if(!window.gcaRuin)for(let k=0;k<26;k++)puff(rnd(B.x0,B.x1),B.y0+rnd(0,(B.y1-B.y0)*.7),rnd(B.z0,B.z1),rnd(2.5,5),0xa39d90,rnd(2.5,4));
+    if(!window.gcaRuin)for(let k=0;k<18;k++)chunk(rnd(B.x0,B.x1),B.y0+rnd(1,(B.y1-B.y0)),rnd(B.z0,B.z1));
     try{streetSound.play('394903',.6);}catch(_){}try{gcaHear.blast({x:cx,y:B.y0+2,z:cz},1,1,'boom_debris');}catch(_){}
     try{rig.kick(Math.max(.2,1-Math.hypot(ctrl.pos.x-cx,ctrl.pos.z-cz)/60));}catch(_){}
+    try{gcaRuin.shatter(e);setPose(e,0,0,0,true);if(e.show)e.show(false);}catch(err){console.warn('GCA ruin:',err);}   // v1.0.300
+    if(far)return;try{gcaNet.event({k:'ruin',i:e.key||Math.round(cx)+','+Math.round(cz)});}catch(_){}
     try{gcaPolice.crime('demolish',{x:cx,y:B.y0,z:cz},{loud:true,throttle:3});}catch(_){}
     hud.toast('💥 Demolished! ('+W.demo.count+' down)',1.8);}
   // v1.0.128: the pile is one instanced mesh with shared materials (it was up to 60 meshes and 5 new materials per building)
   let rubMat=null,moundMat=null,moundGeo=null;
   const RUBC=[0x8d8779,0x6f6a60,0xa0522d,0x5a5650].map(h=>new THREE.Color(h));
-  function rubble(e){const B=e.bb,g=new THREE.Group();
+  function rubble(e){if(e.ruin)return;const B=e.bb,g=new THREE.Group();
     if(!rubMat){rubMat=M(0xffffff,{roughness:1});moundMat=M(0x7d776b,{roughness:1});moundGeo=new THREE.SphereGeometry(1,16,8,0,Math.PI*2,0,Math.PI/2);}
     const n=Math.max(1,Math.min(60,Math.round((B.x1-B.x0)*(B.z1-B.z0)/5))),im=new THREE.InstancedMesh(geo,rubMat,n),o=new THREE.Object3D();
     for(let k=0;k<n;k++){const s=rnd(.4,1.6);o.scale.set(s*rnd(.6,1.6),s*rnd(.3,.8),s*rnd(.6,1.6));o.position.set(rnd(B.x0+.5,B.x1-.5),B.y0+s*.25,rnd(B.z0+.5,B.z1-.5));o.rotation.set(rnd(-.4,.4),rnd(0,6),rnd(-.4,.4));o.updateMatrix();im.setMatrixAt(k,o.matrix);im.setColorAt(k,RUBC[k%4]);}
     im.castShadow=im.receiveShadow=true;im.computeBoundingSphere();g.add(im);
     const mound=new THREE.Mesh(moundGeo,moundMat);mound.scale.set((B.x1-B.x0)*.42,Math.min(2.2,(B.y1-B.y0)*.15),(B.z1-B.z0)*.42);mound.position.set((B.x0+B.x1)/2,B.y0,(B.z0+B.z1)/2);g.add(mound);
     scene.add(g);e.rubble=g;}
-  function restore(e){setPose(e,0,0,0,false);for(const b of e.boxes)if(!world.boxes.includes(b))world.boxes.push(b);if(e.ramps)for(const r of e.ramps)if(!world.ramps.includes(r))world.ramps.push(r);world._grid=null;if(e.rubble){e.rubble.children[0].dispose();e.rubble.removeFromParent();e.rubble=null;}e.down=false;e.falling=null;e.hp=e.maxHp;}
+  function restore(e){gcaRuin.rebuild(e);if(e.show)e.show(true);setPose(e,0,0,0,false);for(const b of e.boxes)if(!world.boxes.includes(b))world.boxes.push(b);if(e.ramps)for(const r of e.ramps)if(!world.ramps.includes(r))world.ramps.push(r);world._grid=null;if(e.rubble){e.rubble.children[0].dispose();e.rubble.removeFromParent();e.rubble=null;}e.down=false;e.falling=null;e.hp=e.maxHp;}
   function demoTick(dt){
     const now=performance.now()/1000;
     for(const e of [...W.demo.list]){
+      if(e.falling&&e.ruin){if((e.falling.t+=dt)>=2.4){e.falling=null;e.down=now;}continue;}   // v1.0.300
       if(e.falling){const F=e.falling;F.t+=dt;const H=e.bb.y1-e.bb.y0,k=Math.min(1,F.t/2.4);
         setPose(e,-H*1.05*k*k,rnd(-.25,.25)*(1-k*.5),rnd(-.25,.25)*(1-k*.5),false);
         if(Math.random()<dt*14){const B=e.bb;puff(rnd(B.x0,B.x1),B.y0+rnd(0,1.5),rnd(B.z0,B.z1),rnd(2.5,4.5),0xa39d90,rnd(2,3.5));}
@@ -66029,6 +66375,7 @@ const gcaWork=(()=>{
     if(!best||best.gcaTough)return false;for(let k=0;k<3;k++){puff(at.x+rnd(-1,1),at.y+rnd(0,1.6),at.z+rnd(-1,1),rnd(1,2),0x9c968a,.9);chunk(at.x,at.y+rnd(.3,1.4),at.z);}hitBuilding(best.gcaBld,dmg,at);return true;}
   function launch(c,vx,vy,vz){const F=W.fly.find(q=>q.c===c);if(F){F.vx=vx;F.vy=Math.max(F.vy,vy);F.vz=vz;return;}if(c.path||c.traffic)c.coasting=true;W.fly.push({c,vx,vy,vz,spin:rnd(-1.4,1.4),hit:new Set([c])});}
   return {smashNear,launch,chunk,tick,interaction,armStep,bucket,smash,climbStep,places,make,drop,W,get armMode(){return W.armMode;},get climbing(){return !!W.climb;},
+    down(i){tagBuildings();const e=(globalThis.gcaPlaced||[]).find(q=>q.bld&&q.bb&&(q.key||Math.round((q.bb.x0+q.bb.x1)/2)+','+Math.round((q.bb.z0+q.bb.z1)/2))===i);if(e)collapse(e,true);},   // v1.0.300
     get drops(){return drops.length;},get spraying(){const c=vehicles.driving;return !!(c&&c.workKind==='fire');},_collapse:e=>collapse(e),_tag:tagBuildings};
 })();
 window.gcaWork=gcaWork;
@@ -66090,6 +66437,7 @@ const gcaSpray=(()=>{
     c.obj.traverse(m=>{if(!m.isMesh||!m.material)return;const f=mt=>{if(!mt)return mt;let k=map.get(mt);if(!k){k=mt.clone();k.userData=Object.assign({},mt.userData);map.set(mt,k);}return k;};m.material=Array.isArray(m.material)?m.material.map(f):f(m.material);});
     c._ownMats=true;}
   function recolor(c,hex){
+    try{gcaWreck.heal(c);}catch(_){}   // v1.0.300: new paint, no dents
     ownMaterials(c);const to=new THREE.Color(hex);let flagged=false;
     c.obj.traverse(m=>{if(!m.isMesh)return;for(const mt of (Array.isArray(m.material)?m.material:[m.material]))if(mt&&mt.userData&&mt.userData.paint){mt.color.copy(to);flagged=true;}});
     if(flagged)return true;
@@ -69193,6 +69541,7 @@ function renderFrame(dt) {
   try{gcaStreet.tick(dt);}catch(e){console.warn('GCA street:',e);}   // v1.0.258
   try{gcaJail.tick(dt);}catch(e){console.warn('GCA jail:',e);}   // v1.0.33
   try{gcaSewer.tick(dt);}catch(e){console.warn('GCA sewers:',e);}   // v1.0.85
+  try{gcaRuin.tick(dt);}catch(e){console.warn('GCA ruin:',e);}   // v1.0.300
   try{gcaWork.tick(dt);}catch(e){console.warn('GCA work trucks:',e);}   // v1.0.85
   try{gcaSpray.tick(dt);}catch(e){console.warn('GCA paint shop:',e);}   // v1.0.85
   try{gcaFall.tick(dt);}catch(e){console.warn('GCA fall:',e);}   // v1.0.85
@@ -70386,7 +70735,7 @@ window.gcaRooms = gcaRooms;
 //  · nav: squares of half a metre you can walk on. flow(points) works out the way to the nearest of the points from everywhere at once,
 //    so a crowd costs no more than one.
 const GCA_ZMAPS = { rosewood: { n: 'Rosewood Theater', r: 60, indoor: 1, zed: 1 } };
-const gcaMapInfo = id => GCA_MAPS[id] || GCA_ZMAPS[id] || GCA_COURTS[id];
+const gcaMapInfo = id => GCA_MAPS[id] || GCA_RMAPS[id] || GCA_ZMAPS[id] || GCA_COURTS[id];
 // ===================== v1.0.189: the Griffball court =====================
 // (owner: "griff ball (griffball from halo needs to be added)"): made in code, no files. A flat walled court, 46 x 26 m, blue's goal at the
 // west end and red's at the east end, stands with a crowd round it. It takes the place of a match map (gcaArena, S.court).
@@ -71133,11 +71482,59 @@ const gcaZedMap = (() => {
   return { build, WINS, DOORS, BUYS, ROOMS };
 })();
 
+// ===================== v1.0.295: solid ground under a match map (gcaSolidGround) =====================
+// (owner: "the ground on that level isnt solid tho in a lot of places causing the characters to fall down through the map")
+// Amsterdam's canals, its river, the gaps round the town and the tram line had nothing to stand on. What is added, in metres from the middle
+// of the map at its normal size:
+//   rects   squares of half a metre (i, j, how many wide, how many deep, from -R) that get a bed at height lo and water you can see at height top.
+//           Everywhere but the low meadow paths, which lie lower than the water.
+//   under   the same kind of squares, under the streets: a grey plate just below them, so that a crack beside a kerb shows stone and not water
+//   gaps    hairline cracks in the streets: [x / .3, z / .3, height in cm], each gets a small plate
+//   decks   strips to walk or drive on: p = [x, y, z] along the middle, w = half the width
+// race: only for the race version (GCA_RMAPS): trees and flowers taken away ([x, z, radius], more than `over` high) and the road put there
+const GCA_GROUND = {
+  amsterdam: { lo: .26, top: .36, R: 170, decks: [{ c: 0x3a3330, w: 1.36, p: [[7.2, 2.13, -72.3], [17.3, 2.13, -72.3], [20.3, 2.13, -71.3], [23, 2.13, -69.3], [25.1, 2.13, -66.8], [26.2, 2.13, -63.3], [26.3, 2.13, -60], [26.35, 2.13, -38], [27, 2.13, -35], [28.5, 2.13, -30.2], [32.1, 2.13, -21.8]] }],
+    race: { over: 1.24, cut: [[-57.6, -15.7, 1.75], [-55.4, -18.5, 1.75], [-53.6, -15.9, 1.75], [-50.5, -17.8, 2.1], [-52.5, -17.6, 2.1], [-54.5, -17.6, 2.1], [-56.5, -18.3, 2.1], [-58.5, -19, 2.1], [-60.5, -19.2, 2.1], [-62, -18.9, 2], [-63.5, -18.6, 1.8], [-58.5, -16.8, 2], [-60.5, -16.6, 2], [-62.5, -16.5, 2], [-64.3, -16.4, 1.7], [20.2, 8.6, 2.4], [19.8, 5.4, 2.4], [19.6, 2.4, 2.2], [22.4, 9, 2]], decks: [{ c: 0xc9a25c, w: 2.5, p: [[-49.9, 1.22, -18], [-51.3, 1.3, -17.8], [-53, 1.5, -17.7], [-55, 1.5, -17.6], [-58, 1.5, -18.7], [-60, 1.52, -19.3], [-62, 1.47, -19.1], [-64, 1.3, -18.6], [-65.5, 1.17, -18.1]] }] },
+    rects: [0,0,680,42,0,42,624,1,626,42,54,1,0,43,623,1,627,43,53,1,0,44,622,78,628,44,52,1,622,45,1,570,629,45,51,1,623,46,2,567,630,46,50,1,625,47,2,565,631,47,49,1,627,48,2,563,632,48,48,1,629,49,2,561,633,49,47,556,631,50,2,559,0,122,205,2,206,122,416,1,208,123,414,1,0,124,204,3,209,124,413,1,210,125,412,1,211,126,411,1,0,127,203,3,212,127,410,1,213,128,409,1,214,129,408,1,0,130,202,3,215,130,407,2,216,132,406,1,0,133,201,52,217,133,405,1,218,134,404,2,201,135,1,545,202,136,1,544,219,136,403,2,203,137,1,543,204,138,2,542,220,138,402,1,206,139,1,541,221,139,401,2,207,140,1,83,208,141,3,81,222,141,400,2,211,142,3,80,214,143,2,78,223,143,399,2,216,144,1,77,217,145,2,76,224,145,398,1,219,146,1,74,226,146,396,1,220,147,2,72,227,147,395,1,222,148,1,71,229,148,393,1,223,149,2,69,231,149,391,1,225,150,1,68,233,150,389,1,226,151,2,66,235,151,387,1,228,152,2,63,237,152,385,1,230,153,2,60,240,153,382,1,232,154,2,57,242,154,380,1,234,155,2,53,244,155,378,1,236,156,2,47,246,156,376,1,238,157,2,38,248,157,374,1,240,158,3,35,250,158,372,1,243,159,2,32,252,159,370,1,245,160,3,29,254,160,368,1,248,161,3,27,256,161,366,1,251,162,4,25,262,162,360,454,255,163,7,517,0,185,45,495,50,185,151,1,55,186,146,1,56,187,145,1,253,187,2,493,56,188,10,1,68,188,133,1,248,188,1,1,252,188,1,492,53,189,11,1,72,189,129,1,245,189,2,1,52,190,4,7,58,190,5,1,77,190,124,1,245,190,1,1,51,191,1,9,59,191,3,1,78,191,123,5,243,191,1,1,50,192,1,9,56,192,1,4,59,192,1,1,251,192,1,488,49,193,1,9,57,193,2,1,240,193,1,1,48,194,1,9,57,194,1,1,47,195,1,7,45,196,2,4,79,196,122,6,52,197,3,1,52,198,1,1,249,198,2,482,248,199,1,481,46,200,1,1,247,201,1,479,80,202,121,2,246,202,1,478,236,203,1,3,81,204,120,84,245,204,1,476,244,205,1,475,79,206,2,45,77,207,2,473,243,207,1,473,76,208,1,472,234,208,1,2,242,208,1,472,74,209,2,471,71,210,3,74,241,210,1,470,58,211,4,101,70,211,1,83,232,211,1,1,240,211,1,469,55,212,3,106,62,212,5,91,69,212,1,85,52,213,3,109,67,213,2,86,230,213,1,1,239,213,1,467,45,214,1,121,49,214,3,111,238,214,1,466,48,215,1,113,228,215,1,1,46,216,2,113,237,216,1,464,236,217,1,463,235,218,1,462,220,219,1,1,234,220,1,460,214,221,1,1,233,221,1,459,208,222,2,1,232,223,1,457,231,224,1,456,207,225,2,455,209,226,1,454,230,226,1,454,210,227,1,453,229,227,1,453,211,228,2,452,213,229,1,451,228,229,1,451,214,230,1,450,227,230,1,450,215,231,1,449,216,232,1,448,226,232,1,448,217,233,1,447,225,233,1,447,218,234,1,446,224,234,1,446,219,235,1,445,220,236,1,444,223,236,1,444,221,237,2,443,80,252,1,428,79,255,1,425,71,284,2,4,71,288,1,3,73,288,1,392,81,288,83,1,172,288,29,1,81,289,80,1,175,289,26,1,81,290,78,1,177,290,24,1,81,291,76,1,179,291,22,2,81,292,75,1,72,293,1,387,81,293,74,1,181,293,20,1,81,294,73,2,182,294,19,1,183,295,18,1,81,296,72,2,184,296,17,2,71,298,1,382,81,298,71,3,185,298,16,1,67,299,1,2,186,299,15,381,81,301,70,379,185,302,1,378,62,303,4,2,183,303,2,377,70,304,1,376,176,304,7,27,62,305,3,2,173,305,3,25,172,306,1,23,62,307,2,2,171,307,1,18,170,308,1,15,62,309,1,2,69,309,1,371,169,309,1,10,58,312,3,6,61,314,1,5,68,314,1,366,62,315,1,3,151,315,1,365,55,318,2,6,60,318,1,1,152,319,1,361,57,320,1,4,67,320,1,360,58,321,1,2,52,322,1,1,153,322,1,358,154,324,1,356,49,325,2,1,66,325,1,355,49,326,1,1,155,326,1,354,63,327,2,5,62,328,1,3,65,328,1,352,156,328,1,352,46,329,1,2,157,330,1,350,174,330,2,1,158,331,2,349,178,331,5,349,160,334,1,346,161,335,1,345,64,336,1,344,162,336,1,344,176,336,2,344,45,337,2,343,163,337,2,343,175,337,1,343,47,338,6,342,165,338,10,342,53,339,5,341,58,340,6,340,633,605,6,1,641,605,39,75,633,606,4,1,640,606,1,74,633,607,2,1,639,607,1,73,638,608,1,72,637,609,1,71,636,610,1,70,635,611,1,69,634,612,1,68,623,613,1,1,633,613,1,67,632,614,1,66,631,615,1,65,262,616,358,1,630,616,1,64,262,617,357,1,629,617,1,63,262,618,356,1,628,618,1,62,262,619,355,1,627,619,1,61,262,620,354,1,626,620,1,60,262,621,353,1,625,621,1,59,262,622,352,1,624,622,1,58,262,623,350,1,623,623,1,57,262,624,349,1,622,624,1,56,262,625,348,1,621,625,1,55,262,626,347,2,620,626,1,54,619,627,1,53,262,628,346,2,618,628,1,52,617,629,1,51,262,630,345,1,615,630,2,50,262,631,344,2,614,631,1,49,613,632,1,48,262,633,343,1,612,633,1,47,262,634,342,2,611,634,1,46,610,635,1,45,262,636,341,1,609,636,1,44,262,637,340,2,608,637,1,43,606,638,2,42,262,639,339,1,605,639,1,41,262,640,338,2,604,640,1,40,603,641,1,39,262,642,337,38,602,642,1,38,601,643,1,37,600,644,1,36,599,645,1,35,249,186,5,13],
+    under: [198,172,2,2,200,173,3,2,201,175,2,1,250,199,114,25,249,200,1,109,248,202,1,107,247,203,1,106,246,205,1,104,245,206,1,104,126,208,1,5,244,208,1,102,124,209,2,3,127,209,3,4,243,209,1,101,123,210,1,2,130,210,3,1,121,211,2,1,130,211,2,1,242,211,1,153,130,212,1,2,241,212,1,150,372,212,16,35,364,213,8,34,240,214,1,145,239,215,1,143,238,217,1,141,237,218,1,140,236,219,1,61,235,221,1,58,234,222,1,56,233,224,1,53,250,224,28,1,284,224,80,23,158,225,3,44,232,225,1,51,250,225,27,7,157,226,1,45,148,227,1,47,155,227,2,44,161,227,1,41,231,227,1,48,147,228,1,47,153,228,2,43,230,228,1,47,145,229,2,46,149,229,4,43,162,229,1,39,277,229,1,41,144,230,1,47,163,230,1,38,229,230,1,45,283,230,1,39,142,231,2,23,164,231,1,37,228,231,1,44,278,231,5,36,141,232,1,20,165,232,1,37,250,232,16,45,269,232,8,38,115,233,4,2,139,233,2,19,227,233,1,30,119,234,3,2,138,234,1,18,166,234,1,36,226,234,1,28,116,235,3,1,167,235,1,14,225,235,1,26,266,235,3,40,117,236,3,1,168,236,1,13,137,237,1,11,169,237,1,12,224,237,1,23,136,238,1,6,170,238,1,16,223,238,1,16,171,240,1,3,175,244,1,5,176,246,1,3,171,247,4,2,177,247,1,2,284,247,79,14,376,247,12,22,36,248,1,3,171,249,3,5,222,250,1,4,35,251,1,3,34,252,1,5,167,252,3,4,178,252,1,4,174,253,4,8,363,253,13,27,33,254,1,6,143,254,1,2,173,254,1,16,179,254,1,2,32,256,1,6,167,256,2,2,184,256,2,12,172,257,1,11,183,257,1,16,167,258,1,13,178,259,2,2,31,260,1,4,186,260,1,5,174,261,3,10,190,261,2,5,284,261,11,1,299,261,64,1,141,262,3,2,168,262,4,3,220,262,1,2,284,262,8,9,305,262,58,16,192,263,1,3,142,264,2,1,193,264,1,2,143,265,1,2,177,265,2,2,194,265,1,4,195,266,1,5,217,266,2,1,227,266,1,9,292,266,1,19,302,266,3,12,196,267,2,4,215,267,3,1,226,267,1,9,278,267,1,3,182,268,1,5,184,268,1,9,198,268,1,6,212,268,5,1,225,268,1,9,299,268,3,2,168,269,1,2,189,269,1,7,199,269,1,6,210,269,6,2,224,269,1,9,293,269,2,16,376,269,1,11,177,270,2,2,190,270,2,6,200,270,1,5,208,270,2,8,223,270,1,9,269,270,4,1,143,271,1,7,175,271,2,1,197,271,1,3,201,271,1,5,206,271,2,8,210,271,5,2,222,271,1,9,269,271,3,1,285,271,7,3,149,272,3,1,185,272,4,6,202,272,4,5,221,272,1,9,269,272,2,1,381,272,4,7,142,273,1,6,192,273,1,3,210,273,4,1,220,273,1,9,295,273,1,14,430,273,2,2,193,274,1,2,210,274,3,1,219,274,1,9,286,274,6,2,296,274,1,15,432,274,2,4,210,275,2,1,218,275,1,9,266,275,1,2,431,275,1,2,434,275,1,3,217,276,1,6,287,276,5,3,203,277,3,1,216,277,1,5,250,277,15,1,204,278,2,1,215,278,1,2,250,278,14,1,297,278,1,12,306,278,57,7,250,279,13,1,288,279,4,2,250,280,12,2,298,280,2,11,363,280,12,5,289,281,3,2,250,282,10,2,290,283,2,2,398,283,1,13,28,284,2,48,135,284,2,1,236,284,1,74,250,284,9,1,396,284,2,12,134,285,2,1,235,285,1,18,250,285,8,1,306,285,29,1,338,285,25,2,366,285,9,1,395,285,1,11,399,285,1,11,133,286,2,1,234,286,1,16,250,286,7,1,300,286,2,6,367,286,8,84,233,287,1,14,250,287,6,1,338,287,2,33,357,287,6,1,388,287,1,14,393,287,2,10,400,287,1,62,132,288,1,10,232,288,1,12,250,288,5,1,302,288,1,5,357,288,4,16,386,288,2,13,389,288,4,13,231,289,1,10,250,289,4,1,364,289,3,16,375,289,1,81,384,289,2,12,217,290,1,7,230,290,1,5,250,290,3,17,303,290,6,3,330,290,8,9,352,290,1,2,376,290,8,18,401,290,1,59,218,291,1,5,229,291,1,4,309,291,1,13,340,291,6,9,350,291,2,12,353,291,4,1,361,291,3,14,30,292,1,14,215,292,2,6,219,292,1,3,310,292,4,12,318,292,12,8,346,292,4,11,355,292,2,12,402,292,1,57,305,293,4,1,213,294,2,6,306,294,3,3,403,294,1,55,413,294,1,59,131,295,1,11,314,295,4,9,352,295,3,8,411,295,2,58,211,296,2,1,409,296,2,60,414,296,1,57,130,297,1,5,307,297,2,2,393,297,1,51,404,297,5,59,415,298,1,59,31,299,1,7,308,299,1,5,330,299,2,6,337,299,1,21,128,300,2,1,212,300,2,1,318,300,6,4,328,300,2,5,340,300,1,3,345,300,1,3,398,300,2,53,416,300,1,53,384,301,1,41,390,301,3,31,394,301,4,48,32,302,1,4,417,302,1,51,253,303,2,3,332,303,5,2,349,303,1,17,353,303,2,1,304,304,1,3,312,304,5,3,324,304,4,1,418,304,1,49,33,305,1,2,228,305,3,21,302,305,2,2,335,305,2,15,365,305,2,37,385,305,5,24,227,306,1,21,419,306,1,51,250,307,2,1,340,307,9,14,266,308,2,10,308,308,1,4,323,308,1,5,35,309,1,2,231,309,2,16,324,309,11,4,350,309,11,11,420,309,1,45,265,310,1,8,224,311,3,11,383,311,1,31,421,311,1,43,248,312,4,11,252,313,1,10,268,313,1,5,326,313,9,2,422,313,1,41,269,314,2,4,243,315,1,2,271,315,1,26,328,315,7,8,423,315,1,39,272,316,1,25,308,316,1,13,273,317,1,35,309,317,1,28,424,317,1,38,274,318,1,33,307,318,1,10,310,318,3,23,323,318,5,5,306,319,1,7,425,319,1,26,305,320,1,6,335,320,1,4,353,320,8,1,380,320,3,23,275,321,1,30,304,321,1,4,313,321,1,19,353,321,4,14,426,321,1,23,225,322,2,5,265,322,6,19,276,322,1,29,303,322,1,3,314,322,1,17,277,323,1,28,287,323,1,2,295,323,1,16,302,323,1,2,315,323,4,14,323,323,4,1,364,323,1,19,278,324,1,33,284,324,3,15,296,324,2,15,325,324,2,12,427,324,1,18,279,325,5,32,298,325,4,8,228,326,2,1,249,326,4,10,291,326,4,1,357,326,7,9,428,326,1,15,293,327,2,1,327,327,14,8,345,327,8,8,294,328,1,13,302,328,1,5,319,328,6,6,341,328,4,6,429,328,1,12,385,329,1,12,235,330,1,12,248,330,1,6,430,330,1,9,197,331,3,1,203,331,1,9,207,331,3,9,214,331,21,6,290,331,4,2,197,332,2,8,204,332,3,8,210,332,1,6,243,332,1,3,386,332,1,9,391,332,2,2,431,332,1,6,193,333,4,1,291,333,3,8,298,333,1,3,307,333,2,13,194,334,3,5,202,334,1,3,211,334,3,4,392,334,1,2,432,334,1,4,199,335,3,2,306,335,1,12,358,335,6,4,287,336,4,3,304,336,2,12,387,336,1,4,214,337,8,3,225,337,10,4,315,337,3,2,213,338,1,2,303,338,1,34,388,338,1,2,248,339,5,4,284,339,2,2,289,339,2,4,302,339,1,33,322,339,6,9,349,339,6,9,360,339,4,1,198,340,2,1,299,340,3,34,328,340,3,8,345,340,4,8,362,340,2,2,391,340,2,2,265,341,5,1,284,341,1,21,291,341,2,1,310,341,2,4,331,341,14,7,265,342,2,12,288,342,1,24,298,342,1,35,392,342,1,4,189,343,5,2,289,343,1,24,297,343,1,38,320,343,2,1,358,343,1,2,376,343,2,9,194,344,4,3,225,344,5,17,285,344,3,22,296,344,1,37,191,345,3,1,272,345,1,7,295,345,1,36,248,346,5,3,267,346,5,6,290,346,1,22,294,346,1,34,195,347,4,10,230,347,3,11,291,347,3,19,199,348,4,9,304,348,1,24,334,348,7,7,382,348,1,6,203,349,2,12,243,349,1,15,395,349,3,4,224,350,1,11,244,350,2,12,194,351,1,10,360,351,3,19,383,351,1,3,267,352,4,2,324,352,7,4,344,352,7,4,363,352,4,18,193,353,1,8,246,353,9,6,380,353,2,1,384,353,1,4,394,353,3,1,400,353,4,3,411,353,1,3,192,354,1,7,255,354,1,5,269,354,2,1,392,354,3,1,191,355,1,6,277,355,1,2,385,355,3,2,483,355,3,1,256,356,1,2,355,356,5,14,413,356,2,1,416,356,3,1,484,356,8,1,188,357,3,4,195,357,2,4,281,357,3,2,305,357,1,15,319,357,1,15,187,358,1,3,318,358,1,14,376,358,6,12,185,359,2,2,246,359,8,1,282,359,2,2,306,359,2,11,317,359,1,2,320,359,7,13,345,359,10,8,388,359,1,60,180,360,5,1,246,360,6,2,308,360,9,1,308,361,6,9,331,361,3,9,338,361,3,11,382,361,6,58,484,361,1,9,327,362,4,10,341,362,4,10,483,362,1,8,485,362,10,6,334,363,4,7,481,363,2,1,495,363,6,2,183,364,3,1,189,364,3,40,195,364,3,1,207,364,29,16,257,364,1,9,314,364,4,8,482,364,1,5,236,365,3,11,255,365,2,6,258,365,1,7,495,365,5,1,239,366,2,9,246,366,2,22,253,366,2,2,259,366,1,5,495,366,2,1,176,367,5,3,200,367,7,44,248,367,1,20,260,367,1,3,345,367,7,5,181,368,8,26,192,368,8,39,241,368,5,7,254,368,1,3,485,368,7,1,291,369,3,10,485,369,2,1,178,370,3,24,249,370,1,16,306,370,1,2,313,370,1,2,337,370,1,2,352,370,3,2,361,370,3,1,379,370,3,128,250,371,1,14,256,371,1,3,362,371,2,1,290,372,1,4,251,373,1,11,289,373,1,2,176,374,2,2,243,375,3,1,252,375,2,7,177,376,1,11,236,376,2,1,244,376,2,1,389,376,8,1,400,376,12,21,415,376,1,68,419,376,1,68,423,376,2,68,236,377,1,3,245,377,1,10,389,377,1,35,394,377,3,1,420,377,3,67,254,378,1,4,394,378,2,7,399,378,1,19,412,378,3,66,416,378,3,66,255,379,4,3,292,379,2,1,207,380,27,1,207,381,26,1,244,381,1,5,259,381,1,3,396,381,3,15,488,381,1,16,207,382,25,1,243,382,1,3,260,382,1,3,276,382,2,37,489,382,1,23,207,383,24,1,261,383,1,3,275,383,1,35,278,383,1,36,480,383,8,13,207,384,23,1,262,384,1,3,274,384,1,32,279,384,1,36,490,384,1,20,176,385,1,2,207,385,22,30,263,385,1,3,273,385,1,30,280,385,1,35,395,385,1,12,491,385,1,18,264,386,1,3,272,386,1,28,281,386,1,33,390,386,1,5,265,387,1,20,271,387,1,26,282,387,1,32,492,387,1,14,266,388,5,20,283,388,1,31,493,388,1,10,229,389,1,85,284,389,7,31,494,389,1,7,230,390,1,84,291,390,2,30,176,391,2,3,231,391,1,84,495,391,1,3,232,392,1,83,316,392,3,1,346,392,15,1,394,392,1,5,233,393,1,83,303,393,2,26,312,393,2,26,345,393,2,1,353,393,3,18,183,394,6,7,234,394,1,82,264,394,1,12,346,394,1,17,362,394,1,17,235,395,1,81,263,395,1,10,321,395,1,4,363,395,1,15,236,396,1,81,262,396,1,8,483,396,5,1,178,397,5,1,237,397,1,80,261,397,1,6,302,397,1,22,305,397,1,22,314,397,1,23,320,397,1,2,402,397,10,47,180,398,3,1,260,398,1,4,181,399,2,1,259,399,1,2,293,399,9,20,306,399,6,20,315,399,5,20,347,399,6,12,356,399,6,12,345,400,1,11,185,401,4,1,394,401,4,6,481,401,3,2,187,402,2,1,242,402,1,77,325,402,15,8,364,402,2,7,377,402,2,8,238,403,4,74,243,403,1,76,320,403,5,6,340,403,5,6,376,403,1,6,488,403,1,3,190,404,2,1,244,404,1,2,476,404,1,31,194,407,6,1,366,407,1,2,475,407,1,72,196,408,4,1,248,408,1,73,267,408,4,1,481,408,5,2,197,409,3,1,244,409,4,71,249,409,1,73,268,409,3,1,477,409,4,10,250,410,1,72,269,410,2,1,474,410,1,66,481,410,4,1,201,411,6,1,251,411,1,72,390,411,12,1,481,411,3,1,202,412,5,1,252,412,1,71,393,412,9,86,473,412,1,61,481,412,2,1,204,413,3,1,253,413,1,70,320,413,2,4,481,413,1,3,254,414,1,70,208,415,21,1,255,415,1,69,472,415,1,56,209,416,20,1,256,416,1,69,211,417,18,1,257,417,1,68,389,417,4,2,213,418,16,1,258,418,1,67,187,419,1,2,215,419,14,1,259,419,1,67,293,419,3,1,315,419,4,1,382,419,5,79,392,419,1,14,471,419,1,49,477,419,3,3,188,420,1,3,216,420,13,1,260,420,1,66,218,421,11,1,261,421,1,66,189,422,1,3,219,422,10,48,262,422,1,65,470,422,1,43,477,422,2,4,190,423,1,5,263,423,1,64,391,423,1,10,191,424,1,6,264,424,1,64,192,425,1,7,265,425,1,63,469,425,1,36,193,426,1,8,218,426,1,44,266,426,1,63,477,426,1,3,267,427,1,62,271,427,3,64,194,428,1,9,217,428,1,41,268,428,3,61,274,428,1,64,195,429,1,10,275,429,2,63,468,429,1,29,216,430,1,39,387,430,4,3,196,431,1,10,215,431,1,37,277,431,13,1,300,431,5,67,317,431,2,2,197,432,1,11,277,432,4,61,284,432,6,64,319,432,1,8,214,433,1,35,320,433,1,7,387,433,2,65,198,434,1,11,290,434,10,64,305,434,10,64,321,434,1,64,467,434,1,19,199,435,1,13,213,435,1,33,212,437,1,30,211,438,1,29,315,438,4,2,389,438,4,60,200,439,1,11,210,440,1,26,281,440,3,5,315,440,3,58,344,440,19,8,201,441,2,11,322,441,22,7,363,441,16,7,203,442,1,14,209,442,1,24,204,443,5,16,402,444,3,54,318,446,3,52,281,448,3,3,202,452,1,2,322,452,57,3,476,452,1,29,322,455,34,43,359,455,4,43,366,455,13,43,281,456,3,39,477,457,1,27,356,458,3,40,363,458,3,40,205,459,4,2,206,461,3,2,478,461,1,26,207,463,2,2,479,465,1,25,480,467,1,27,221,470,8,1,481,470,1,28,223,471,6,1,226,472,3,1,482,473,1,30,483,476,1,34,239,477,3,1,484,478,1,64,246,480,2,1,485,481,1,61,486,483,1,58,487,486,1,54,405,488,20,10,269,489,2,1,488,490,1,49,279,493,2,1,489,493,1,45,286,496,4,1,490,497,1,41,491,501,1,36,492,505,1,31,493,511,1,23,494,524,1,8,483,526,1,17,495,527,1,3,482,531,1,13,481,533,1,12,480,535,1,10,479,536,1,11,478,537,1,11,477,538,1,12,475,540,2,11,474,541,1,13,472,542,2,13,471,543,1,13,469,544,2,13,468,545,1,12,466,546,2,11,464,547,2,10,462,548,2,9,459,549,3,6,457,550,2,5,455,551,2,4,475,551,1,2,453,552,2,4,451,553,2,4,449,554,2,4,447,555,2,4,460,555,2,1,445,556,2,5,443,557,2,5,441,558,2,6,439,559,2,6,436,560,3,6,434,561,2,7,432,562,2,8,430,563,2,9,428,564,2,10,427,565,1,12,425,566,2,12,436,566,2,1,423,567,2,13,421,568,2,14,419,569,2,15,417,570,2,16,415,571,2,17,413,572,2,18,411,573,2,19,409,574,2,19,428,574,1,2,407,575,2,19,406,576,1,19,404,577,2,18,402,578,2,18,400,579,2,17,398,580,2,16,396,581,2,15,394,582,2,14,391,583,3,13,389,584,2,13,387,585,2,12,385,586,2,11,383,587,2,10,381,588,2,9,378,589,3,8,376,590,2,8,375,591,1,7,374,593,1,5,378,597,2,1],
+    gaps: [-294,-50,-30,-273,-65,14,-272,-65,18,-271,-65,21,-271,-64,24,-270,-64,27,-269,-64,28,-269,-63,32,-268,-63,36,-268,-62,37,-267,-62,41,-266,-62,42,-266,-61,46,-265,-61,48,-213,-185,20,-204,-87,127,-195,-18,124,-193,-78,127,-193,-77,127,-186,-105,111,-186,-104,92,-185,-105,111,-172,68,126,-172,69,126,-171,35,127,-170,36,127,-143,74,127,-142,-47,127,-142,17,127,-142,18,127,-142,73,127,-142,74,127,-141,74,132,-140,73,132,-140,74,132,-136,33,125,-132,63,127,-132,65,132,-128,87,127,-121,27,127,-121,28,127,-120,76,132,-120,77,132,-119,76,132,-119,77,132,-118,76,127,-118,77,127,-118,142,127,-118,143,127,-117,76,127,-117,77,127,-115,-54,111,-112,-52,106,-111,-52,104,-110,-52,103,-109,-51,102,-108,-51,100,-107,-50,99,-102,150,126,-92,78,127,-91,77,127,-91,78,127,-85,64,127,-78,-75,92,-78,45,117,-78,46,117,-77,-132,117,-76,47,117,-75,48,117,-73,-79,110,-72,-80,112,-71,-80,113,-66,60,117,-65,58,117,-65,59,117,-64,55,117,-64,56,117,-64,57,117,-15,101,102,-10,101,106,-10,119,98,-9,101,102,63,102,126,75,-63,117,97,-100,118,239,63,135,261,36,123,262,36,124,263,36,125,264,36,126,265,36,126]
+  },
+};
+// maps that are only for a race: a match map, k times as big
+const GCA_RMAPS = { amsterdamgp: { n: 'Amsterdam Drift', r: 190, file: 'amsterdam', k: 2 } };
+const gcaSolidGround = (() => {
+  const water = () => {
+    const N = 128, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), I = x.createImageData(N, N), T = Math.PI * 2 / N, h = (i, j) => Math.sin((i * 3 + j) * T) + Math.sin((i - j * 4) * T + 1) * .8 + Math.sin((i * 5 + j * 6) * T + 2) * .5 + Math.sin((i * 9 - j * 7) * T) * .3;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = (h(i + 1, j) - h(i - 1, j)) * 1.1, b = (h(i, j + 1) - h(i, j - 1)) * 1.1, l = Math.hypot(a, b, 1); I.data.set([(-a / l * .5 + .5) * 255, (-b / l * .5 + .5) * 255, (1 / l * .5 + .5) * 255, 255], (j * N + i) * 4); } x.putImageData(I, 0, 0);
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; const m = new THREE.MeshStandardMaterial({ color: 0x2f7fa3, roughness: .16, metalness: .05, normalMap: t, normalScale: new THREE.Vector2(.35, .35), name: 'gca canal' }); m.addEventListener('dispose', () => t.dispose()); return m;
+  };
+  /** before the map is measured: g is its group, still unmoved and unscaled. race: it is for a race */
+  function add(id, g, race) {
+    const D = GCA_GROUND[id]; if (!D) return null; g.updateMatrixWorld(true); const C = .5, v = new THREE.Vector3(), A = race && D.race;
+    const flat = (q, a, b, c) => { const ux = q[b] - q[a], uy = q[b + 1] - q[a + 1], uz = q[b + 2] - q[a + 2], vx = q[c] - q[a], vy = q[c + 1] - q[a + 1], vz = q[c + 2] - q[a + 2], ny = uz * vx - ux * vz; return Math.hypot(ux, uz, vx, vz) > .45 && Math.abs(ny) > .7 * Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx); };   // the grass stays
+    if (A) g.traverse(o => { if (!o.isMesh || !o.geometry.index) return; const P = o.geometry.attributes.position, I = o.geometry.index, left = [], q = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); q.set([v.x, v.y, v.z], i * 3); }
+      for (let t = 0; t < I.count; t += 3) { const a = I.getX(t), b = I.getX(t + 1), c = I.getX(t + 2), K = [a, b, c], lawn = K.every(i => q[i * 3 + 1] < 2.3) && flat(q, a * 3, b * 3, c * 3); if (!lawn && Math.max(...K.map(i => q[i * 3 + 1])) > A.over && A.cut.some(([x, z, r]) => K.every(i => (q[i * 3] - x) ** 2 + (q[i * 3 + 2] - z) ** 2 < r * r))) continue; left.push(a, b, c); } if (left.length < I.count) o.geometry.setIndex(left); });
+    const put = (name, p, n, uv, mat) => { const G = new THREE.BufferGeometry(), idx = []; for (let i = 0; i < p.length / 3; i += 4) idx.push(i, i + 1, i + 2, i, i + 2, i + 3); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); if (uv) G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); G.setIndex(idx); const m = new THREE.Mesh(G, mat); m.name = name; g.add(m); return m; };
+    const up = n => Array.from({ length: n * 3 }, (_, i) => i % 3 === 1 ? 1 : 0), W = water(), bed = [], top = [], uv = [], plates = [];
+    for (let i = 0; i < D.rects.length; i += 4) { const x0 = D.rects[i] * C - D.R, z0 = D.rects[i + 1] * C - D.R, x1 = x0 + D.rects[i + 2] * C, z1 = z0 + D.rects[i + 3] * C; for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x1, z0]]) { bed.push(x, D.lo, z); top.push(x, D.top, z); uv.push(x / 5, z / 5); } }
+    const low = []; for (let i = 0; i < D.under.length; i += 4) { const x0 = D.under[i] * C - D.R, z0 = D.under[i + 1] * C - D.R, x1 = x0 + D.under[i + 2] * C, z1 = z0 + D.under[i + 3] * C; low.push(x0, 1.13, z0, x0, 1.13, z1, x1, 1.13, z1, x1, 1.13, z0); } if (low.length) put('s under', low, up(low.length / 3), null, new THREE.MeshStandardMaterial({ color: 0x9a9590, roughness: .95 }));
+    for (let i = 0; i < D.gaps.length; i += 3) { const x = D.gaps[i] * .3, z = D.gaps[i + 1] * .3, y = D.gaps[i + 2] / 100, r = .26; plates.push(x - r, y, z - r, x - r, y, z + r, x + r, y, z + r, x + r, y, z - r); }
+    const old = []; g.traverse(o => { if (!o.isMesh || o.name[0] !== 'w') return; const P = o.geometry.attributes.position, I = o.geometry.index, left = [], q = Array.from({ length: P.count }, (_, i) => v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).toArray());   // the plain blue sheets in the file get the same water
+      for (let t = 0; t < I.count; t += 3) { const k = [0, 1, 2].map(e => I.getX(t + e)); if (!k.every(i => q[i][1] > .25 && q[i][1] < .5)) { left.push(...k); continue; } for (const i of k) old.push(q[i]); } if (left.length < I.count) o.geometry.setIndex(left); });
+    if (old.length) { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(old.flat(), 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(up(old.length), 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(old.flatMap(p => [p[0] / 5, p[2] / 5]), 2)); G.setIndex(old.map((_, i) => i)); const m = new THREE.Mesh(G, W); m.name = 'w water'; g.add(m); }
+    const hid = new THREE.MeshBasicMaterial({ visible: false }); put('s bed', bed, up(bed.length / 3), null, hid).userData.bed = true; if (plates.length) put('s plates', plates, up(plates.length / 3), null, hid); put('w water', top, up(top.length / 3), uv, W);
+    for (const S of [...(D.decks || []), ...(A && A.decks || [])]) { const p = [], side = S.p.map((q, i) => { const a = S.p[Math.max(0, i - 1)], b = S.p[Math.min(S.p.length - 1, i + 1)], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz); return [dz / l * S.w, -dx / l * S.w]; }); for (let i = 1; i < S.p.length; i++) { const a = S.p[i - 1], b = S.p[i], u = side[i - 1], w = side[i]; p.push(a[0] - u[0], a[1], a[2] - u[1], b[0] - w[0], b[1], b[2] - w[1], b[0] + w[0], b[1], b[2] + w[1], a[0] + u[0], a[1], a[2] + u[1]); } put('s deck', p, up(p.length / 3), null, new THREE.MeshStandardMaterial({ color: S.c, roughness: .95, side: THREE.DoubleSide })); }
+    const n = D.R * 2 / C, wet = new Uint8Array(n * n); for (let i = 0; i < D.rects.length; i += 4) for (let b = 0; b < D.rects[i + 3]; b++) wet.fill(1, (D.rects[i + 1] + b) * n + D.rects[i], (D.rects[i + 1] + b) * n + D.rects[i] + D.rects[i + 2]);
+    return { lo: D.lo, at: (x, z) => { const i = Math.floor((x + D.R) / C), j = Math.floor((z + D.R) / C); return i >= 0 && j >= 0 && i < n && j < n && !!wet[j * n + i]; } };
+  }
+  return { add };
+})();
+
 const gcaArena = (() => {
   const S = { id: '', g: null, solid: null, spots: [], want: '', busy: null, X: 0, Z: 0 };
   const spot = v => ({ x: S.X + v[0] / 100, y: S.Y + v[1] / 100, z: S.Z + v[2] / 100 });
   function drop() {
-    if (world && world.arena) world.arena = null; gcaPlanet.stop(); if (!S.g) return; const g = S.g; S.g = null; S.id = ''; S.solid = null; if (S.court && S.court.drop) S.court.drop(); S.zed = S.court = null; S.spots = []; gcaDoors.drop(); gcaWindows.drop(); gcaStairs.drop(); g.removeFromParent();
+    if (world && world.arena) world.arena = null; gcaPlanet.stop(); if (!S.g) return; const g = S.g; S.g = null; S.id = ''; S.solid = S.bed = null; if (S.court && S.court.drop) S.court.drop(); S.zed = S.court = null; S.spots = []; gcaDoors.drop(); gcaWindows.drop(); gcaStairs.drop(); g.removeFromParent();
     const seen = new Set(); g.traverse(o => { if (!o.isMesh || o.userData.gcaCity) return; o.geometry.dispose(); if (o.userData.added) return; if (!seen.has(o.material)) { seen.add(o.material); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
   }
   // ---------- v1.0.176: changes made by hand in the World Editor ----------
@@ -71189,19 +71586,21 @@ const gcaArena = (() => {
   async function load(id) {
     if (GCA_COURTS[id]) { await new Promise(r => setTimeout(r, 60)); return S.want === id && court(id); }
     if (GCA_ZMAPS[id]) { await new Promise(r => setTimeout(r, 60)); return S.want === id && build(id); }   // v1.0.180: after the loading picture is up
-    if (GCA_MAPS[id].planet) { await new Promise(r => setTimeout(r, 60)); return planet(id); }   // v1.0.287
-    const E = editsOf(id), M = GCA_MAPS[id], [{ MeshoptDecoder }, buf] = await Promise.all([import('three/addons/libs/meshopt_decoder.module.js'), fetch('assets/maps/' + id + '.glb').then(r => { if (!r.ok) throw new Error(r.status + ' ' + id); return r.arrayBuffer(); })]);
+    if (gcaMapInfo(id).planet) { await new Promise(r => setTimeout(r, 60)); return planet(id); }   // v1.0.287
+    const M = gcaMapInfo(id), file = M.file || id, K = M.k || 1, E = editsOf(file), [{ MeshoptDecoder }, buf] = await Promise.all([import('three/addons/libs/meshopt_decoder.module.js'), fetch('assets/maps/' + file + '.glb').then(r => { if (!r.ok) throw new Error(r.status + ' ' + file); return r.arrayBuffer(); })]);
     const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const gltf = await L.parseAsync(buf, ''); if (S.want !== id) { return false; }
-    drop(); const ex = gltf.asset.extras.gca, g = new THREE.Group(); g.name = 'GCA match map ' + id; g.add(gltf.scene);
+    drop(); const ex = { ...gltf.asset.extras.gca }, g = new THREE.Group(); if (K !== 1) ex.spots = ex.spots.map(s => [s[0] * K, s[1] * K, s[2] * K, s[3]]); g.name = 'GCA match map ' + id; g.add(gltf.scene);
     const mine = await E; let rows, wins, steps; if (mine) { try { rows = gcaDoors.moved(id, gltf.scene, mine); wins = gcaDoors.moved(id, gltf.scene, mine, GCA_WINDOWS[id] || []); steps = gcaDoors.moved(id, gltf.scene, mine, GCA_STAIRS[id] || []); await change(gltf.scene, g, mine); } catch (e) { console.warn('GCA map changes', id, e); } if (S.want !== id) return false; }
-    S.X = GCA_MAP_AT.x; S.Z = GCA_MAP_AT.z; S.Y = (world.waterLevel || 0) + ex.base; g.position.set(S.X, S.Y, S.Z); g.updateMatrixWorld(true);
+    const floor0 = gcaSolidGround.add(file, g, K !== 1); S.X = GCA_MAP_AT.x; S.Z = GCA_MAP_AT.z; S.Y = (world.waterLevel || 0) + ex.base; g.scale.setScalar(K); g.position.set(S.X, S.Y, S.Z);   // v1.0.299: solid ground where the map has none
+    g.updateMatrixWorld(true);
     let n = 0; const solid = []; g.traverse(o => { if (!o.isMesh) return; const k = (o.name || o.parent.name)[0]; o.receiveShadow = k !== 'w'; o.castShadow = k === 's' && !M.indoor; if (o.material.isMeshStandardMaterial && !o.userData.added) o.material.envMapIntensity = .5; if (k === 's') { solid.push(o); n += o.geometry.index.count; } });
     const cut = gcaDoors.build(id, g, rows, wins, steps); n = solid.reduce((a, o) => a + o.geometry.index.count, 0) + cut.n;   // v1.0.178: the doors come out of the walls first
     const T = new Float32Array(n * 3), v = new THREE.Vector3(); let w = 0; for (const o of solid) { const P = o.geometry.attributes.position, I = o.geometry.index, q = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); q[i * 3] = v.x; q[i * 3 + 1] = v.y; q[i * 3 + 2] = v.z; } for (let i = 0; i < I.count; i++) { const a = I.getX(i) * 3; T[w++] = q[a]; T[w++] = q[a + 1]; T[w++] = q[a + 2]; } }
     const D = cut.n ? new Uint16Array(n / 3) : null; for (const [i, v3] of cut.tris) { D[w / 9] = i + 1; T.set(v3, w); w += 9; }
     S.solid = new GcaMapSolid(T); S.solid.D = D; gcaDoors.ready(S.solid); gcaWindows.ready(S.solid, gcaDoors.list.length + 1); gcaStairs.ready(S.solid); S.spots = ex.spots.filter(s => { const p = spot(s); return gcaStairs.free(p.x, p.y, p.z); });
     if (mine) { const free = ex.spots.filter(s => { const p = spot(s), f = S.solid.floor(p.x, p.z, p.y + .6); return f && f.h > p.y - .6 && S.solid.clear(p.x, p.z, .4, f.h + .35, f.h + 1.7); }); if (free.length >= 8) S.spots = free; }   // nobody starts inside something you put there
-    S.low = Math.min(...ex.spots.map(s => s[1])) / 100 + S.Y; S.id = id; S.g = g; scene.add(g); world.arena = S.solid; try { renderer.compile(g, camera, scene); } catch (_) {}
+    S.low = Math.min(...ex.spots.map(s => s[1])) / 100 + S.Y; S.bed = null; if (floor0) { const y = S.Y + floor0.lo * K; S.low = Math.min(S.low, y); S.bed = p => p.y < y + .25 && floor0.at((p.x - S.X) / K, (p.z - S.Z) / K); } S.id = id; S.g = g;   // bed(p): is this in a canal?
+    scene.add(g); world.arena = S.solid; try { renderer.compile(g, camera, scene); } catch (_) {}
     return true;
   }
   // get a map ready ('' = none: back to the city). Resolves to true when it is standing there, false when something else was asked for meanwhile.
@@ -71625,12 +72024,18 @@ const GCA_COURSES = [
       air: { n: 'Airport Run', legs: [[[J, ...side(-2.4), ...D.arc(L.u, L.v, 9.3, back + .5, back + PI * 2 - .5, 30), ...side(2.4).reverse(), J], 1.6, 34], [ring(ne, ne + PI * 2), 8, 34]], start: .72, pads: [.35, .55, .85], walls: [mouth('north'), mouth('east'), mouth('south'), ...between, ...across(ne, 1, 1, [111.5]), ...across(ne + .003, -1, 0, [111.5]), [L.u, L.v - 16.5, 0, 1, 0]] },
     }; })() },
 ];
-const GCA_TRACKS = Object.assign({}, ...GCA_COURSES.map(C => Object.fromEntries(Object.entries(C.list).map(([k, t]) => [k, { ...t, block: C.block, city: C.city }]))), gcaPlanet.TRACKS);   // v1.0.287: and round the planet
+const GCA_TRACKS = Object.assign({}, ...GCA_COURSES.map(C => Object.fromEntries(Object.entries(C.list).map(([k, t]) => [k, { ...t, block: C.block, city: C.city }]))), { amsterdam: (() => {   // v1.0.295 (owner: "the amsterdam track level needs to be a racetrack as well as a first person shoot level"). In metres of the map at its normal size; it is raced on at twice that (GCA_RMAPS)
+    const P = a => a.map(([x, z]) => [x * 2, z * 2]), wall = (ax, az, bx, bz, nx, nz, t) => { const l = Math.hypot(bx - ax, bz - az) * 2, n = Math.max(1, Math.round(l / 9.8)), q = Math.hypot(nx, nz); return Array.from({ length: n }, (_, i) => { const u = (i + .5) / n; return [(ax + (bx - ax) * u) * 2, (az + (bz - az) * u) * 2, nx / q, nz / q, t]; }); };
+    return { n: 'Amsterdam Drift', arena: 'amsterdamgp', start: .09, legs: [[P([[15.0,-28.6],[15.0,-42.0],[-29.3,-42.0],[-30.8,-42.5],[-41.1,-31.8],[-46.8,-25.9],[-49.6,-21.9],[-51.8,-19.2]]), 4, 0], [P([[-51.8,-19.2],[-54,-17.9],[-57,-17.7],[-59.8,-19.1],[-64.7,-18.0],[-70.6,-16.8],[-76.1,-18.7],[-80.6,-21.8],[-84.8,-22.7],[-88.6,-21.6],[-90.5,-18.3],[-90.0,-12.8],[-88.6,-5.2],[-85.8,-2.0],[-79.2,-1.8],[-73.0,-2.1]]), 2.7, 0], [P([[-73.0,-2.1],[-55.7,-2.2]]), 2, 0], [P([[-55.7,-2.2],[-50.4,-1.0],[-50.3,5.9],[-48.4,8.1],[-44.6,7.9],[-34.2,4.5],[-28.7,5.9],[-22.8,12.5],[-21.3,14.9],[-24.3,25.7],[-39.3,60.0],[-37.1,68.6],[-30.0,74.3],[-20.0,76.7],[15.5,76.6],[20.6,74.4],[21.9,69],[21.9,33],[21,23],[19,15.5],[16.9,9],[15.7,1],[15.0,-28.6]]), 4, 0]],
+      pads: [.11, .33, .53, .68], walls: [...wall(-53.4, -13.8, -62.4, -16, -.24, -1, -1), ...wall(-34.5, -44.5, -27, -47.5, .4, .9, 0), ...wall(-28.5, -38.3, -20.5, -38.3, 0, -1, 0), ...wall(-45.6, -19.6, -43.6, -14.6, -1, -.3, 0), ...wall(-53, -12.6, -47, -12.6, 0, -1, -1), ...wall(-53, -7.6, -47, -7.6, 0, 1, -1),
+      ...wall(-34.5, .6, -27, .6, 0, 1, -1), ...wall(-25, 3.2, -19.6, 8.2, -.7, .7, 0), ...wall(-16.6, 10.3, -16.6, 17.2, -1, 0, -1), ...wall(-23.2, 29, -23.2, 37, -1, 0, 0),
+      ...wall(26, 73.5, 26, 79.5, -1, 0, 1), ...wall(18.4, 48.5, 18.4, 56.5, 1, 0, 0), ...wall(18.4, 29, 18.4, 37, 1, 0, 0), ...wall(10.6, 10, 10.6, 17.4, 1, 0, 0), ...wall(20.6, -27.4, 20.6, -18, -1, 0, 0), ...wall(10.6, -26.4, 10.6, -17.8, 1, 0, 0), ...wall(11.6, -7.5, 11.6, -1, 1, 0, 0)] };
+  })() }, gcaPlanet.TRACKS);   // v1.0.287: and round the planet. v1.0.299: and through Amsterdam
 const gcaRacing = (() => {
   const STEP = 2, OUT = 2, R = 17, ROAD = 4, cl = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), rnd = (a, b) => a + Math.random() * (b - a);
   const courses = {};
   function course(id) {
-    if (courses[id]) return courses[id]; const T = GCA_TRACKS[id] || GCA_TRACKS.dash; if (T.planet) return planetCourse(id, T); if (T.legs) return roundCourse(id, T); const B = T.block, W = T.at, n = W.length, dir = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l, l]; };
+    if (courses[id]) return courses[id]; const T = GCA_TRACKS[id] || GCA_TRACKS.dash; if (T.planet) return planetCourse(id, T); if (T.arena || T.legs) return roundCourse(id, T); const B = T.block, W = T.at, n = W.length, dir = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l, l]; };
     const D = W.map((w, i) => dir(w, W[(i + 1) % n]));   // D[i]: the street from corner i to the next
     // the racing line: wide into a corner, close to the inside kerb, wide out of it
     let P = []; const push = (x, z) => { const q = P[P.length - 1]; if (q) { const d = Math.hypot(x - q[0], z - q[1]), m = Math.max(1, Math.round(d / STEP)); for (let i = 1; i <= m; i++) P.push([q[0] + (x - q[0]) * i / m, q[1] + (z - q[1]) * i / m]); } else P.push([x, z]); };
@@ -71663,7 +72068,7 @@ const gcaRacing = (() => {
   }
   /** a course on round roads, from its legs */
   function roundCourse(id, T) {
-    const X = gcaDowntown.X, Z = gcaDowntown.Z, even = P => { const o = [P[0]]; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], m = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / STEP)); for (let k = 1; k <= m; k++) o.push([a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m, 0]); } return o; };
+    const X = T.arena ? v => GCA_MAP_AT.x + v : gcaDowntown.X, Z = T.arena ? v => GCA_MAP_AT.z + v : gcaDowntown.Z, even = P => { const o = [P[0]]; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], m = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / STEP)); for (let k = 1; k <= m; k++) o.push([a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m, 0]); } return o; };
     const L = T.legs.map(([P, h, cut]) => ({ P: even(P).map(p => [p[0], p[1], h]), h, cut })), n = L.length;
     // the corner from one leg into the next: both are shortened and a curve goes in between
     const cuts = L.map((a, i) => { const b = L[(i + 1) % n], k = Math.round(a.cut / STEP); if (!k) return []; const c = a.P[a.P.length - 1], p = a.P[a.P.length - 1 - k], q = b.P[k], m = Math.ceil(k * 1.6); return Array.from({ length: m - 1 }, (_, j) => { const t = (j + 1) / m, u = 1 - t; return [0, 1].map(e => p[e] * u * u + c[e] * 2 * u * t + q[e] * t * t).concat(Math.min(a.h, b.h)); }); });
@@ -71684,10 +72089,10 @@ const gcaRacing = (() => {
   /** the place s metres along the line, o metres to its left */
   function along(C, s, o) { s = (s % C.L + C.L) % C.L; let i = Math.min(C.N - 1, Math.floor(s / C.L * C.N)); while (i > 0 && C.s[i] > s) i--; while (i < C.N - 1 && C.s[i + 1] <= s) i++; const j = (i + 1) % C.N, Q = C.planet ? v => v - gcaBend.SIZE * Math.round(v / gcaBend.SIZE) : v => v, dx = Q(C.x[j] - C.x[i]), dz = Q(C.z[j] - C.z[i]), l = Math.hypot(dx, dz) || 1, t = s - C.s[i]; return { x: C.x[i] + dx / l * t + dz / l * o, z: C.z[i] + dz / l * t - dx / l * o, yaw: Math.atan2(dx, dz) }; }
   /** are this course's streets in the city that is loaded? */
-  function fits(id) { const T = GCA_TRACKS[id]; if (!T || !world || !world.gcaRoads || !world.gcaRoads.length) return false; if (T.planet) return true; const nd = typeof gcaDowntown === 'object' && gcaDowntown.here(); if (T.legs) return nd; if (nd) return false; return T.at.every((a, i) => { const b = T.at[(i + 1) % T.at.length], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 12); for (let k = 0; k < n; k++) if (!cityTraffic.roadAt(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, .5)) return false; return true; }); }
+  function fits(id) { const T = GCA_TRACKS[id]; if (!T || !world || !world.gcaRoads || !world.gcaRoads.length) return false; if (T.planet || T.arena) return true; const nd = typeof gcaDowntown === 'object' && gcaDowntown.here(); if (T.legs) return nd; if (nd) return false; return T.at.every((a, i) => { const b = T.at[(i + 1) % T.at.length], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 12); for (let k = 0; k < n; k++) if (!cityTraffic.roadAt(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, .5)) return false; return true; }); }
   const pickCourse = id => fits(id) ? id : Object.keys(GCA_TRACKS).find(fits) || '';
   const lapsOf = (C, laps) => laps * C.gates.length + 1;   // how many checkpoints a race is: over the start line once more than there are laps
-  const floor = (x, z, y = gcaPlanet.on ? gcaPlanet.M.Y + 40 : 4) => { const g = world.surfaceAt(x, z, y).h; return Number.isFinite(g) ? g : 1.96; };
+  const floor = (x, z, y = gcaPlanet.on ? gcaPlanet.M.Y + 40 : gcaArena.on ? gcaArena.S.Y + 4.6 : 4) => { const g = world.surfaceAt(x, z, y).h; return Number.isFinite(g) ? g : 1.96; };
   function grid(C, i) { const g = C.gates[0], b = 7 + i * 4.3, o = i % 2 ? 1.9 : -1.9; if (C.round) { const p = along(C, C.s[g.i] - b, o); return { ...p, y: floor(p.x, p.z) }; } const x = g.x - g.dx * b + g.dz * o, z = g.z - g.dz * b - g.dx * o; return { x, z, y: floor(x, z), yaw: g.yaw }; }
 
   // ---------- the cars ----------
@@ -72726,7 +73131,7 @@ const gcaBR = (() => {
   }
   const isBrCfg = c => c.mode === 'br', teamIn = a => { const L = Array.isArray(a) ? a.slice(0, 4).map(v => fin(v)) : []; while (L.length < 2) L.push(0); return L; };
   // v1.0.134: which of GCA_MAPS a match is on ('' = in the city), and getting it ready before the match begins
-  const ownMap = c => { if (c.mode === 'zombies') return c.zmap; if (c.mode === 'mow') return c.ymap; if (c.mode === 'god') return c.dmap; if (c.mode === 'race') return (GCA_TRACKS[c.rmap] || {}).planet ? 'planet' : ''; if (c.mode === 'griffball') return c.gbmap; const k = c.mode === 'br' ? c.bmap : c.map; return GCA_MAPS[k] ? k : ''; };
+  const ownMap = c => { if (c.mode === 'race' && (GCA_TRACKS[c.rmap] || {}).arena) return GCA_TRACKS[c.rmap].arena; if (c.mode === 'zombies') return c.zmap; if (c.mode === 'mow') return c.ymap; if (c.mode === 'god') return c.dmap; if (c.mode === 'race') return (GCA_TRACKS[c.rmap] || {}).planet ? 'planet' : ''; if (c.mode === 'griffball') return c.gbmap; const k = c.mode === 'br' ? c.bmap : c.map; return GCA_MAPS[k] ? k : ''; };
   function getMap(C, token, then) {
     const id = ownMap(C); if (id) gcaHome.cover(gcaMapInfo(id).n, 'Loading the map…');
     gcaArena.use(id).then(ok => { if (ok && token === S.token) then(); }, e => { console.warn('GCA map', id, e); if (token !== S.token) return; gcaHome.coverOff(); S.getting = null; if (S.on) stop(false); gcaHome.open('Couldn\'t load ' + gcaMapInfo(id).n + '. Check your internet and try again.'); });
@@ -73134,6 +73539,7 @@ const gcaBR = (() => {
   function raceAct() {   // the use button in a race: back on the course when you need it, never out of the car
     const M = me(), c = vehicles.driving, R0 = S.race; if (!R0 || !M || !c || c !== M.rcar || M.fin || S.clock < GO + 1) return null; return Math.abs(c.speed) < 5 && S.clock > GO + 4 || R0.wrong > 1 || R0.off > 1 ? { label: 'Back on the course', run: () => raceReset(M, c) } : null;
   }
+  const inCanal = c => gcaArena.on && !!gcaArena.S.bed && gcaArena.S.bed(c);   // v1.0.299: no way up the quay for a car
   function raceTick(dt) {
     const R0 = S.race, M = me(); if (!R0) return; const C = R0.C, host = isHost(), cars = raceCars(); gcaRacing.sweep(C, dt);
     for (const e of racers()) if (!e.rcar && !e.rbusy && !(e.tries > 4) && !(S.ended && e === M)) racerCar(e, e.x != null ? { x: e.x, y: e.y, z: e.z, yaw: e.yaw } : gcaRacing.grid(C, e.rs));
@@ -73145,14 +73551,14 @@ const gcaBR = (() => {
     for (const e of racers()) { const c = e.rcar; if (!c || !e.bot) continue; c.coasting = false;
       if (host) { const D = e.D; if (S.clock < GO) { c.vx = c.vz = c.speed = 0; continue; }
         const gap = lead > -1e8 ? e.rd - lead : 0; D.k = 1 + Math.max(-.1, Math.min(.12, -gap / 900)); D.push = gap > 90 ? .86 : 1;   // a little easier on you far behind, a little harder far ahead
-        D.acc = Math.min(.12, (D.acc || 0) + dt); while (D.acc >= 1 / 60) { D.acc -= 1 / 60; const h = 1 / 60, x0 = c.x, z0 = c.z, f = gcaRacing.nitro(c, D, gcaRacing.drive(c, D, h, cars), h); vehicles.advance(c, f, h); gcaRacing.after(c, D, h); gateCheck(e, c, x0, z0); if (D.lost > 3.2 || c.flooded || c.y < -2 || (D.tries || 0) > 2) raceReset(e, c); } }
+        D.acc = Math.min(.12, (D.acc || 0) + dt); while (D.acc >= 1 / 60) { D.acc -= 1 / 60; const h = 1 / 60, x0 = c.x, z0 = c.z, f = gcaRacing.nitro(c, D, gcaRacing.drive(c, D, h, cars), h); vehicles.advance(c, f, h); gcaRacing.after(c, D, h); gateCheck(e, c, x0, z0); if (D.lost > 3.2 || inCanal(c) || c.flooded || c.y < -2 || (D.tries || 0) > 2) raceReset(e, c); } }
       else if (e.net) { const q = e.net, k = 1 - Math.exp(-9 * dt); q.x = gcaBend.near(q.x, c.x) + q.vx * dt; q.z = gcaBend.near(q.z, c.z) + q.vz * dt; if (Math.hypot(q.x - c.x, q.z - c.z) > 14) { c.x = q.x; c.z = q.z; c.y = q.y; c.heading = q.h; } else { c.x += q.vx * dt + (q.x - c.x) * k; c.z += q.vz * dt + (q.z - c.z) * k; c.y += (q.y - c.y) * k; c.heading = wrapA(c.heading + wrapA(q.h - c.heading) * k); } c.vx = q.vx; c.vz = q.vz; c.speed = q.vx * Math.sin(c.heading) + q.vz * Math.cos(c.heading); c._slope = 0; try { vehicles._place(c); } catch (_) {} } }
     if (host && online() && (R0.tell = (R0.tell || 0) - dt) <= 0) { R0.tell = 1 / 15; send({ o: 'rb', c: racers().filter(e => e.bot && e.rcar).map(e => { const c = e.rcar; return [e.rs, c.x, c.y, c.z, c.heading, c.vx, c.vz].map(v => +v.toFixed(2)); }) }); }
     for (const e of racers()) { const c = e.rcar; if (c) { e.x = c.x; e.y = c.y; e.z = c.z; e.yaw = c.heading; c.fuel = 100; } if (e.x != null) e.rd = gcaRacing.metres(C, e.rn, e.x, e.z); }
     gcaRacing.frame(dt, M.rs < 0 ? 0 : M.rn, M.rs < 0 || M.fin ? 0 : R0.need - M.rn);
     // you: thrown out of the car, in the sea, the wrong way
     const c = M.rcar; if (c && !S.ended && !M.dead) {
-      if (vehicles.driving !== c && !vehicles.takeover) seatMe(c); if (c.flooded || c._inW && c._inW.k > .6 || c.y < -3) raceReset(M, c);
+      if (vehicles.driving !== c && !vehicles.takeover) seatMe(c); if (inCanal(c) || c.flooded || c._inW && c._inW.k > .6 || c.y < -3) raceReset(M, c);
       if (S.clock > GO && !M.fin) { const g = C.gates[M.rn % C.gates.length], D = M.D, sp = Math.hypot(c.vx, c.vz); gcaRacing.follow(C, D, c.x, c.z); const j = (D.i + 1) % C.N, tx = gcaBend.d(C.x[j] - C.x[D.i]), tz = gcaBend.d(C.z[j] - C.z[D.i]); R0.wrong = sp > 4 && (c.vx * tx + c.vz * tz) / (sp * Math.hypot(tx, tz)) < -.4 ? R0.wrong + dt : Math.max(0, R0.wrong - dt * 3); R0.off = D.off > 18 ? R0.off + dt : 0; if (R0.off > 12) raceReset(M, c); }
     }
     if (M.rs < 0 && !S.ended) { const L = raceOrder().filter(e => e.x != null && e !== M); if (!S.spec || !L.includes(S.spec) || S.spec.fin) S.spec = L.find(e => !e.fin) || L[0] || null; }
@@ -75773,7 +76179,7 @@ function installGcaCarSystem(ctx) {
     blastLight(pos);
     const fxOn = !!root.gcaFx; if (fxOn) { try { root.gcaFx.boom(pos.clone().setY(pos.y + 1), 4.6, 'fire', { mark: false }); } catch (e) { console.warn('GCA fx:', e); } }   // v1.0.220: the fire, smoke and sparks
     chunkGeo = chunkGeo || new THREE.BoxGeometry(.28, .12, .38);
-    for (let i = 0; i < 9; i++) {
+    if (!root.gcaBits) for (let i = 0; i < 9; i++) {
       const cm = new THREE.MeshStandardMaterial({ color: 0x1c1a18, roughness: 1, transparent: true });
       const ch = new THREE.Mesh(chunkGeo, cm); ch.position.copy(pos).y += 1;
       const a = Math.random() * 6.28, v = rnd(5, 11), vel = { x: Math.cos(a) * v, y: rnd(6, 12), z: Math.sin(a) * v }, spin = { x: rnd(-9, 9), y: rnd(-9, 9) }, floor = pos.y + .06;
@@ -75812,7 +76218,7 @@ function installGcaCarSystem(ctx) {
     c.speed = c.speed * .3; c.vx *= .3; c.vz *= .3; c.coasting = Math.hypot(c.vx, c.vz) > .2; c.hop = 0; c.wreckT = 0; if (far) { c.speed = c.vx = c.vz = 0; c.coasting = false; c.playerCaused = false; }
     const pos = new THREE.Vector3(c.x, c.y, c.z);
     const P = ctrl.pos, dist = Math.hypot(P.x - c.x, P.y - c.y, P.z - c.z);
-    try { burnMaterials(c); } catch (e) { console.warn('[GCA cars] burn', e); }
+    try { if (!root.gcaWreck || !root.gcaWreck.wreck(c, far && dist > 250)) burnMaterials(c); } catch (e) { console.warn('[GCA cars] burn', e); }
     blastFx(pos); if (root.gcaHear) root.gcaHear.blast(pos, .9, 1, 'boom_big'); else SND.boom(dist); ctx.kick && ctx.kick(clamp(.5 - dist / 60, .05, .5));
     S.wrecks.push(c);
     const B = CFG.blast;
@@ -75842,6 +76248,7 @@ function installGcaCarSystem(ctx) {
     for (const o of V.list) {
       if (far || o === c || o.wrecked) continue;
       const d = Math.hypot(o.x - c.x, o.z - c.z), k = clamp(1 - Math.max(0, d - 2.5) / B.carGap, 0, 1); if (k <= 0) continue;   // bumper to bumper (~5 m) -> heavy smoke / fire
+      try { if (root.gcaWreck) root.gcaWreck.blast(o, pos, k); } catch (_) {}
       damage(o, B.carDmg * k * (o === V.driving && o.workKind === 'digger' ? .2 : 1), 'blast', c.playerCaused);
       if (V.jolt) { const nx = (o.x - c.x) / (d || 1), nz = (o.z - c.z) / (d || 1); try { origJolt.call(V, o, nx, nz, 12 * k, { x: o.x, z: o.z }); } catch (_) {} }
     }
@@ -75855,6 +76262,7 @@ function installGcaCarSystem(ctx) {
     }
   }
   function removeCar(c) {
+    try { if (root.gcaWreck) root.gcaWreck.drop(c); } catch (_) {}
     const i = V.list.indexOf(c); if (i >= 0) V.list.splice(i, 1);
     c.obj.parent && c.obj.parent.remove(c.obj);
     const w = S.wrecks.indexOf(c); if (w >= 0) S.wrecks.splice(w, 1);
@@ -75882,12 +76290,13 @@ function installGcaCarSystem(ctx) {
   }
   function bullet(c, weaponDamage, point, explosive) {
     ensure(c); if (c.wrecked) return;
+    try { if (root.gcaWreck && point) explosive ? root.gcaWreck.blast(c, point, .8) : root.gcaWreck.bullet(c, point, weaponDamage > 60); } catch (e) { console.warn('[GCA cars] hole', e); }   // v1.0.300
     damage(c, weaponDamage * (explosive ? CFG.dmg.explosiveK : CFG.dmg.bulletK), explosive ? 'blast' : 'bullet', true);
     if (point) { for (let i = 0; i < 4; i++) emit('spark', point, { life: rnd(.15, .35), vx: rnd(-3, 3), vy: rnd(1, 4), vz: rnd(-3, 3), size: .18, alpha: 1, drag: 1 }); SND.ping(Math.hypot(point.x - ctrl.pos.x, point.z - ctrl.pos.z)); }
   }
   function blastAt(pos, radius, weaponDamage) {   // grenades / RPG / C4: damage every car in the area
     try { root.gcaStreet && root.gcaStreet.blast(pos, radius, weaponDamage); } catch (e) { console.warn('[GCA cars] street', e); }   // v1.0.258
-    for (const c of V.list) { const d = Math.hypot(c.x - pos.x, c.z - pos.z) - c.len * .3; if (d < radius) damage(c, weaponDamage * CFG.dmg.explosiveK * clamp(1 - d / radius, .3, 1), 'blast', true); }
+    for (const c of V.list) { const d = Math.hypot(c.x - pos.x, c.z - pos.z) - c.len * .3; if (d < radius) { damage(c, weaponDamage * CFG.dmg.explosiveK * clamp(1 - d / radius, .3, 1), 'blast', true); try { if (root.gcaWreck) root.gcaWreck.blast(c, pos, clamp(1 - d / radius, .15, 1)); } catch (e) { console.warn('[GCA cars] blast', e); } } }
   }
 
   // ---------- gas stations
@@ -75933,6 +76342,7 @@ function installGcaCarSystem(ctx) {
   };
   V.jolt = function (c, nx, nz, strength, point) {
     const r = origJolt.call(this, c, nx, nz, strength, point);
+    try { if (root.gcaWreck) root.gcaWreck.crash(c, nx, nz, strength, point); } catch (e) { console.warn('[GCA cars] dent', e); }   // v1.0.300
     try { if (strength > CFG.dmg.crashMin) { const D = this.driving; damage(c, CFG.dmg.crashK * Math.pow(strength - CFG.dmg.crashMin, 2), 'crash', !!D && Math.hypot(c.x - D.x, c.z - D.z) < 8); } } catch (e) { console.warn('[GCA cars] jolt', e); }
     return r;
   };
@@ -75988,7 +76398,7 @@ function installGcaCarSystem(ctx) {
       }
       if (stage === 3) { c.fireEmit = (c.fireEmit || 0) + dt * 34; while (c.fireEmit >= 1) { c.fireEmit -= 1; emit('fire', h.clone().add({ x: rnd(-.45, .45), y: rnd(-.25, .05), z: rnd(-.45, .45) }), { life: rnd(.4, .8), vx: rnd(-.3, .3) - c.vx * .4, vy: rnd(1.6, 3.2), vz: rnd(-.3, .3) - c.vz * .4, size: rnd(.7, 1.3), grow: .6, alpha: .95, buoy: 1.4, drag: 1.5 }); } }
     }
-    stepParts(dt); stepFx(dt);
+    stepParts(dt); stepFx(dt); try { if (root.gcaWreck) root.gcaWreck.tick(dt); } catch (e) { console.warn('[GCA cars] wreck', e); }
     // wrecks far away go
     for (const w of [...S.wrecks]) if (w.wreckT > 30 && Math.hypot(w.x - P.x, w.z - P.z) > CFG.blast.wreckFar && S.wrecks.length > 3) removeCar(w);
 
