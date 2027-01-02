@@ -1,3 +1,12 @@
+## 2027-01-01 21:20 ET · Claude · GCA V1 v1.0.306: walls and roofs no longer flash
+3: "some of the buildings flash and look odd with their textures when you walk close to them"
+- **City:** on the bank, hospital, jail, bowling alley, Hip Hugger, Shred Shack and the three towers, the edge of the roof lay in exactly the same place as the wall, so a band under the roof flickered. The roof now ends 2 cm inside the wall. Same kind of fix for the jail's inside, the police station's door frame, the tunnel mouths, the skatepark's rails, the bowling lanes and the car parks.
+- **Match maps:** walls there are as thin as paper, with one picture for the outside and one for the inside in the same place, and the wrong one showed through. Now the side that faces you always wins. 19 of the 20 maps had such walls. Also the lawn of The Back Yard and some wall panels in the Rosewood Theater.
+- How: `gcaLayers` and `assets/maps/<id>.layers.json`, made by `tools/make-map-layers.mjs` (run it again after remaking a map's GLB). Only the drawing depth changes: walls you bump into, doors and the triangle numbers the World Editor uses are the same.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/maps/*.layers.json`, `games/gca-v1/tools/make-map-layers.mjs`, `CHANGELOG.md`.
+- Checked headless: ten city buildings and 48 wall spots on 12 maps with a camera moved by millimetres (the worst wall went from 45% of the picture flickering to 1%), collision identical on four maps, matches on Nuketown and Town 2, no page errors. Loading a map takes up to 0.25 s longer. Not tested: a real graphics card, a phone, the Planet map.
+- Rollback revision: `7a31a2f` (v1.0.305). Branch `claude/gca-v1.0.304-flashing-walls`.
+
 ## 2027-01-02 00:24 ET · Claude · GCA V1 v1.0.305: a better view in the helicopter
 3: "the view in the helicopter is really bad, it needs to be able to zoom out more away from it"
 - **Zoom, from 10 m to 75 m behind it** (it was fixed at 13 to 19 m): mouse wheel, D-pad up / down, or a pinch. V, R3 and the phone's Camera button step through near, middle, far, max and the cockpit. The distance is remembered.
