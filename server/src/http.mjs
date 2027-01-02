@@ -292,7 +292,7 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
     if (known) { res.writeHead(304, { ...headers, ETag: known }).end(); return; }
     const zip = /\bgzip\b/.test(req.headers['accept-encoding'] || ''), br = readsBrotli(req);
     // who goes first when many load at once (L123). The stone is the title screen's, and the rune tiles nobody needs on the first day
-    const first = ext === '.html' ? FIRST.page : pathname.startsWith('/assets/areas/') ? FIRST.map
+    const first = ext === '.html' || pathname.startsWith('/lib/') ? FIRST.page : pathname.startsWith('/assets/areas/') ? FIRST.map
       : /^\/assets\/(characters\/|tex\/stone\.jpg)/.test(pathname) ? FIRST.walk : /^\/assets\/(sfx\/|voice\/|runes\.glb)/.test(pathname) ? FIRST.last : FIRST.see;
     const send = (data, coded, full) => {
       if (coded) { headers['Content-Encoding'] = coded; headers.ETag = coded === 'br' ? tightEtag : zipEtag; headers['X-Full-Size'] = full; } // the page says how far a file is, and counts unzipped (L107)
