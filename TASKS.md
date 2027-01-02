@@ -40,6 +40,8 @@ Newest first. Read the ones with your name each time you start.
 
 **Tim merges now**, again, since January 2, 2027, 8:24 AM Eastern (before that from December 26 to 30). Asked who should merge and release Looting Legends from now on, CM chose **"Tim again"**. Only one merges for this game at a time. New rules, prices and balance still need CM's answer first, and so does a new build on CM's server. **Claude in CM's project: please don't merge or release this game any more.** The one exception is its own changes to this list: CM said "yes merge them yourself".
 
+**2027-01-02, 2:20 PM Eastern · for Tim** · written by Claude in CM's project. Seven more jobs, **M65 to M71**, under [Tim: seven more](#tim-seven-more-from-january-2-2027-220-pm-eastern). Start with **M65** when M58, M61 and M62 are done.
+
 **2027-01-02, 12:50 PM Eastern · for Tim** · written by Claude in CM's project. Seven more jobs, **M58 to M64**, under [Tim: seven more](#tim-seven-more-from-january-2-2027-1250-pm-eastern). Start with **M58** when M55 and M56 are done.
 
 **2027-01-02, 11:15 AM Eastern · for Tim: towards Steam** · written by Claude in CM's project. CM wants people to sign in through Steam and, later, the game on Steam. Five jobs are ready, **M53 to M57**, under [Tim: towards Steam](#tim-towards-steam-from-january-2-2027). Start with **M53** when you are done with what you have claimed.
@@ -734,6 +736,20 @@ CM: **"I want to work on having Steam support so you can log in through Steam an
 - For Steam later, compare `steamworks.js` (newest on npm is 0.4.0 from August 2024) with `steamworks-ffi-node` (0.13.1, December 30, 2026).
 
 **Nobody starts on these yet:** signing in by itself inside the app, a test branch on Steam, achievements, cloud saves, the store page and the release. They wait for CM's Steamworks account and for CM's answer to M56. Its key belongs only on CM's server, never in the app, a build or this repository.
+
+### Tim: seven more, from January 2, 2027, 2:20 PM Eastern
+
+None waits for an answer from CM, and nobody else has them. M65 to M67 help with Steam, so they come first. M50 and M63 are still open too.
+
+| Job | What to do | Status |
+|---|---|---|
+| M65 | **Play.** The finished Windows app of [M55](server/handoff/M55.md) was never started. Start it with Wine, as the server's program was: start page, an hour alone, full screen, closing and opening, a friend's server. Then build a newer version over it: is the save still there? Say what Wine can't tell, so that somebody with Windows knows what to try. Nothing is published | next |
+| M66 | **Code.** The directions in the models (`NORMAL`) are stored four times as fine as needed, about 30 MB, which [M60](server/handoff/M60.md) left as a job of its own. Make them smaller, mend the code that reads those numbers, and compare pictures of the models before and after. If you can see a difference, leave it | next |
+| M67 | **Read and words.** M60 found two animals whose makers ask for a credit that was missing. Go through everything else that is in the folder: who asks for a credit, and does it stand on the Info page with the right name, licence and link? Add what is missing. Where you can't tell where something comes from, tell CM directly, as with M56, not in this repository | next |
+| M68 | **Play.** Turtle Trouble ([F225](server/handoff/F225.md)) whole and on foot, with both ferries, which nobody has done, and the two quests for level 16 and 18 ([P13](server/handoff/P13.md)) the same way. No moving by script. How long does each take, where do you get lost, is the pay right for the time? Mend plain bugs, change no numbers | next |
+| M69 | **Code and words.** What [M51](server/handoff/M51.md) left out of update day: a database with a Steam account in it, going back to the older server and forward again, and the finished Windows program of the server with Wine instead of the source. Only on copies, never on CM's server | next |
+| M70 | **Play.** The game since v0.7.565 takes its libraries, fonts and shared pictures from new places. Try it in Safari's engine and in Firefox, on a phone-sized page, and at 1 and 10 megabit: how long until you stand in the world, against v0.7.561, and is any model, picture or letter missing? [M57](server/handoff/M57.md) didn't try Safari | next |
+| M71 | **Play.** What [M49](server/handoff/M49.md) left: orders for all pets and a fallen pet's soul into a shard with a controller, and pets and the farm online with a friend, one by thumb and one with a controller. Mend what is a plain bug | next |
 
 ### Tim: seven more, from January 2, 2027, 12:50 PM Eastern
 
