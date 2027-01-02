@@ -1,3 +1,14 @@
+## 2027-01-02 02:10 ET · Claude · GCA V1 v1.0.314: the owner's helicopter sound
+3: "here is the helicopter sound"
+- **Every helicopter uses it:** the one you fly, the police ones and the army ones. The army's is a little slower and deeper.
+- The recording swings from ear to ear, so it was made one even loop on whole blade beats. The game places it: on the side the helicopter is on, louder and clearer as it comes closer.
+- The blades spin up and run down with the engine, and it is duller from the cockpit. You hear helicopters on match maps too.
+- The made-up thump on top of the police helicopters is gone.
+- How: `streetSound.rotors`, `gcaAmbience`, `rotor()` in `tools/gca-engines/bake.py`.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/gca-audio/` (`heli_blades.mp3` in, `heli_rotor.mp3` out), `tools/gca-engines/`, `CHANGELOG.md`.
+- Checked headless: take-off, flying, cockpit, the menu, police and army helicopters near, far, left and right, a recording, and all car sounds again. Not checked: by ear, headphones, matches, online.
+- Rollback revision: `a9b54584` (v1.0.313). Branch `claude/gca-v1.0.315-helicopter-sound`.
+
 ## 2027-01-02 01:42 ET · Claude · GCA V1 v1.0.313: characters shaped like your picture, with smaller heads and detailed bodies
 3: "please make the characters have smaller heads and more detailed bodies"
 3: "the chracters necks look terrible. I want them to look as close to this as possible" (with a picture)
