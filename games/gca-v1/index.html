@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.299</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.300</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -5983,7 +5983,7 @@ class Appearance {
               float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
               float d = length( c / max( l, 1e-4 ) - vec3( ${SKIN_CHROMA.x}, ${SKIN_CHROMA.y}, ${SKIN_CHROMA.z} ) );
               float m = ( 1.0 - smoothstep( 0.15, 0.35, d ) ) * smoothstep( 0.03, 0.08, l ) * uSkinOn;
-              { float nk = step( 0.9, vNeckY ) * step( vNeckY, 1.045 ) * ( uSkinOn - m ); l = mix( l, ${SKIN_LUM.toFixed(4)}, nk ); m += nk; }   // v1.0.299: bright scratches in the picture of the skin, on the neck
+              { float nk = step( 0.9, vNeckY ) * step( vNeckY, 1.045 ) * ( uSkinOn - m ); l = mix( l, ${SKIN_LUM.toFixed(4)}, nk ); m += nk; }   // v1.0.300: bright scratches in the picture of the skin, on the neck
               diffuseColor.rgb = mix( c, uSkin * ( l / ${SKIN_LUM.toFixed(4)} ), m );
               // undergarment painted on by the worn outfit (keeps the body's shading)
               diffuseColor.rgb = mix( diffuseColor.rgb, uUnder * clamp( l / ${SKIN_LUM.toFixed(4)}, 0.55, 1.1 ), clamp( vUnder, 0.0, 1.0 ) );
@@ -6150,23 +6150,23 @@ void clPaint( inout vec3 c ) {
   } else {                                     // shoes: rubber sole, toe cap, tongue and laces
     float lx = x - .222 - .17 * ( z - .05 ), sole = clIn( .03 - y ), lip = clLine( y - .03, .0022 ); c = mix( c, vec3( .9, .9, .87 ), sole ); s -= .3 * lip; clH -= .002 * lip; s -= .16 * sole * clLine( y - .016, .0012 );
     float cap = clLine( length( vec2( lx, z - .115 ) ) - .098, .0014 ) * step( .165, z ) * ( 1. - sole ); s -= .26 * cap; clH -= .0014 * cap;
-    float tp = .128 + .5 * max( 0., z ) + .12 * max( 0., - z - .03 ) - y, tl = clLine( tp - .016, .0013 ); s -= .26 * tl; clH -= .0016 * tl; clH += .0016 * clIn( .016 - tp ); s -= .1 * clIn( .016 - tp );   // v1.0.299: a padded edge and a heel piece
+    float tp = .128 + .5 * max( 0., z ) + .12 * max( 0., - z - .03 ) - y, tl = clLine( tp - .016, .0013 ); s -= .26 * tl; clH -= .0016 * tl; clH += .0016 * clIn( .016 - tp ); s -= .1 * clIn( .016 - tp );   // v1.0.300: a padded edge and a heel piece
     float hl = clLine( z + .035 + .35 * max( 0., y - .05 ), .0013 ) * ( 1. - sole ) * clIn( tp - .016 ); s -= .26 * hl; clH -= .0014 * hl;
     if ( z > .085 && y > .055 ) {
       float tg = clBox( vec2( lx, z - .135 ), vec2( .036, .06 ), .02 ), ti = clIn( tg ); s -= .3 * clLine( tg, .0014 ) + .14 * ti; clH -= .001 * ti;
       float k = mod( z + .17 * ( x - .222 ) - .085, .022 ) - .011, in2 = step( .095, z ) * step( z, .18 ), lc = clLine( k, .0044 ) * clIn( .04 - abs( lx ) ) * in2; c = mix( c, uCt, lc ); s = mix( s, 1., lc ); clH += .0036 * lc;
     }
   }
-  if ( uCk < 1.5 || uCk > 12.5 && ! plain || uCk > 2.5 && uCk < 4.5 ) {          // v1.0.299: a ribbed collar and a seam where the sleeve is sewn on
+  if ( uCk < 1.5 || uCk > 12.5 && ! plain || uCk > 2.5 && uCk < 4.5 ) {          // v1.0.300: a ribbed collar and a seam where the sleeve is sewn on
     float fl = step( 3.5, uCk ) * step( uCk, 4.5 ), d = clCrew( p ), w = mix( .0185, .03 + .016 * smoothstep( .075, .0, x ) * step( .012, x ) * step( 0., z ), fl ), in1 = arm ? 0. : clIn( w - d ), r = clRib( ta, 120. ), e = arm ? 0. : clLine( d - w, .0013 + .0006 * fl );
     c = mix( c, base * .62, in1 * fl ); s *= mix( 1., .84 + .1 * r, in1 * ( 1. - fl ) ); clH += in1 * ( .002 + .0006 * r * ( 1. - fl ) ); s -= .3 * e; clH -= .0014 * e;
       } else if ( uCk > 1.5 && uCk < 2.5 ) {          // the tank's bound edges
     float b = clamp( .5 - z * 12., 0., 1. ), d = min( .905 + .03 * b + pow( x / .112, 4. ) * .075 - y, .2 + max( 0., .868 - y ) * 1.6 - x ), e = clLine( d - .011, .0011 ); s -= .3 * e; clH -= .0013 * e; clH += .0016 * clIn( .011 - d );
   }
-  if ( uPb.x > 0. && front && ! arm ) {          // v1.0.299: the picture is printed into the cloth (it was a stiff sheet on top that the shirt poked through)
+  if ( uPb.x > 0. && front && ! arm ) {          // v1.0.300: the picture is printed into the cloth (it was a stiff sheet on top that the shirt poked through)
     vec2 q = vec2( p.x - uPx, y - uPb.z ); vec4 pt = texture2D( uPt, q / uPb.xy + .5 ); float m = pt.a * ( uPb.w > 1.5 ? step( abs( q.x ), uPb.x * .5 ) * step( abs( q.y ), uPb.y * .5 ) : smoothstep( 0., .0035, clBox( q, uPb.xy * .485, .016 ) ) ); c = mix( c, pt.rgb, m * .97 );
   }
-  if ( top && ! plain && ( uCk < 1.5 || uCk > 2.5 && uCk < 5.5 || uCk > 7.5 ) ) { float j = clLine( x - .245, .0015 ) * step( .82, y ); s -= .3 * j; clH -= .0016 * j; }   // v1.0.299: the seam where the sleeve is sewn on
+  if ( top && ! plain && ( uCk < 1.5 || uCk > 2.5 && uCk < 5.5 || uCk > 7.5 ) ) { float j = clLine( x - .245, .0015 ) * step( .82, y ); s -= .3 * j; clH -= .0016 * j; }   // v1.0.300: the seam where the sleeve is sewn on
   if ( uPk.x > 0. && ! front && ! arm ) { vec2 q = vec2( - p.x, y - uPk.z ); vec4 pt = texture2D( uPj, q / uPk.xy + .5 ); c = mix( c, pt.rgb, pt.a * step( abs( q.x ), uPk.x * .5 ) * step( abs( q.y ), uPk.y * .5 ) * .97 ); }
   if ( uCb > .5 && uCb < 1.5 && front && ! arm ) {          // the panda's white tummy, over shirt and trousers
     float q = 1. - length( vec2( p.x / .155, ( y - .735 ) / .155 ) ); c = mix( c, vec3( .93, .925, .9 ), clIn( q ) ); s = mix( s, 1., clIn( q ) ); clH *= 1. - clIn( q );
@@ -6184,7 +6184,7 @@ void clPaint( inout vec3 c ) {
       sh.vertexShader = 'varying vec3 vCl;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvCl = position;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <color_pars_fragment>', '#include <color_pars_fragment>\n' + GLSL).replace('#include <color_fragment>', '#include <color_fragment>\n\tclPaint( diffuseColor.rgb );')
         .replace('#include <map_fragment>', `#ifdef USE_MAP
-	{ // v1.0.299: in metres, from the middle of the front (or back) to the side seams, and from the hips into the legs without a break.
+	{ // v1.0.300: in metres, from the middle of the front (or back) to the side seams, and from the hips into the legs without a break.
 	  // Round the whole body a turn was stretched to twice the height, and the checks broke in a line across the hips
 	  float cx = abs( vCl.x ), cs = vCl.x < 0. ? - 1. : 1., cz = abs( vCl.z + .014 ), cu, cv = vCl.y * 2.3;
 	  if ( cx > .245 && vCl.y > .82 ) { cu = .07 * atan( vCl.y - .95, vCl.z + .0135 ) * 2.3; cv = cx * 2.3; }
@@ -6204,10 +6204,10 @@ void clPaint( inout vec3 c ) {
     const u = UNI.get(mat); if (!u) return;
     u.uCk.value = KIND[d && d.kind || OF[part] || part.replace('dd-', '')] || 0; u.uCb.value = d && d.belly ? 1 : d && d.studs ? 2 : 0;
     u.uCt.value.set(d && d.trim !== undefined ? d.trim : 0xcccccc);
-    const p = d && d.print; u.uPt.value = p ? p.tex : null; if (p) u.uPb.value.set(p.w, p.h, p.y, p.cut ? 2 : 1); else u.uPb.value.set(0, 1, 0, 0); u.uPx.value = p && p.x || 0; const k = d && d.back; u.uPj.value = k ? k.tex : null; if (k) u.uPk.value.set(k.w, k.h, k.y, 0); else u.uPk.value.set(0, 1, 0, 0);   // v1.0.299
+    const p = d && d.print; u.uPt.value = p ? p.tex : null; if (p) u.uPb.value.set(p.w, p.h, p.y, p.cut ? 2 : 1); else u.uPb.value.set(0, 1, 0, 0); u.uPx.value = p && p.x || 0; const k = d && d.back; u.uPj.value = k ? k.tex : null; if (k) u.uPk.value.set(k.w, k.h, k.y, 0); else u.uPk.value.set(0, 1, 0, 0);   // v1.0.300
   }
 
-  function mute(mat, on) { const u = UNI.get(mat); if (u) for (const p of [u.uPb.value, u.uPk.value]) p.x = on ? -Math.abs(p.x) : Math.abs(p.x); }   // v1.0.299: a uniform or a gang's shirt has no print
+  function mute(mat, on) { const u = UNI.get(mat); if (u) for (const p of [u.uPb.value, u.uPk.value]) p.x = on ? -Math.abs(p.x) : Math.abs(p.x); }   // v1.0.300: a uniform or a gang's shirt has no print
 
   // ---------- shapes ----------
   const TAU = Math.PI * 2, ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -6234,7 +6234,7 @@ void clPaint( inout vec3 c ) {
   };
   // the surface of the chest at (x, y): how far to the front it is
   function chestZ(T, x, y) { let z = .15; for (let i = 0; i < 6; i++) { const R = T.at(y, Math.atan2(x, z)); z = Math.sqrt(Math.max(.0004, R * R - x * x)); } return CZ + z; }
-  // v1.0.299: it lies on the chest all the way up under the chin, and grows with the body (it sank into the shirt on heavy people)
+  // v1.0.300: it lies on the chest all the way up under the chin, and grows with the body (it sank into the shirt on heavy people)
   function onChest(T, x, y, off) { let z = .14, nx = 0, ny = 0, nz = 0, n = 0; for (let k = 0; k < 3; k++) { const q = T.nearest([1], x, y, z); if (q >= 0) z = T.P.getZ(q); }
     let zs = 0; for (const [a, b] of [[0, 0], [.012, 0], [-.012, 0], [0, .012], [0, -.012]]) { const q = T.nearest([1], x + a, y + b, z); if (q < 0) continue; n++; zs += T.P.getZ(q) - (T.P.getY(q) - y) * -.5; nx += T.N.getX(q); ny += T.N.getY(q); nz += T.N.getZ(q); } const l = Math.hypot(nx, ny, nz) || 1; return new THREE.Vector3(x + nx / l * off, y + ny / l * off, zs / (n || 1) + nz / l * off); }
   function chain(T, off) {
@@ -6269,7 +6269,7 @@ void clPaint( inout vec3 c ) {
       G.nor = N.array; }
     const g = new THREE.BufferGeometry(), n = G.pos.length / 3, J = new Uint16Array(n * 4), W = new Float32Array(n * 4), fm = new Float32Array(n), fd = new Float32Array(n * 3), names = body.skeleton.bones.map(b => b.name);
     const BM = body.geometry.attributes.fatMask, BD = body.geometry.attributes.fatDir;
-    const was = new Map(), skinAt = ({ at: [x, y, z], up }) => {   // v1.0.299: the skin round a place: its bones and how it grows with the build slider
+    const was = new Map(), skinAt = ({ at: [x, y, z], up }) => {   // v1.0.300: the skin round a place: its bones and how it grows with the build slider
       const k = x.toFixed(3) + ',' + z.toFixed(3) + ',' + (up || Math.abs(x) > .3 ? y.toFixed(3) : ''); let r = was.get(k); if (r) return r; const m = new Map(), A = body.geometry.attributes, d = [0, 0, 0]; let f = 0, c = 0; if (!up && Math.abs(x) < .3) y = Math.min(y, WY);
       for (const [a, b] of [[0, 0], [.02, 0], [-.02, 0], [0, .012], [0, -.012]]) { const l = Math.hypot(x, z - CZ) || 1, arm = Math.abs(x) > .3, q = T.nearest(arm ? [2, 3] : up ? [1] : [1, 4], arm ? x + a : x + a * (z - CZ) / l, y + b, arm ? z : z - a * x / l); if (q < 0) continue; c++;
         for (let k = 0; k < 4; k++) { const w = A.skinWeight.getComponent(q, k), j = A.skinIndex.getComponent(q, k); if (w > 0) m.set(j, (m.get(j) || 0) + w); } if (BM) { f += BM.getX(q); d[0] += BD.getX(q); d[1] += BD.getY(q); d[2] += BD.getZ(q); } }
@@ -6296,7 +6296,7 @@ void clPaint( inout vec3 c ) {
     const m = new THREE.MeshStandardMaterial({ color: s.color ?? 0xffffff, roughness: s.rough ?? .5, metalness: s.metal || 0, side: s.two ? THREE.DoubleSide : THREE.FrontSide, map: map || null });
     return s.rainbow !== undefined ? rainbow(m, s.rainbow) : m;
   }
-  // v1.0.299 (owner: "they just need to look a little less cheap"): belts, waistbands and wristbands measured on this very body, so they
+  // v1.0.300 (owner: "they just need to look a little less cheap"): belts, waistbands and wristbands measured on this very body, so they
   // lie on the cloth. DD's were round hoops that stood off the hips. {at} in place of bones: moves as the skin there does
   const WY = .7, self = (x, y, z) => ({ at: [x, y, z] });
   function waistR(T) { if (T.wr) return T.wr; const n = 96, a = Array.from({ length: n }, (_, i) => { const th = i / n * TAU; return Math.max(T.at(WY - .012, th), T.at(WY, th), T.at(WY + .012, th)); }); let b = a;
@@ -6383,7 +6383,7 @@ const side = (n) => n.replace(/(?:[._])?[LR]$/, '');
 // line where the field is 0, so hems are straight and clean instead of following the body's triangles (which
 // looked torn). Fields mix metres (heights, widths) and bone weights (head, foot): only the 0 line matters.
 const NECKLINE = 0.85;        // v0.7.89: the shirt comes up to where the skin is mostly the head's
-// v1.0.299: a crew neck: low enough in front to show its collar, up to the crease under the head at the sides
+// v1.0.300: a crew neck: low enough in front to show its collar, up to the crease under the head at the sides
 const NECK_TOP = 1.046, crew = (x, y, z) => Math.min(NECK_TOP - y, 0.957 + 0.032 * Math.min(1, Math.max(0, 0.5 - z * 12)) + Math.pow(Math.min(Math.abs(x), 0.2) / 0.13, 2.6) * 0.085 - y);
 const SHOE_TOP = HEM + 0.01;  // v0.7.81 (owner's sketch): low shoes; the trousers come down over them
 function field(part, x, y, head, foot, z = 0) {
@@ -6391,7 +6391,7 @@ function field(part, x, y, head, foot, z = 0) {
   if (EXTRA_PARTS[part]) return EXTRA_PARTS[part].field(x, y, z, head, foot);
   if (part === 'shirt') {
     // v0.7.89 (owner's paint-over): a round neckline that meets the head, not a square notch over the neck
-    return Math.min(y - WAIST, SLEEVE - x, crew(x, y, z));   // v1.0.299: a smooth round neckline (by the head's bone weights it was ragged)
+    return Math.min(y - WAIST, SLEEVE - x, crew(x, y, z));   // v1.0.300: a smooth round neckline (by the head's bone weights it was ragged)
   }
   if (part === 'pants') return Math.min(BELT - y, y - HEM, 0.5 - foot);
   if (part === 'shoes') return Math.max(foot - 0.42, SHOE_TOP - y);   // the foot, tucked a little under the trouser hem
@@ -6447,7 +6447,7 @@ function bodyTris(body, parts) {
   for (const part of parts) {
     if (!body.geometry.attributes.skinIndex) break;
     const F = vertexField(body, part);
-    const P = body.geometry.attributes.position, top = partLike(part) === 'shirt';   // v1.0.299: more skin is kept round the neck, which turns with the head
+    const P = body.geometry.attributes.position, top = partLike(part) === 'shirt';   // v1.0.300: more skin is kept round the neck, which turns with the head
     for (let i = 0; i < n; i++) if (F[i] >= (top && P.getY(i) > 0.92 && Math.abs(P.getX(i)) < 0.17 ? 0.014 : UNDER)) hide[i] = 1;
   }
   const keep = [];
@@ -6460,7 +6460,7 @@ function bodyTris(body, parts) {
   return keep;
 }
 
-/** v1.0.299: a point of the body close to a cut line is moved onto it, so the cut leaves no slivers along the edge (they made every hem look frayed) */
+/** v1.0.300: a point of the body close to a cut line is moved onto it, so the cut leaves no slivers along the edge (they made every hem look frayed) */
 function snapCut(P, F, idx, moved) {
   const key = (i) => `${Math.round(P.getX(i) * 2000)},${Math.round(P.getY(i) * 2000)},${Math.round(P.getZ(i) * 2000)}`, best = new Map();
   const look = (a, b) => { const t = F[a] / (F[a] - F[b]); if (t > 0.35) return; const k = key(a), o = best.get(k); if (!o || t < o.t) best.set(k, { t, p: [P.getX(a) + (P.getX(b) - P.getX(a)) * t, P.getY(a) + (P.getY(b) - P.getY(a)) * t, P.getZ(a) + (P.getZ(b) - P.getZ(a)) * t] }); };
@@ -6528,7 +6528,7 @@ function cutPiece(body, part, fullIndex) {
   if (part === 'dd-shoes') smoothShape(pts, tris, 5);   // v1.0.218: the edge round the ankle
   // v0.7.89: soften the cloth's skinning (each point's bone weights averaged with its neighbours' a few times), so
   // the shoulders and armpits fold smoothly when the arms move instead of creasing into spikes like the skin does
-  if (partLike(part) === 'shirt') {   // v1.0.299: no part of a shirt hangs on the head (where the shoulders touch it, it pulled up a fold)
+  if (partLike(part) === 'shirt') {   // v1.0.300: no part of a shirt hangs on the head (where the shoulders touch it, it pulled up a fold)
     const bn = body.skeleton.bones.map((b) => b.name), on = (n) => bn.indexOf(n), top = bn.map((n) => /^(spine005|spine006_end|headfront)/.test(n)), nk = on('spine004'), sh = { L: on('shoulderL'), R: on('shoulderR') };
     for (const q of pts) { const to = Math.abs(q.p[0]) > 0.14 ? sh[q.p[0] > 0 ? 'L' : 'R'] : nk; if (to < 0 || !q.w.some((w, k) => w > 0 && top[q.j[k]])) continue; const m = new Map(); q.j.forEach((j, k) => { const b = top[j] ? to : j; m.set(b, (m.get(b) || 0) + q.w[k]); }); const e = [...m]; while (e.length < 4) e.push([0, 0]); q.j = e.map((x) => x[0]); q.w = e.map((x) => x[1]); }
   }
@@ -6536,7 +6536,7 @@ function cutPiece(body, part, fullIndex) {
     // v1.0.137 (owner: "Fix the arms"): a short sleeve ends above the elbow, so it stays on the upper arm whole; the bend used to tear it
     if (part === 'shirt') for (const s of ['L', 'R']) { const bn = body.skeleton.bones, up = bn.findIndex((b) => b.name === 'upper_arm' + s), fo = bn.findIndex((b) => b.name === 'forearm' + s); if (up >= 0) for (const q of pts) q.j = q.j.map((j) => (j === fo ? up : j)); } }
   if (partLike(part) === 'pants') easeGroin(pts, tris);   // v1.0.214
-  const rim = rimOf(pts, tris); if (partLike(part) !== 'shoes') rimWeights(rim, pts, 10); { const V = pts.map((q) => q.p); evenRim(rim, V, partLike(part) === 'shirt' ? 20 : 6); V.forEach((v, i) => { pts[i].p = v; }); } if (partLike(part) === 'shirt') settle(rim, pts, tris, 10);   // v1.0.299: clean edges
+  const rim = rimOf(pts, tris); if (partLike(part) !== 'shoes') rimWeights(rim, pts, 10); { const V = pts.map((q) => q.p); evenRim(rim, V, partLike(part) === 'shirt' ? 20 : 6); V.forEach((v, i) => { pts[i].p = v; }); } if (partLike(part) === 'shirt') settle(rim, pts, tris, 10);   // v1.0.300: clean edges
   // smooth normals from the faces (area weighted, shared by points at the same place: no seams), then lift
   // each point off the skin along its normal
   const m = pts.length, key = (j) => `${Math.round(pts[j].p[0] * 2000)},${Math.round(pts[j].p[1] * 2000)},${Math.round(pts[j].p[2] * 2000)}`;
@@ -6545,7 +6545,7 @@ function cutPiece(body, part, fullIndex) {
     const f = faceNormal(at, tris[t], tris[t + 1], tris[t + 2], true);
     for (let k = 0; k < 3; k++) { const kk = key(tris[t + k]); let s = sum.get(kk); if (!s) sum.set(kk, (s = [0, 0, 0])); s[0] += f[0]; s[1] += f[1]; s[2] += f[2]; }
   }
-  const lift = Array.from({ length: m }, (_, j) => { const s = sum.get(key(j)) || pts[j].nb || [0, 0, 1], l = Math.hypot(s[0], s[1], s[2]) || 1; return [s[0] / l, s[1] / l, s[2] / l]; }); evenRim(rim, lift, 24, true); if (partLike(part) !== 'shoes' && !brief) for (let i = 0; i < m; i++) { const q = pts[i], v = lift[i], k = Math.min(1, Math.max(0, q.g / 0.07)); if (k >= 1 || q.p[1] > 0.78 || Math.abs(q.p[0]) > 0.3) continue; const y = v[1] * k * k, l = Math.hypot(v[0], y, v[2]) || 1; lift[i] = [v[0] / l, y / l, v[2] / l]; }   // and a hem straight outwards   // v1.0.299: an edge is lifted evenly (each point went its own way: frayed hems)
+  const lift = Array.from({ length: m }, (_, j) => { const s = sum.get(key(j)) || pts[j].nb || [0, 0, 1], l = Math.hypot(s[0], s[1], s[2]) || 1; return [s[0] / l, s[1] / l, s[2] / l]; }); evenRim(rim, lift, 24, true); if (partLike(part) !== 'shoes' && !brief) for (let i = 0; i < m; i++) { const q = pts[i], v = lift[i], k = Math.min(1, Math.max(0, q.g / 0.07)); if (k >= 1 || q.p[1] > 0.78 || Math.abs(q.p[0]) > 0.3) continue; const y = v[1] * k * k, l = Math.hypot(v[0], y, v[2]) || 1; lift[i] = [v[0] / l, y / l, v[2] / l]; }   // and a hem straight outwards   // v1.0.300: an edge is lifted evenly (each point went its own way: frayed hems)
   const pos = new Float32Array(m * 3), nor = new Float32Array(m * 3), col = new Float32Array(m * 3), si = new Uint16Array(m * 4), sw = new Float32Array(m * 4);
   const off = (CLOTH_PARTS[part] || EXTRA_PARTS[part]).offset;
   for (let j = 0; j < m; j++) {
@@ -6558,17 +6558,17 @@ function cutPiece(body, part, fullIndex) {
       const under = Math.max(0, -ny) * ss(0.1, 0.17, u) * (1 - ss(0.28, 0.34, u)) * ss(0.01, 0.05, q.g);
       const sides = Math.abs(nx) * (1 - ss(0.13, 0.2, u)) * ss(0.01, 0.05, q.g);
       const cuff = ss(0.3, 0.34, u) * (1 - ss(0, 0.04, q.g));             // the cuffs stand a little off the arm
-      const long = EXTRA_PARTS[part] && EXTRA_PARTS[part].armMax > 0.3 ? 0.2 : 1;   // v1.0.299: long sleeves close round the wrist (they flared like a frill)
+      const long = EXTRA_PARTS[part] && EXTRA_PARTS[part].armMax > 0.3 ? 0.2 : 1;   // v1.0.300: long sleeves close round the wrist (they flared like a frill)
       const over = 1 - ss(BELT, BELT + 0.05, q.p[1]);                   // v0.7.91: over the trousers' waistband
       d = off + 0.012 * sides - 0.022 * under + 0.012 * cuff * long + 0.01 * over;
-      if (EXTRA_PARTS[part] && EXTRA_PARTS[part].tuck) d += (0.011 - d) * (1 - ss(0.708, 0.755, q.p[1])) * (1 - ss(0.25, 0.3, u));   // v1.0.299: tucked in, so the belt lies round it
+      if (EXTRA_PARTS[part] && EXTRA_PARTS[part].tuck) d += (0.011 - d) * (1 - ss(0.708, 0.755, q.p[1])) * (1 - ss(0.25, 0.3, u));   // v1.0.300: tucked in, so the belt lies round it
     }
-    if (part === 'dd-shoes') d = off * (0.4 + 0.6 * Math.min(1, Math.max(0, (0.082 - q.p[1]) / 0.03))) + 0.006 * Math.min(1, Math.max(0, (0.036 - q.p[1]) / 0.008));   // v1.0.299: the sole stands out a little
+    if (part === 'dd-shoes') d = off * (0.4 + 0.6 * Math.min(1, Math.max(0, (0.082 - q.p[1]) / 0.03))) + 0.006 * Math.min(1, Math.max(0, (0.036 - q.p[1]) / 0.008));   // v1.0.300: the sole stands out a little
       // v1.0.218: the shoe thins out above the sole's side: it lies on the ankle, and under a trouser leg
     pos[j * 3] = q.p[0] + nx * d; pos[j * 3 + 1] = q.p[1] + ny * d; pos[j * 3 + 2] = q.p[2] + nz * d;
     nor[j * 3] = nx; nor[j * 3 + 1] = ny; nor[j * 3 + 2] = nz;
     const x = q.p[0], y = q.p[1];
-    const shade = 1 - hemShade(part, x, y, q.g) * 0.35;   // v1.0.299: even (a different shade at every point looked like dirt)
+    const shade = 1 - hemShade(part, x, y, q.g) * 0.35;   // v1.0.300: even (a different shade at every point looked like dirt)
     col[j * 3] = col[j * 3 + 1] = col[j * 3 + 2] = shade;
     for (let k = 0; k < 4; k++) { si[j * 4 + k] = q.j[k]; sw[j * 4 + k] = q.w[k]; }
   }
@@ -6716,7 +6716,7 @@ function smoothWeights(pts, tris, iters, loose = false) {
   for (let g = 0; g < G; g++) for (const [j, x] of W[g]) W[g].set(j, x / cnt[g]);
   // at the hems the cloth keeps the skin's own weights (so a cuff hugs the arm and no skin shows past it); the
   // softening fades in over the first few centimetres
-  const gy = new Float32Array(G), neck = new Uint8Array(G); for (let i = 0; i < m; i++) { const p = pts[i].p; gy[gid[i]] = p[1]; neck[gid[i]] = p[1] > 0.91 && Math.abs(p[0]) < 0.24 || loose && p[1] < 0.8 && Math.abs(p[0]) < 0.3 ? 1 : 0; }   // v1.0.299: round the neck the edge is smoothed too (the skin there bends unevenly: the collar had a kink on both sides)
+  const gy = new Float32Array(G), neck = new Uint8Array(G); for (let i = 0; i < m; i++) { const p = pts[i].p; gy[gid[i]] = p[1]; neck[gid[i]] = p[1] > 0.91 && Math.abs(p[0]) < 0.24 || loose && p[1] < 0.8 && Math.abs(p[0]) < 0.3 ? 1 : 0; }   // v1.0.300: round the neck the edge is smoothed too (the skin there bends unevenly: the collar had a kink on both sides)
   // (v0.7.91: and where the shirt lies over the trousers it keeps the skin's weights too, so the two move alike)
   const W0 = W, keep = Array.from(edge, (e, g) => neck[g] ? 1 : Math.min(1, Math.max(0, (e - 0.01) / 0.06), Math.max(0, (gy[g] - BELT - 0.02) / 0.06)));
   for (let t = 0; t < tris.length; t += 3) for (let k = 0; k < 3; k++) {
@@ -6765,7 +6765,7 @@ function openEdges(pts, tris, gid) {
   return [...seen.values()].filter((e) => e.n === 1);
 }
 
-// v1.0.299: the open edges as chains: for every point its group, and for every group its neighbours along the edge
+// v1.0.300: the open edges as chains: for every point its group, and for every group its neighbours along the edge
 function rimOf(pts, tris) { const { gid, count: G } = weld(pts), nb = Array.from({ length: G }, () => null), at = Array.from({ length: G }, () => []); for (const e of openEdges(pts, tris, gid)) { const a = gid[e.a], b = gid[e.b]; (nb[a] || (nb[a] = [])).push(b); (nb[b] || (nb[b] = [])).push(a); } for (let i = 0; i < pts.length; i++) if (nb[gid[i]]) at[gid[i]].push(i); return { nb, at, points: new Set(at.flat()) }; }
 /** the cloth just inside an edge that was evened out follows it */
 function settle({ points: rim }, pts, tris, iters) {
@@ -7359,7 +7359,7 @@ function patternTexture(kind) {
     x.strokeStyle = 'rgba(255,255,255,0.18)'; x.lineWidth = 1.2;
     for (let i = 0; i < 9; i++) { const y = Math.random() * 128; x.beginPath(); x.moveTo(Math.random() * 40, y); x.quadraticCurveTo(64, y + (Math.random() - 0.5) * 16, 88 + Math.random() * 40, y + (Math.random() - 0.5) * 10); x.stroke(); }
   } else if (kind === 'cotton') {
-    // v1.0.299: a clean, even knit. The old one had random blotches and smudged folds that made every shirt look dirty
+    // v1.0.300: a clean, even knit. The old one had random blotches and smudged folds that made every shirt look dirty
     x.fillStyle = 'rgba(0,0,0,0.028)'; for (let i = 0; i < 128; i += 2) for (let j = 0; j < 128; j += 2) if ((i + j) & 2) x.fillRect(i, j, 2, 2);
   } else if (kind === 'belt') {   // leather with a stitched line along both edges (u round the waist, v across)
     x.fillStyle = '#4a3122'; x.fillRect(0, 0, 128, 128); x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(0, 0, 128, 10); x.fillRect(0, 118, 128, 10);
@@ -7390,7 +7390,7 @@ function printImage(file) {
   }
   printImgs.set(file, rec); return rec;
 }
-/** v1.0.299: what a shirt has on the chest, for gcaTrim: { tex, w, h, y } in metres on GCA's body */
+/** v1.0.300: what a shirt has on the chest, for gcaTrim: { tex, w, h, y } in metres on GCA's body */
 function chestPrint(top) {
   if (top.print) { const { tex, aspect } = printTexture(top.print, 'print'); let h = Math.min(0.2, 0.19 / aspect); return { tex, w: h * aspect, h, y: 0.826 }; }
   if (top.logo === 'dd') return { tex: ddLogoTexture(), w: 0.19, h: 0.1095, y: 0.845, cut: true };
@@ -8821,12 +8821,12 @@ const neckField = (head, k = 0) => (NECK + k - head) * 0.25;
 const armhole = (x, y, w) => w + Math.max(0, 0.868 - y) * 1.6 - x;
 // a tank top's neckline: a round scoop between the straps, a little higher behind
 const scoop = (x, y, z) => { const b = Math.min(1, Math.max(0, 0.5 - z * 12)); return (0.905 + 0.03 * b + Math.pow(Math.abs(x) / 0.112, 4) * 0.075 - y) * 0.5; };
-const round = (a, b, r) => (a < r && b < r ? r - Math.hypot(r - a, r - b) : Math.min(a, b));   // v1.0.299: a jacket's front corners
+const round = (a, b, r) => (a < r && b < r ? r - Math.hypot(r - a, r - b) : Math.min(a, b));   // v1.0.300: a jacket's front corners
 const DD_PARTS = {
   'dd-tee': { like: 'shirt', offset: 0.016, tuck: true, field: (x, y, z) => Math.min(y - DD_TOP_LOW, 0.37 - x, crew(x, y, z)) },
   'dd-tank': { like: 'shirt', offset: 0.016, tuck: true, armMax: 0.25, field: (x, y, z) => Math.min(y - DD_TOP_LOW, armhole(x, y, 0.2), NECK_TOP - y, scoop(x, y, z)) },
   'dd-long': { like: 'shirt', offset: 0.016, tuck: true, armMax: 0.36, field: (x, y, z) => Math.min(y - DD_TOP_LOW, 0.575 - x, crew(x, y, z)) },
-  'dd-hoodie': { like: 'shirt', offset: 0.018, armMax: 0.36, field: (x, y, z, h) => Math.min(y - 0.672, 0.575 - x, neckField(h)) },   // v1.0.299: hangs over the trousers, no belt
+  'dd-hoodie': { like: 'shirt', offset: 0.018, armMax: 0.36, field: (x, y, z, h) => Math.min(y - 0.672, 0.575 - x, neckField(h)) },   // v1.0.300: hangs over the trousers, no belt
   'dd-vest': { like: 'shirt', offset: 0.03, armMax: 0.25, field: (x, y, z, h) => Math.min(y - (DD_TOP_LOW + 0.012), armhole(x, y, 0.212), neckField(h, -0.04), z > 0 ? round(y - (DD_TOP_LOW + 0.012), x - 0.085, 0.025) : 1) },
   'dd-leather': { like: 'shirt', offset: 0.034, armMax: 0.36, field: (x, y, z, h) => Math.min(0.565 - x, z > 0 ? round(round(y - (DD_TOP_LOW - 0.03), x - 0.05, 0.03), NECK_TOP - 0.004 - y, 0.03) : Math.min(y - (DD_TOP_LOW - 0.03), neckField(h, -0.01))) },
   'dd-bomber': { like: 'shirt', offset: 0.034, armMax: 0.36, field: (x, y, z, h) => Math.min(y - (DD_TOP_LOW - 0.03), 0.565 - x, neckField(h, -0.01)) },
@@ -9125,7 +9125,7 @@ class DDWardrobe {
     for (const s of [1, -1]) { const L = dd.legs[s]; add(L.thigh, L.knee, L.foot); }
     for (const m of [...dd.sleeves.short, ...dd.sleeves.long, ...dd.jacketSleeves.all]) add(m);
     // v1.0.218: gcaTrim draws or shapes these for this body
-    add(dd.teePrint, dd.skull, dd.backPrint, dd.chestPrint, ...dd.bandMeshes, ...Object.values(dd.waistParts).flat());   // v1.0.299: gcaTrim prints and fits these
+    add(dd.teePrint, dd.skull, dd.backPrint, dd.chestPrint, ...dd.bandMeshes, ...Object.values(dd.waistParts).flat());   // v1.0.300: gcaTrim prints and fits these
     add(dd.collar, dd.hem, ...dd.seams, dd.hood, dd.pocket, dd.necklace, dd.medal, ...dd.vestParts, ...dd.leatherBits, ...dd.bomberBits, dd.waistParts.jeans[dd.waistParts.jeans.length - 1]);
     const c3 = look.costume3d, C3 = dd.costume3d || [];
     if (/panda|grumble|unicorn|reaper/.test(c3 || '')) for (const o of Object.values(dd.waistParts).flat()) add(o);   // fur and robes have no belt
@@ -36392,7 +36392,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.299';   // v1.0.299: smaller heads, a waist and slimmer legs, clean collars, belts, hems and prints; new dogs, cats and farm animals. v1.0.295: all the cars modelled anew in one style: pillars and glass, lamps and grilles in the bodywork, deep wheels, lacquer. v1.0.294: God Mode has a Versus game, 2 to 4 teams. // v1.0.293: the lobby and the pictures of the modes. // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
+const VERSION = '1.0.300';   // v1.0.300: smaller heads, a waist and slimmer legs, clean collars, belts, hems and prints; new dogs, cats and farm animals. v1.0.295: all the cars modelled anew in one style: pillars and glass, lamps and grilles in the bodywork, deep wheels, lacquer. v1.0.294: God Mode has a Versus game, 2 to 4 teams. // v1.0.293: the lobby and the pictures of the modes. // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -43111,7 +43111,7 @@ const gcaBody = (() => {
   const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const line = x => { if (x <= THICK[0][0]) return THICK[0][1]; for (let i = 1; i < THICK.length; i++) if (x <= THICK[i][0]) { const [a, r] = THICK[i - 1], [b, q] = THICK[i]; return r + (q - r) * (x - a) / (b - a); } return THICK[THICK.length - 1][1]; };
   const thick = x => { let t = 0; for (let k = -4; k <= 4; k++) t += line(x + k * .009); const e = Math.max(0, (x - .608) / (END + .001 - .608)); return t / 9 * Math.sqrt(Math.max(.05, 1 - e * e)); };
-  // v1.0.299 (owner: "make them look better and a little more realistic, make their heads a bit smaller"): a waist instead of a barrel, and
+  // v1.0.300 (owner: "make them look better and a little more realistic, make their heads a bit smaller"): a waist instead of a barrel, and
   // legs and feet a little slimmer. Places only, no points added, so clothes, masks and tattoos still fit. [x, y, z] in the bind pose
   function build(x, y, z) {
     const u = Math.abs(x), t = ss(.54, .70, y) * (1 - ss(.75, .93, y)) * (1 - ss(.2, .26, u) * ss(.79, .84, y)), l = 1 - ss(.34, .5, y);
@@ -53224,7 +53224,7 @@ const gcaPower = (() => {
 })();
 window.gcaPower = gcaPower;
 
-// ===================== v1.0.299: the animals =====================
+// ===================== v1.0.300: the animals =====================
 // (owner: "The animals that wonder need to look better"): the town's dogs (six breeds) and cats, the raccoon and the possum and the farm's
 // animals, each sculpted as one soft skin with real legs, ears and a tail. assets/animals/animals.bin is made by tools/make-animals.mjs.
 //   ready() / load()      the file, once          make(name, coat)   an animal: { g, m, b: bones by name, spec }
@@ -53367,7 +53367,7 @@ const gcaPets = (() => {
     mat = mat || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72 }); const g = new THREE.Group(), defs = bonesFor(kind), b = {}, list = []; g.name = 'gca-pet';
     for (const [name, up, x, y, z] of defs) { const o = new THREE.Bone(), u = up < 0 ? null : defs[up]; o.position.set(x - (u ? u[2] : 0), y - (u ? u[3] : 0), z - (u ? u[4] : 0)); (up < 0 ? g : list[up]).add(o); b[name] = o; list.push(o); }
     g.updateMatrixWorld(true); const fine = gcaBeasts.ready, m = new THREE.SkinnedMesh(fine ? gcaBeasts.skin(kind) : geometry(kind), fine ? gcaBeasts.material() : mat); m.frustumCulled = false; m.castShadow = true; g.add(m); m.bind(new THREE.Skeleton(list), new THREE.Matrix4());
-    if (!fine) gcaBeasts.load().then(() => { m.geometry = gcaBeasts.skin(kind); m.material = gcaBeasts.material(); }).catch(e => console.warn('GCA animals:', e));   // v1.0.299: made in tools/make-animals.mjs, bone for bone the same
+    if (!fine) gcaBeasts.load().then(() => { m.geometry = gcaBeasts.skin(kind); m.material = gcaBeasts.material(); }).catch(e => console.warn('GCA animals:', e));   // v1.0.300: made in tools/make-animals.mjs, bone for bone the same
     return { kind, g, b, m, y0: b.body.position.y, t: rnd(0, 9), sit: 1, ph: 0, bite: 0, look: 0, lookTo: 0, lookT: 1, up: 0, upTo: 0, blink: rnd(1, 4), mode: 'sit', mt: 0, pos: V(), yaw: 0, from: V(), dur: 1, h: 0, q: new THREE.Quaternion(), rest: 0 };
   }
   function drop(A) { if (!A) return; A.g.removeFromParent(); A.m.skeleton.dispose(); }
@@ -68327,7 +68327,7 @@ window.gcaSnow=gcaSnow;
 // Owner (Levi): "there needs to be random dogs and cats walking around. check looting legends for a dog / cat model ... make it so
 // they are slightly different colors so they dont look like the same animal all over town. Also dont put very many of them, they
 // should be somewhat rare to see." and: animals leave poop you can throw, cartoony and silly.
-//  · v1.0.299: six breeds of dog and four kinds of cat (gcaBeasts) in place of Looting Legends' dog, which had cracks all over, and a low-poly cat.
+//  · v1.0.300: six breeds of dog and four kinds of cat (gcaBeasts) in place of Looting Legends' dog, which had cracks all over, and a low-poly cat.
 //  · At most 3 near you (2 on slow devices / phones), a new one only now and then, on pavements, parks and yards (not roads).
 //    Each gets its own coat and markings colour and a slightly different size. They wander, sit, run from gunshots, burps / farts,
 //    cars and you sprinting at them. A car bumps them into a cartoon tumble and they run off (no blood).
@@ -68354,7 +68354,7 @@ const gcaCritters=(()=>{
       loc={x,y,z};break;}
     if(!loc)return null;
     await gcaBeasts.load();if(world!==activeWorld)return null;
-    // v1.0.299: a breed and a coat nobody around is wearing, then nudged a little so even two of the same differ
+    // v1.0.300: a breed and a coat nobody around is wearing, then nudged a little so even two of the same differ
     const breeds=gcaBeasts.names(kind),all=breeds.flatMap(b=>gcaBeasts.spec(b).coats.map((c,i)=>[b,i])),near=all.filter(([b])=>!animals.some(a=>a.breed===b)),free=near.length?near:all;
     const [breed,ci]=opt.breed?[opt.breed,opt.coat||0]:opt.coat!==undefined?all[opt.coat%all.length]:pick(free),coat=gcaBeasts.spec(breed).coats[ci],dh=rnd(-.012,.012),dl=rnd(-.035,.035),h={};
     const collar=pick(['#d23b35','#2f78d0','#3aa35a','#e8a52c','#8a4fc0','#22252b']);
@@ -68404,7 +68404,7 @@ const gcaCritters=(()=>{
       if(y===null||y===undefined||Math.abs(y-a.y)>.4||intoRoad){a.goal=a.yaw+(Math.random()<.5?-1:1)*rnd(1,2.4);if(a.state==='flee')a.from={x:nx,z:nz};}
       else{a.x=nx;a.z=nz;a.y=y;}
     }
-    // v1.0.299: it looks at you when you stand close by, and a dog is glad to see you
+    // v1.0.300: it looks at you when you stand close by, and a dog is glad to see you
     let look=null,wag=a.kind==='dog'?.45:.12;if(speed===0&&dp<4.5&&anim!=='squat'&&anim!=='graze'){look=[wrapA(Math.atan2(px-a.x,pz-a.z)-a.yaw),.3];if(Math.abs(look[0])>1.7)look=null;else if(a.kind==='dog')wag=1;}
     gcaBeasts.step(a.beast,dt,{sp:speed/a.size,mode:anim,look,wag:a.state==='flee'?0:wag});
     a.root.position.set(a.x,a.y,a.z);a.root.rotation.y=a.yaw;
@@ -68837,7 +68837,7 @@ const gcaFarm = (() => {
     const dot = new THREE.OctahedronGeometry(.13, 0); dot.scale(1, .5, 1); [0xffffff, 0xffd84a, 0xff8fb1, 0xb48cff].forEach((c, k) => many(dot, c, blooms.filter((q) => q[2] === k), (o, [x, z]) => o.position.set(x, .3, z))); many(new THREE.CylinderGeometry(.02, .02, .3, 4), 0x5a9a3c, blooms, (o, [x, z]) => o.position.set(x, .15, z));
     // the animals, each in its own part of the farm
     const SPOTS = [[-14, 14], [-20, 21], [6, 27], [18, 13], [24, 4], [28, 26], [2, 6], [-6, 30], [22, -8], [-28, 9]];
-    // v1.0.299: each is one soft body with real legs (gcaBeasts), after the same animal of the farm's
+    // v1.0.300: each is one soft body with real legs (gcaBeasts), after the same animal of the farm's
     await gcaBeasts.load(); if (F.world !== w || world !== w) return;
     H.animals.forEach((a, i) => { const root = new THREE.Group(), beast = gcaBeasts.make(a.name), body = beast.g; root.add(body); const [x, z] = SPOTS[i];
       const A = { a, root, body, beast, x: x * S, z: z * S, hx: x * S, hz: z * S, y: 0, vy: 0, yaw: rnd(0, TAU), way: 0, state: 'idle', t: rnd(0, 3), ph: rnd(0, 6), sp: 0, flip: 0, noise: rnd(3, 14) }; A.way = A.yaw; free(A, .5); root.position.set(A.x, 0, A.z); F.g.add(root); F.animals.push(A); });
