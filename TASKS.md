@@ -710,7 +710,7 @@ CM: **"I want to work on having Steam support so you can log in through Steam an
 | M54 | **Code, page.** After M53: a "Sign in through Steam" button in the login box, shown only when `/api/info` says this server has it. First time: pick an account name, or link the account you have by giving its password once. Mouse, phone and controller | next |
 | M55 | **Code.** A first Windows app to try: Electron around the page as it is, in a folder of its own, with single player and a field for a server's address. No Steam in it yet. Browser players go on as before. No built app in the repository, and nothing published. Details below | next |
 | M56 | **Words.** Where everything in the game comes from: names, maps, item and creature data, spell words, quest texts, models, pictures, sounds, music, voices, fonts and code. For each group: its origin, its licence, whether AI made it (Steam [asks](https://partner.steamgames.com/doc/gettingstarted/contentsurvey)), and how much work a replacement would be. Change nothing. **The list goes to CM directly, not into this public repository**, and not into a pull request | next |
-| M57 | **Code.** The page loads Three.js, PeerJS and its fonts from other websites. Serve them from our own folder, same versions, with their licence files, so the app works without those websites and single player works offline | next |
+| M57 | **Code.** The page loads Three.js, PeerJS and its fonts from other websites. Serve them from our own folder, same versions, with their licence files, so the app works without those websites and single player works offline | claimed, Tim |
 
 **Details for M53**
 
