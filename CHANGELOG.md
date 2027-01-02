@@ -6,7 +6,7 @@ Three jobs, from playing it all on a phone-sized page and with a controller. No 
 - **The help** says how to keep a fallen pet, and that online nobody builds within 12 metres of somebody else's building. [What is new since Christmas](server/handoff/whats-new-since-christmas.md) goes up to v0.7.563 (M52, [1599](https://github.com/ChocwitMirk/ChocwitMirk/pull/1599)).
 - Every chapter of Settler's Isle can be finished by thumb. One thing waits for CM: on a phone, Slash misses what stands beside or behind you (see `server/handoff/M44.md`).
 - Files: `games/looting-legends-playtest/index.html`, `server/test/`, `server/handoff/M44.md`, `M49.md`, `M52.md`, versions, `TASKS.md`, `HANDOVER.md`.
-- Checked: @@CHECKED@@
+- Checked: 1642 of 1642 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Each job was also played on the real page, see its note.
 - Not checked: a real phone or controller, a real graphics card.
 - Rollback revision: `e2efbd52`. Branch `claude/looting-legends-v0.7.564`.
 
