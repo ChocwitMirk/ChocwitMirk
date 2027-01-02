@@ -33,6 +33,16 @@ def engine(name, k, a, b, lo=0, hi=0, fade=.35, hp=28, level=.085):
     if lo: x = steady(x, lo, hi)
     y, m = loop(even(x), fade); y *= level / loud(y); n = len(y); p = int(PAD * R); f = note(y, lo, hi) if lo else (0, 0)
     write(name, np.concatenate([y[-p:], y, y[:p]])); print(f"{name:14} {n / R:.4f} s  note {f[0]:.1f} Hz ({f[1]:.2f})  seam {m:.2f}  peak {abs(y).max():.2f}")
+def rotor(name, a, b, fade=.09, level=.085):   # the owner's helicopter (src/). It is an "8D" one: it swings from ear to ear and swells. The game places it, so: one channel, equally loud all along
+    f = HERE + '/src/dragon-studio-helicopter-sound-8d-372463.mp3'; x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ac', '2', '-ar', str(R), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2).astype(float)
+    k = int(.5 * R); e = [np.sqrt(np.convolve(np.pad(c * c, k, 'reflect'), np.ones(k) / k, 'same')[k:-k]) + 1e-4 for c in x.T]; lp = lambda q: np.convolve(np.pad(q, k, 'edge'), np.hanning(k) / np.hanning(k).sum(), 'same')[k:-k]
+    near = lp((e[0] > e[1]).astype(float)); y = (x[:, 0] / e[0] * near + x[:, 1] / e[1] * (1 - near))[int(a * R):int(b * R)]   # whichever ear it is at, evened out
+    n = len(y); env = np.convolve(abs(highpass(y, 60)), np.hanning(int(.02 * R)), 'same'); env -= env.mean(); w = int(.8 * R); f = int(fade * R); best = (-2, 0)   # end on the same point of a blade beat as it starts: compare the beats, not the noise
+    for L in range(n - int(.5 * R) - w, n - w, 8):
+        c = np.corrcoef(env[:w], env[L:L + w])[0, 1]
+        if c > best[0]: best = (c, L)
+    m, L = best; u = np.linspace(0, np.pi / 2, f); z = y[:L].copy(); z[:f] = y[:f] * np.sin(u) + y[L:L + f] * np.cos(u); z = highpass(np.tile(z, 3), 28)[L:2 * L]; z *= level / loud(z); q = int(PAD * R)
+    write(name, np.concatenate([z[-q:], z, z[:q]]), '112k'); print(f"{name:14} {L / R:.4f} s  beats match {m:.2f}  peak {abs(z).max():.2f}")
 def start(name, a, b, rate, hp, level, fade):   # one turn of the key
     x = highpass(load('490819'), hp)[int(a * R):int(b * R)]; y = np.interp(np.arange(0, len(x) - 1, rate), np.arange(len(x)), x); i = int(.01 * R); y[:i] *= np.linspace(0, 1, i); f = int(fade * R); y[-f:] *= np.cos(np.linspace(0, np.pi, f)) * .5 + .5
     y *= level / loud(y); write(name, y); print(f"{name:14} {len(y) / R:.2f} s  peak {abs(y).max():.2f}")
@@ -44,5 +54,5 @@ if __name__ == '__main__':
     engine('eng_race', '362035', 26, 28.6, 80, 110, .3)
     engine('eng_bike_idle', '99317', .5, 5.5, 34, 50)
     engine('tyre_skid', '6098', 6.05, 6.85, fade=.2, hp=300)
-    engine('heli_rotor', 'fx_heli', 1.6, 5.7, 28, 38)
+    rotor('heli_blades', 1.0, 8.6)
     start('start_car', .22, 1.55, 1.22, 110, .085, .45); start('start_truck', .22, 2.7, 1, 40, .085, .9); start('start_bike', .22, 1.3, 1.6, 160, .085, .35)

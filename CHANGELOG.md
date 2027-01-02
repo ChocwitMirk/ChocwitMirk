@@ -1,3 +1,14 @@
+## 2027-01-02 02:10 ET · Claude · GCA V1 v1.0.315: the owner's helicopter sound
+3: "here is the helicopter sound"
+- **Every helicopter uses it:** the one you fly, the police ones and the army ones. The army's is a little slower and deeper.
+- The recording swings from ear to ear, so it was made one even loop on whole blade beats. The game places it: on the side the helicopter is on, louder and clearer as it comes closer.
+- The blades spin up and run down with the engine, and it is duller from the cockpit. You hear helicopters on match maps too.
+- The made-up thump on top of the police helicopters is gone.
+- How: `streetSound.rotors`, `gcaAmbience`, `rotor()` in `tools/gca-engines/bake.py`.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/gca-audio/` (`heli_blades.mp3` in, `heli_rotor.mp3` out), `tools/gca-engines/`, `CHANGELOG.md`.
+- Checked headless: take-off, flying, cockpit, the menu, police and army helicopters near, far, left and right, a recording, and all car sounds again. Not checked: by ear, headphones, matches, online.
+- Rollback revision: `7f08c1d3` (v1.0.312). Branch `claude/gca-v1.0.315-helicopter-sound`.
+
 ## 2027-01-02 01:50 ET · Claude · GCA V1 v1.0.312: buy a house and keep your cars in its garage
 3: "You can buy a house as well and keep certain cars in the garage."
 - **80 houses on the island are for sale**, $8,000 to $45,500 by size, with a FOR SALE sign by the drive. Buy one at its sign.
