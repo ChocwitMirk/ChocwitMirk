@@ -47,6 +47,7 @@ export const SETTINGS = {
     file: text('data/world.db'), backup_every_minutes: number(60, 1, 10080, true), backups_to_keep: number(48, 1, 10000, true),
   },
   admin: { accounts: list() },
+  steam: { login: bool(false), address: address() },
 };
 
 /** Turn the text of an ini file into { config, warnings }. Throws one Error listing every bad value. */

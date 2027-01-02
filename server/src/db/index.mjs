@@ -3,6 +3,7 @@
 // start(ctx) opens the file named in server.ini and puts the functions below on ctx.db:
 //   ctx.db.accounts     create, byId, byName, touchLogin, setPassHash, setAdmin, admins, ban, unban, count
 //   ctx.db.sessions     create, get, remove, removeForAccount, clear, prune
+//   ctx.db.steam        byId, forAccount, link, unlink      (sign in through Steam)
 //   ctx.db.characters   create, byId, byName, listForAccount, countForAccount, save, saveMany, remove
 //   ctx.db.worldObjects forArea, create, update, remove
 //   ctx.db.sleepers     put, get, forArea, remove
@@ -131,7 +132,7 @@ export function openDb(file, opts = {}) {
     byId: (n) => row(q('SELECT * FROM accounts WHERE id = ?').get(n)),
     byName: (name) => row(q('SELECT * FROM accounts WHERE name = ?').get(name)),
     touchLogin(n) { q('UPDATE accounts SET last_login = ? WHERE id = ?').run(Date.now(), n); },
-    setPassHash(n, passHash) { q('UPDATE accounts SET pass_hash = ? WHERE id = ?').run(passHash, n); },
+    setPassHash(n, passHash) { transaction(() => { q('UPDATE accounts SET pass_hash = ? WHERE id = ?').run(passHash, n); q('UPDATE steam_links SET has_password = 1 WHERE account_id = ?').run(n); }); },
     setAdmin(n, on) { q('UPDATE accounts SET is_admin = ? WHERE id = ?').run(on ? 1 : 0, n); },
     admins: () => rows(q('SELECT * FROM accounts WHERE is_admin = 1').all()),
     /** until: unix ms. Also ends the account's logins. */
@@ -143,6 +144,15 @@ export function openDb(file, opts = {}) {
     },
     unban(n) { q('UPDATE accounts SET banned_until = NULL, ban_reason = NULL WHERE id = ?').run(n); },
     count: () => q('SELECT COUNT(*) AS n FROM accounts').get().n,
+  };
+
+  // M53: which Steam account belongs to which account here. A SteamID is text. hasPassword: false for an account made through Steam, until it gets one
+  const link = (r) => { const l = row(r); if (l) l.hasPassword = !!l.hasPassword; return l; };
+  const steam = {
+    byId: (steamId) => link(q('SELECT * FROM steam_links WHERE steam_id = ?').get(String(steamId))),
+    forAccount: (n) => link(q('SELECT * FROM steam_links WHERE account_id = ?').get(n)),
+    link({ steamId, accountId, hasPassword }) { q('INSERT INTO steam_links (steam_id, account_id, has_password, linked_at) VALUES (?, ?, ?, ?)').run(String(steamId), accountId, hasPassword ? 1 : 0, Date.now()); },
+    unlink(n) { return q('DELETE FROM steam_links WHERE account_id = ?').run(n).changes > 0; },
   };
 
   const sessions = {
@@ -289,7 +299,7 @@ export function openDb(file, opts = {}) {
     if (sql.isOpen) sql.close();
   }
 
-  return { file, accounts, sessions, characters, worldObjects, sleepers, kv, audit, transaction, flush, backup, backups, restoreNext, close };
+  return { file, accounts, steam, sessions, characters, worldObjects, sleepers, kv, audit, transaction, flush, backup, backups, restoreNext, close };
 }
 
 const positive = (v, fallback) => (Number(v) > 0 ? Number(v) : fallback);

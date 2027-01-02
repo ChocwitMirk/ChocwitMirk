@@ -78,4 +78,16 @@ CREATE INDEX audit_log_at ON audit_log(at);
 INSERT INTO schema_version VALUES (1);
 `,
   },
+  {
+    // M53: sign in through Steam. One Steam account, one account here
+    version: 2,
+    sql: `
+CREATE TABLE steam_links (
+  steam_id      TEXT PRIMARY KEY CHECK (typeof(steam_id) = 'text'),
+  account_id    INTEGER NOT NULL UNIQUE REFERENCES accounts(id) ON DELETE CASCADE,
+  has_password  INTEGER NOT NULL DEFAULT 1,
+  linked_at     INTEGER NOT NULL
+);
+`,
+  },
 ];

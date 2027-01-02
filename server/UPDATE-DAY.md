@@ -62,6 +62,8 @@ For the rest of the evening, look at the window now and then. A line with `error
 | **A. Only the program** (try this first) | Move the new exe and `files` out, and put those from `before the update` in. Start it | Nothing. New things just don't show until the next update |
 | **B. The world too**, if things are missing or broken | Rename the server's folder to `after the update` and keep it for Tim. **Copy** `before the update`, give the copy the server's old folder name, and start it | Everything played since the update |
 
+**Way A has an end.** From server 0.0.256 on the database has a part for Steam that older servers don't know, and an older one then says "The database is version 2, newer than this server" and stops. Nothing is broken: take way B, or put the new program back.
+
 After A, when the old version is v0.7.513, tell your friends:
 
 > We are back on the old version for a while. Your gold, backpack and pets are with the class you played last. If another class looks empty, change back:
