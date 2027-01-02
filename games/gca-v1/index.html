@@ -6253,10 +6253,12 @@ ${gcaBody.BUMP('clFo', 'vCl', '1.')}`);
   }
   // v1.0.317: a polo's collar: it stands up round the neck, folds over and lies on the shirt, longest at the two points in front
   function collar(T) {
-    const g0 = .17, m = 64, L = [], ringY = th => .996 + .022 * Math.min(1, Math.max(0, .5 - Math.cos(th) * 1.4)), lay = (th, d) => { let x = Math.sin(th) * (.119 + d), z = -.012 + Math.cos(th) * (.121 + d), y = ringY(th) - d * .5, n = [0, 0, 0], c = 0, h = 0; for (const [a, b] of [[0, 0], [.011, 0], [-.011, 0], [0, .011], [0, -.011]]) { const q = T.nearest([1], x + a, y, z + b); if (q < 0) continue; const X = T.P.getX(q), Y = T.P.getY(q), Z = T.P.getZ(q), nx = T.N.getX(q), ny = T.N.getY(q), nz = T.N.getZ(q); n[0] += nx; n[1] += ny; n[2] += nz; h += nx * (x - X) + ny * (y - Y) + nz * (z - Z); c++; } const l = Math.hypot(...n) || 1; h = h / (c || 1); return [x, y, z].map((v, k) => v + n[k] / l * (.031 - h)); };
-    for (let i = 0; i <= m; i++) { const th = g0 + (TAU - 2 * g0) * i / m, k = (1 - Math.cos(th)) / 2, e = Math.min(i, m - i) / m, long = .03 + .006 * k + .026 * Math.exp(-((e / .055) ** 2)), a = [Math.sin(th) * .113, ringY(th) - .006, -.012 + Math.cos(th) * .115], top = [Math.sin(th) * .1145, ringY(th) + .017 + .009 * k, -.012 + Math.cos(th) * .1165], o1 = lay(th, .008), o2 = lay(th, long * .55), o3 = lay(th, long); o1[1] = Math.max(o1[1], ringY(th) + .009 + .008 * k);
-      L.push([a, top, top.map((v, j) => v + [Math.sin(th) * .006, .0015, Math.cos(th) * .006][j]), o1, o2, o3, o3.map((v, j) => v - [0, .004, 0][j])]); }
-    for (let n = 0; n < 4; n++) { const was = L.map(q => q.map(v => v.slice())); for (let i = 1; i < m; i++) for (let j = 3; j < 7; j++) for (let k = 0; k < 3; k++) L[i][j][k] = (was[i - 1][j][k] + 2 * was[i][j][k] + was[i + 1][j][k]) / 4; }
+    const g0 = .17, m = 64, L = [], mean = (x, z, y) => { let n = [0, 0, 0], h = 0, c = 0; for (const [a, b] of [[0, 0], [.011, 0], [-.011, 0], [0, .011], [0, -.011]]) { const q = T.nearest([1], x + a, y, z + b); if (q < 0) continue; const nx = T.N.getX(q), ny = T.N.getY(q), nz = T.N.getZ(q); n[0] += nx; n[1] += ny; n[2] += nz; h += T.P.getY(q) - (nx * (x - T.P.getX(q)) + nz * (z - T.P.getZ(q))) / Math.max(.35, ny); c++; } const l = Math.hypot(...n) || 1; return { n: n.map(v => v / l), y: h / (c || 1) }; };
+    // the height of the shoulders and the chest under (x, z), and a point of the collar d away from the neckline
+    const lay = (th, d, off) => { const x = Math.sin(th) * (.119 + d), z = -.012 + Math.cos(th) * (.121 + d); let M, y = 1.02; for (let k = 0; k < 4; k++) { M = mean(x, z, y); y = Math.min(1.07, Math.max(.9, M.y)); } return [x, y, z].map((v, k) => v + M.n[k] * off); };
+    for (let i = 0; i <= m; i++) { const th = g0 + (TAU - 2 * g0) * i / m, k = (1 - Math.cos(th)) / 2, e = Math.min(i, m - i) / m, long = .021 + .017 * Math.sin(th) ** 2 + .018 * Math.exp(-((e / .055) ** 2)), o1 = lay(th, .009, .034), o2 = lay(th, long * .55, .033), o3 = lay(th, long, .029), y = o1[1] + .004 + .006 * k, a = [Math.sin(th) * .113, y - .03, -.012 + Math.cos(th) * .115], top = [Math.sin(th) * .1145, y + .007, -.012 + Math.cos(th) * .1165];
+      L.push([a, top, top.map((v, j) => v + [Math.sin(th) * .006, .0015, Math.cos(th) * .006][j]), o1, o2, o3, o3.map((v, j) => v - [0, .006, 0][j])]); }
+    for (let n = 0; n < 4; n++) { const was = L.map(q => q.map(v => v.slice())); for (let i = 1; i < m; i++) for (let j = 0; j < 7; j++) for (let k = 0; k < 3; k++) L[i][j][k] = (was[i - 1][j][k] + 2 * was[i][j][k] + was[i + 1][j][k]) / 4; }
     return grid(m, 6, (u, v) => L[Math.round(u * m)][Math.round(v * 6)], (x, y, z) => ({ at: [x, Math.min(y, 1.0), z], up: true }));
   }
   const ROLLS = {
@@ -7103,7 +7105,7 @@ const ITEMS = [
   { id: 'hair-spiky-orange', slot: 'hair', name: 'Spiky', price: 150, value: { style: 'spiky', color: 0xff7a1a }, color: 0xff7a1a },
   { id: 'hair-afro-purple', slot: 'hair', name: 'Afro', price: 200, value: { style: 'afro', color: 0x2a1c14 }, color: 0x2a1c14 },
   { id: 'hair-horseshoe', slot: 'hair', name: 'The Horseshoe', price: 160, value: { style: 'horseshoe', color: 0x8a8a86 }, color: 0x8a8a86 },
-  { id: 'hair-ring', slot: 'hair', name: 'Bald on Top', price: 160, value: { style: 'ring', color: 0x55565c }, color: 0x55565c },
+  { id: 'hair-ring', slot: 'hair', name: 'Bald on Top', price: 160, value: { style: 'ring', color: 0x74757a }, color: 0x74757a },
   { id: 'hair-bald', slot: 'hair', name: 'Shiny Dome', price: 0, value: { style: 'bald', color: 0xfdc896 }, color: 0xfdc896 },
   { id: 'hair-buzz', slot: 'hair', name: 'Buzz Cut', price: 80, value: { style: 'buzz', color: 0x3b2a1e }, color: 0x3b2a1e },
   { id: 'hair-curtains', slot: 'hair', name: '90s Curtains', price: 140, value: { style: 'curtains', color: 0xe8c36a }, color: 0xe8c36a },
@@ -44317,7 +44319,7 @@ const gcaHair = (() => {
     // v1.0.317 (owner: "dark greyish hoarse shoe shape hair (bald on top but not on sides)"): fuller at the sides, and nothing at all on top
     ring(o) {
       const top = lon => 31 - 6 * ss(110, 170, Math.abs(lon)) - 13 * ss(88, 60, Math.abs(lon)), low = lon => 8 - 34 * ss(102, 128, Math.abs(lon)), fluff = (L, lat) => { const lon = Math.abs(L); return Math.sin(lat * .5 + Math.sin(lon * .1) * 1.5 + lon * .05) * .6 + Math.sin(lat * 1.2 + lon * .12) * .4; };
-      for (const [a, b] of [[54, 180], [-180, -54]]) layer(o, low, top, (lon, lat) => { const e = Math.min(lat - low(lon), top(lon) - lat, (Math.abs(lon) - 64) * .4); return -.01 + ss(-.4, 8, e) * (.058 + .008 * fluff(lon, lat)); }, (lon, lat) => .9 + .15 * fluff(lon, lat), 1.8, a, b);
+      for (const [a, b] of [[54, 180], [-180, -54]]) layer(o, low, top, (lon, lat) => { const e = Math.min(lat - low(lon), top(lon) - lat, (Math.abs(lon) - 64) * .4); return -.012 + Math.sqrt(ss(-1, 15, e)) * (.056 + .004 * fluff(lon, lat)); }, (lon, lat) => 1.02 + .06 * fluff(lon, lat), 1.8, a, b);
     },
     horseshoe(o) {
       const top = lon => 25 - 5 * ss(110, 170, Math.abs(lon)) - 13 * ss(92, 62, Math.abs(lon)), low = lon => 9 - 33 * ss(104, 130, Math.abs(lon)), fluff = (L, lat) => { const lon = Math.abs(L); return Math.sin(lat * .55 + Math.sin(lon * .11) * 1.5 + lon * .06) * .6 + Math.sin(lat * 1.3 + lon * .13) * .4; };
@@ -73616,7 +73618,7 @@ const gcaFolk = (() => {
   const any = a => a[Math.floor(Math.random() * a.length)], rnd = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
   const look = (skin, build, height) => ({ skin, build, height }), dd = (hair, hairColor, top, bottoms, shoes, extras, face, jacket) => ({ hair, hairColor, costume: 'costume-none', top, jacket: jacket || 'jacket-none', bottoms, shoes, extras: extras || 'extras-none', face });
   const WHO = {
-    flood: { name: 'The Flood Guy', dog: true, walk: 1.25, look: look('#f0bd90', .3, 1), dd: dd('hair-ring', '#55565c', 'top-polo-pink', 'bottoms-cargo', 'shoes-white', null, { eyes: 'wide', brows: 'thick', nose: 'wide', mouth: 'calm', beard: 'none', marks: 'blush', eyeSize: .3, noseSize: .4, eyeColor: '#3f7fae', hairColor: '#55565c' }), takes: [['flood-1', 34.6, [[2.14, 2.85], [4.79, 5.63], [8.36, 9.17], [12.33, 12.91], [16.61, 17.17], [19.35, 19.8], [22.86, 23.38], [26.58, 27.1], [30.05, 30.48]]], ['flood-2', 32.4, [[1.95, 2.51], [4.26, 4.81], [8.36, 8.81], [10.67, 11.14], [14.42, 15.02], [17.2, 17.62], [20.75, 21.25], [24.46, 24.91], [27.83, 28.27]]]] },
+    flood: { name: 'The Flood Guy', dog: true, walk: 1.25, look: look('#f0bd90', .3, 1), dd: dd('hair-ring', '#74757a', 'top-polo-pink', 'bottoms-cargo', 'shoes-white', null, { eyes: 'wide', brows: 'thick', nose: 'wide', mouth: 'calm', beard: 'none', marks: 'blush', eyeSize: .3, noseSize: .4, eyeColor: '#3f7fae', hairColor: '#5d5e62' }), takes: [['flood-1', 34.6, [[2.14, 2.85], [4.79, 5.63], [8.36, 9.17], [12.33, 12.91], [16.61, 17.17], [19.35, 19.8], [22.86, 23.38], [26.58, 27.1], [30.05, 30.48]]], ['flood-2', 32.4, [[1.95, 2.51], [4.26, 4.81], [8.36, 8.81], [10.67, 11.14], [14.42, 15.02], [17.2, 17.62], [20.75, 21.25], [24.46, 24.91], [27.83, 28.27]]]] },
     gerald: { name: 'Gerald', sub: 'The Batshit Crazy Old Man', elder: true, walk: .95, look: look('#f7cfa9', -.5, .95), dd: dd('hair-spiky-orange', '#ecebe6', 'top-flannel-blue', 'bottoms-pants', 'shoes-white', null, { eyes: 'wide', brows: 'angry', nose: 'hooked', mouth: 'frown', beard: 'full', marks: 'none', eyeSize: .8, noseSize: .6, eyeColor: '#7fb2cf', hairColor: '#ecebe6' }), takes: [['gerald-1', 49.8, [[5.88, 6.79], [11.49, 12.45], [17.46, 18.24], [20.92, 21.55], [26.59, 27.45], [29.64, 29.96], [32.25, 33.02], [35.43, 36.04], [37.95, 38.69], [42.71, 43.43], [46.97, 47.28]]], ['gerald-2', 51.7, [[5.78, 6.8], [11.74, 12.68], [17.7, 18.63], [21.31, 21.94], [26.78, 27.87], [30.29, 31.19], [33.4, 34.2], [36.66, 37.27], [39.16, 40.11], [43.92, 44.69], [48.18, 48.49], [50.79, 50.86]]]] },
     mildred: { name: 'Mildred', sub: 'The Absolutely Ruthless Grandmother', elder: true, female: true, walk: .9, look: look('#ffe0c7', .35, .9), shirt: '#a98bd0', dd: dd('gca-hair-coils', '#dcdcd8', 'top-white', 'bottoms-pants', 'shoes-white', null, { eyes: 'down', brows: 'thin', nose: 'button', mouth: 'smirk', beard: 'none', marks: 'blush', lashes: 'long', eyeColor: '#7b8794', hairColor: '#cfcfca' }), takes: [['mildred-1', 45.8, [[2.77, 3.76], [6.5, 7.96], [10.29, 11.15], [14.47, 15.61], [17.23, 17.78], [20.72, 22.03], [25.48, 25.99], [27.6, 27.93], [31.02, 31.81], [34.02, 34.84], [37.58, 37.98], [40.47, 41.62]]], ['mildred-2', 46.4, [[2.89, 4], [6.83, 8.42], [10.78, 11.6], [15.12, 16.33], [18.08, 18.45], [21.57, 22.56], [26.01, 26.46], [28.1, 28.53], [31.62, 32.16], [34.4, 35.74], [38.48, 38.74], [41.27, 42.11]]]] },
     tiffany: { name: 'Tiffany', sub: 'The Unhinged Influencer', female: true, phone: true, walk: 1.5, look: look('#efc39a', -.5, 1), shirt: '#38d3c8', dd: dd('studio-hair-long_straight', '#f0d27a', 'top-white', 'bottoms-jorts', 'shoes-white', null, { eyes: 'up', brows: 'arched', nose: 'small', mouth: 'full', beard: 'none', marks: 'mole', lashes: 'long', lashSize: .8, eyeSize: .5, eyeColor: '#4f7a3f', hairColor: '#a9803f' }), takes: [['tiffany-1', 53.5, [[1.5, 1.55], [6.71, 6.83], [9.79, 10.08], [13.78, 14.47], [17.05, 17.34], [19.99, 20.38], [23.97, 24.39], [27.77, 28.45], [32.72, 32.81], [37.05, 37.52], [41.84, 42], [43.93, 44.45]]], ['tiffany-2', 58.1, [[6.91, 7.15], [10.1, 10.6], [15.17, 15.5], [18.16, 18.32], [21.11, 21.68], [26.34, 26.53], [29.54, 30.07], [35.24, 35.7], [38.51, 38.59], [40.35, 40.6], [45.48, 45.61], [48.09, 48.27]]]] },
@@ -73669,10 +73671,13 @@ const gcaFolk = (() => {
   function phone(p) { const h = p.model.getObjectByName('handR'); if (!h) return; const g = new THREE.Group(), a = new THREE.Mesh(new THREE.BoxGeometry(.075, .15, .009), new THREE.MeshStandardMaterial({ color: 0xff7ab8, roughness: .35 })), b = new THREE.Mesh(new THREE.PlaneGeometry(.066, .138), new THREE.MeshStandardMaterial({ color: 0x0c1018, emissive: 0x5fa8ff, emissiveIntensity: .7, roughness: .2 })); b.position.z = .0052; g.add(a, b); p.model.updateMatrixWorld(true); const s = h.getWorldScale(v); g.scale.set(1 / s.x, 1 / s.y, 1 / s.z); g.position.set(0, .1 / s.y, .035 / s.z); h.add(g); p.f.phone = g; }
 
   // ---------- who comes next, and where from ----------
-  function spot() {   // on a pavement or in a park near you, out of your sight if there is such a place
+  // can somebody walk from here to you, more or less straight? (a little to the left or right of a car or a lamp is fine)
+  function open(x, z, y) { const X = P().x, Z = P().z, l = Math.hypot(X - x, Z - z), n = Math.ceil(l / .45), ux = (X - x) / l, uz = (Z - z) / l; let s = 0; for (let i = 1; i < n - 3; i++) { let ok = false; for (const q of [s, s + .6, s - .6, s + 1.2, s - 1.2]) { if (Math.abs(q) > 3) continue; const h = cityPedestrians.safe(x + ux * l * i / n - uz * q, z + uz * l * i / n + ux * q, y); if (h !== null && Math.abs(h - y) <= .4) { s = q; y = h; ok = true; break; } } if (!ok) return false; s *= .85; } return true; }
+  const inView = (x, y, z) => { v.set(x, y + 1, z).project(camera); return v.z < 1 && Math.abs(v.x) < 1.15; };
+  function spot() {   // on a pavement or in a park near you that leads to you, out of your sight if there is such a place
     const px = P().x, pz = P().z; let seen = null;
     for (let i = 0; i < 46; i++) { const a = Math.random() * TAU, r = rnd(13, 25), x = px + Math.sin(a) * r, z = pz + Math.cos(a) * r, zn = cityPedestrians.zoneAt(x, z); if (zn === null ? cityTraffic.roadAt(x, z) : zn !== 'walk') continue; const y = cityPedestrians.safe(x, z); if (y === null || y === undefined || y < 1.15 || Math.abs(y - P().y) > 3) continue; if (cityPedestrians.people.some(q => Math.hypot(q.x - x, q.z - z) < 2) || vehicles.list.some(c => Math.hypot(c.x - x, c.z - z) < c.len * .55 + 1.2)) continue;
-      v.set(x, y + 1, z).project(camera); if (v.z < 1 && Math.abs(v.x) < 1.15) { if (!seen || r > seen.r) seen = { x, y, z, r }; continue; } return { x, y, z }; }
+      if (!open(x, z, y)) continue; if (inView(x, y, z)) { if (!seen || r > seen.r) seen = { x, y, z, r }; continue; } return { x, y, z }; }
     return seen;
   }
   function send(k) {
@@ -73683,9 +73688,9 @@ const gcaFolk = (() => {
   function gone(p) { const f = p.f; if (!f) return; f.gone = true; if (f.v) f.v.stop(); dropDog(f); if (S.now === p) S.now = null; }
   let paused = false;
   function tick(dt) {
-    const p = S.now, off = !free() || menu.open; if (p && p.f) { const f = p.f; if (off && !paused && f.v) f.v.cut(); if (!off) { if (f.v) f.v.tick(p, dt); if (f.v && f.v.on && (p.dead || p.rag || /flee|fight|brawl|holdup|cuffed|down|headless/.test(p.mode) || p.stun > 0)) hush(p); dogTick(p, dt); } } paused = off; if (off) return;
+    const p = S.now, off = !free() || menu.open; if (p && p.f) { const f = p.f; if (off && !paused && f.v) f.v.cut(); if (!off) { if (f.v) f.v.tick(p, dt); if (f.v && f.v.on && (p.dead || p.rag || /flee|fight|brawl|holdup|cuffed|down|headless/.test(p.mode) || p.stun > 0)) hush(p); } } paused = off; if (off) return; for (const q of cityPedestrians.people) if (q.f && q.f.dog) dogTick(q, dt);
     if (gcaBots.ready && S.next.length) dress(S.next[0]); if (S.next.length > 1 && S.made[S.next[0]]) dress(S.next[1]);
-    if (p && !(p.dead || p.f.done && Math.hypot(p.x - P().x, p.z - P().z) > 24)) { S.t = Math.max(S.t, S.story ? 14 : 30); return; } if (p && p.dead && p.downFor < 8) return;
+    if (p && !(p.dead || p.f.done && Math.hypot(p.x - P().x, p.z - P().z) > (S.story ? 15 : 24))) { S.t = Math.max(S.t, S.story ? 14 : 30); return; } if (p && p.dead && p.downFor < 8) return;
     if ((S.t -= dt) > 0) return; S.t = 1.5; if (vehicles.driving || vehicles.takeover || (window.gcaPolice && gcaPolice.level > 0) || !ctrl.grounded || (window.gcaSwim && gcaSwim.on) || P().y < 1) return;
     if (!S.next.length) S.next = shuffle(ORDER).sort((a, b) => S.saw.has(a) - S.saw.has(b)); if (send(S.next[0])) { S.next.shift(); if (!S.next.length) S.saw.clear(); S.t = S.story ? rnd(25, 40) : rnd(45, 80); }
   }
@@ -73693,6 +73698,12 @@ const gcaFolk = (() => {
   function hush(p) { const f = p.f; if (f.v) f.v.cut(); f.cool = 15; f.hurt = (f.hurt || 0) + 1; if (f.hurt > 1) f.done = true; }
 
   // ---------- walking up, talking, and off again ----------
+  // the free direction nearest to a: round walls, parked cars and other people, keeping to the side that was picked
+  function way(p, a) {
+    const f = p.f, k0 = f.hand2 || 1;
+    for (const w of [0, .45, .9, 1.35, 1.8, 2.3]) for (const k of w ? [k0, -k0] : [1]) { const b = a + w * k; let y = p.y, ok = true; for (const r of [.4, .8, 1.3]) { const x = p.x + Math.sin(b) * r, z = p.z + Math.cos(b) * r, h = cityPedestrians.safe(x, z, y); if (h === null || Math.abs(h - y) > .42 || vehicles.list.some(c => { const dx = x - c.x, dz = z - c.z, s = Math.sin(c.heading), q = Math.cos(c.heading); return Math.abs(c.y - p.y) < 2 && Math.abs(dx * s + dz * q) < c.len * .5 + .35 && Math.abs(dx * q - dz * s) < c.wid * .5 + .4; }) || cityPedestrians.people.some(q => q !== p && !q.dead && Math.hypot(q.x - x, q.z - z) < .55)) { ok = false; break; } y = h; } if (ok) { if (w > .5) f.hand2 = k; return b; } }
+    return a;
+  }
   function pedTick(p, dt, d, GH) {
     const f = p.f; if (!f || !free()) return false; f.life += dt; f.cool = Math.max(0, (f.cool || 0) - dt); const V = f.v;
     if (p.mode !== 'wander' && p.mode !== 'chat') return false; if (p.escapeTime > 0) { if (p.mode === 'chat') p.mode = 'wander'; return false; }
@@ -73706,12 +73717,12 @@ const gcaFolk = (() => {
     // to you, round what stands in the way, and along with you for a bit
     p.mode = 'chat'; p.mate = null; const near = V.on ? 2.1 : 1.9, far = V.on ? 3.4 : 1.9; f.walk = f.walk ? d > near : d > far; if (V.on && f.walk) { f.follow -= dt; if (f.follow <= 0) f.walk = false; } if (V.on && !f.walk) f.follow = Math.min(9, f.follow + dt * .6);
     let moved = false; const sp = f.W.walk * (V.on ? 1.1 : d > 12 ? 1.35 : 1.15);
-    if (f.walk) { f.sideT -= dt; if (f.sideT <= 0) f.side = 0; const a = Math.atan2(P().x - p.x, P().z - p.z) + f.side, x = p.x + Math.sin(a) * 3, z = p.z + Math.cos(a) * 3; moved = !cityPedestrians.people.some(q => q !== p && !q.dead && Math.hypot(q.x - p.x, q.z - p.z) < .8 && Math.sin(a) * (q.x - p.x) + Math.cos(a) * (q.z - p.z) > 0) && GH.stepTo(p, dt, x, z, sp, .1); const turn = Math.abs(Math.atan2(Math.sin(a - p.yaw), Math.cos(a - p.yaw)));
-      if (moved) f.stuck = Math.max(0, f.stuck - dt * .5); else if (turn < 1.1) { f.stuck += dt; f.side = (f.turn = -(f.turn || 1)) * rnd(.7, 2); f.sideT = rnd(.5, 1.3); if (f.stuck > 5 && !V.on) { f.cool = 12; f.stuck = 0; return calm(); } } }
+    if (f.walk) { f.sideT -= dt; if (f.sideT <= 0) f.side = 0; const a = way(p, Math.atan2(P().x - p.x, P().z - p.z) + f.side), x = p.x + Math.sin(a) * 3, z = p.z + Math.cos(a) * 3; moved = !cityPedestrians.people.some(q => q !== p && !q.dead && Math.hypot(q.x - p.x, q.z - p.z) < .8 && Math.sin(a) * (q.x - p.x) + Math.cos(a) * (q.z - p.z) > 0) && GH.stepTo(p, dt, x, z, sp, .1); const turn = Math.abs(Math.atan2(Math.sin(a - p.yaw), Math.cos(a - p.yaw)));
+      if (moved) f.stuck = Math.max(0, f.stuck - dt * .5); else if (turn < 1.1) { f.stuck += dt; f.side = (f.turn = -(f.turn || 1)) * rnd(.7, 2); f.sideT = rnd(.5, 1.3); if (f.stuck > 4 && !V.on) { const at = inView(p.x, p.y, p.z) ? null : spot(); f.stuck = 0; if (at) { p.x = at.x; p.y = at.y; p.z = at.z; } else f.cool = 8; return calm(); } } }
     else GH.turnTo(p, Math.atan2(P().x - p.x, P().z - p.z), 3.5, dt);
     GH.animP(p, dt, moved, sp, false, false); return true;
   }
-  return { WHO, S, start, tick, pedTick, gone, send, dress, Voice, get now() { return S.now; } };
+  return { WHO, S, start, tick, pedTick, gone, send, dress, Voice, _spot: spot, get now() { return S.now; } };
 })();
 window.gcaFolk = gcaFolk;
 // ===================== v1.0.141: the vehicles of a match =====================
@@ -77652,7 +77663,7 @@ const gcaHome = (() => {
     if (S.who !== 'online' || net.on) { go(m, rules(m)); return; }
     H.busy = true; refresh(); let r = 'fail'; try { r = await net.joinPublic(city(m) ? 'roam' : m); } catch (e) { console.warn('GCA online:', e); }
     H.busy = false; if (!H.on) return;
-    if (r === 'host') { if (net.skipped) setTimeout(() => hud.toast('Couldn\'t connect to the match that was open, so this is a new one.', 5), 4000); go(m, { mode: m, ...GCA_MODES[m].d, [mapKey(m)]: rules(m)[mapKey(m)] }); } else if (r !== 'joined') H.msg = 'Couldn\'t reach other players. Check your internet, or play with bots.'; refresh();
+    if (r === 'host') { if (net.skipped) setTimeout(() => hud.toast('Couldn\'t connect to the match that was open, so this is a new one.', 5), 4000); go(m, city(m) ? null : { mode: m, ...GCA_MODES[m].d, [mapKey(m)]: rules(m)[mapKey(m)] }); } else if (r !== 'joined') H.msg = 'Couldn\'t reach other players. Check your internet, or play with bots.'; refresh();
   }
   function tellParty(id) { if (!net.on || !net.isHost || net.public || !H.on) return; const S = save(), m = { o: 'lobby', mode: S.mode, cfg: rules(S.mode) }; if (id) net._to(id, { t: 'gev', id: 'h', k: 'gm', ...m }); else gcaBR.send(m); }
   function live(mode, cfg) { H.live = true; H.msg = ''; H.lobby = { mode: MODES.includes(mode) ? mode : 'roam', cfg: GCA_MODES[mode] ? { ...GCA_MODES[mode].d, ...cfg } : null }; if (H.on) refresh(); }   // v1.0.164: the leader is in the city or a match
