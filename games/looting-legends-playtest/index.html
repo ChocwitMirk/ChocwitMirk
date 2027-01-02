@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.563 — 01/02/2027</title>
+<title>Looting Legends Movement Lab — v0.7.564 — 01/02/2027</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -837,6 +837,7 @@ body.building:not(.touch) #netchat:not(.open) { width: max(180px, calc(50vw - 33
 #hints.side { left: auto; right: 14px; transform: none; box-sizing: border-box; width: 232px; max-width: none; justify-content: flex-start; gap: 3px 12px; padding: 7px 11px; border-radius: 14px; font-size: 11.5px; } #hints.side .hint { gap: 5px; } #hints.side .glyphs { min-width: 0; } #hints.side .hint-title { flex: 1 0 100%; }   /* M37: in a low window it stands in the column of the building panel */
 #hints.side.left { left: 16px; right: auto; }
 body.building:not(.touch):has(#hints.side.left:not([hidden])) #netchat:not(.open) { left: 260px; bottom: 76px; width: calc(100vw - 520px); }   /* M43: beside the list, above health and mana. In the corner below it, it lay over its last two lines */
+body:has(#swheel:not([hidden])) :is(#interaction-prompt, #npc-prompt) { visibility: hidden; }   /* M49: the wheel's line stood across it on an upright phone, and it can't be used under the wheel */
 @media (max-height: 600px) { body:has(#swheel:not([hidden])) #hints { display: none; } }   /* M43: in a low window the buttons lay over the wheel's own line, which says the same */
 body.building:not(.touch):has(#hints.side:not([hidden])) #netbadge { display: none; }   /* M43: a controller can't write while building, so it doesn't say how */
 @media (min-width: 900px) and (max-width: 1050px) and (max-height: 800px) { body.building:not(.touch) #vitals { width: calc(100vw - 528px); } }   /* M43: the pieces at the right lay over the end of your health and mana */
@@ -874,6 +875,7 @@ body.touch #inv .inv-opts button { min-height: 42px; } body.touch #inv button[da
 body.touch #inv :is(.bslot, .islot) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 body.touch #toast { top: calc(env(safe-area-inset-top, 0px) + 200px); }
 body.touch #npc-chat { box-sizing: border-box; }
+body.touch #petname { place-items: start center !important; padding-top: max(8px, env(safe-area-inset-top, 0px)); } body.touch #petname button { min-height: 40px; } body.touch #petname [data-s] button { padding: 3px 12px !important; border-radius: 20px !important; }   /* M49: a phone's keyboard lay over Cancel and OK, and the names were 23 pixels high */
 body.touch :is(#netchat, .npc-type, #intro, #petname) input { font-size: 16px; }   /* smaller, and an iPhone zooms in when you type */
 @media (max-width: 620px) and (orientation: portrait) {
   body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 58px); width: auto; left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); transform: none; }
@@ -32678,7 +32680,7 @@ class Hud {
     if (this._kitKey !== key) {
       this._kitKey = key;
       const fill = (el, sp, k) => {
-        const nm = el.querySelector('.sp-name'); nm.textContent = sp.name; nm.classList.toggle('long', !!sp.long || sp.name.split(' ').some((w) => w.length > 11)); el.querySelector('em').textContent = low(sp) ? 'Needs level ' + sp.lvl : sp.sub || sp.mana + ' mana'; el.classList.toggle('toolow', low(sp));   // v0.7.159: a rune on RB shows its charges
+        const nm = el.querySelector('.sp-name'); nm.textContent = sp.name; nm.classList.toggle('long', !!sp.long || sp.name.split(' ').some((w) => w.length > 8)); el.querySelector('em').textContent = low(sp) ? 'Needs level ' + sp.lvl : sp.sub || sp.mana + ' mana'; el.classList.toggle('toolow', low(sp));   // v0.7.159: a rune on RB shows its charges
         el.querySelector('.sp-btn').innerHTML = k;
       };
       fill(this.slotA, spells[atk], (m.keys || '').split('|')[0] || '');
@@ -50398,7 +50400,7 @@ class Npcs {
       <div class="npc-log">${this.log.slice(-7).map((l) => `<p class="${l.who === 'You' ? 'me' : 'them'}"><b>${esc(l.who)}:</b> ${esc(l.text)}</p>`).join('')}</div>
       ${ch.includes('yes') ? `<div class="npc-yn${n.node && n.node.children.some((k) => k.keywords[0] === 'yes') ? ' ask' : ''}">${['yes', 'no'].map((c) => `<button data-c="${c}" class="${c}${ch[this.sel] === c ? ' sel' : ''}">${c === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div>` : ''}
       <div class="npc-choices">${ch.map((c, i) => (n.focused && (c === 'yes' || c === 'no')) ? '' : `<button data-c="${esc(c)}" class="${i === this.sel ? 'sel' : ''}${c === 'shop' ? ' shop' : ''}">${c === 'shop' ? '🛒 Shop' : esc(c)}</button>`).join('')}</div>
-      <form class="npc-type"><input id="npc-in" autocomplete="off" placeholder="${this.onPad?.() ? 'X: write something' : 'Type to talk (Enter)…'}"><button type="submit">Say</button></form>`;
+      <form class="npc-type"><input id="npc-in" autocomplete="off" placeholder="${this.onPad?.() ? 'X: write something' : document.body.classList.contains('touch') ? 'Type to talk…' : 'Type to talk (Enter)…'}"><button type="submit">Say</button></form>`;
     this.el.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { const c = b.dataset.c; if (c === '__close') { this.playerSay('bye'); } else this.playerSay(c); }; });
     const f = this.el.querySelector('form'), inp = this.el.querySelector('#npc-in');
     inp.onkeydown = (e) => { e.stopPropagation(); if (e.code === 'Escape') { inp.blur(); } };
@@ -52872,7 +52874,7 @@ const buildGuide = (k, pad) => `
 <li><b>Crafting bench</b> (in the Decor tab under Workshop): build one, walk up to it and ${k ? 'press ' + k('talk') : 'tap its button'} to craft furniture kits, loot chests, gear upgrades and a glider. A kit in your backpack shows up in the Decor tab, free to place.</li>
 </ol>
 <p class="note" style="margin-bottom:6px"><b>Start with a foundation</b>, then snap walls, doorframes and window walls onto its edges. Put a door in a doorframe, rest ceilings on top of walls or pillars or out from the side of a foundation (for a deck or a balcony), then add stairs and sloped roofs. More foundations snap edge to edge, and <b>triangle foundations</b> snap onto any foundation edge, or onto each other, for angled and round-ish bases; walls and pillars fit their edges and corners too. <b>Triangle ceilings</b> go on top of walls, next to other ceilings or above a triangle foundation, so upper floors can follow the same shape.</p>
-<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap ${k ? k('buildDemolish') + (pad ? '' : ' (Remove on touch)') : 'Remove'} within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold ${k ? k('buildDemolish') : 'Remove'} to demolish it for half back. Decorations always come back whole. ${k ? `Out of build mode, aim at one of your pieces and hold ${k('talk')} to demolish it the same way. ` : ''}Buildings wear down and fall apart in about ${DECAY_HOURS} real hours, also while you're away, unless you repair them: aim at a piece in build mode and ${pad ? 'press ' + k('buildRepair') : k ? 'press <kbd>R</kbd> (<kbd>Y</kbd> on a controller)' : 'tap Repair'}. On Settler's Isle nothing wears down${RAIDS_ON ? ', but raiders can smash what you built there' : ''}. Houses that already stood on the other islands stay. Anything left without support collapses. ${k ? k('talk') + ' opens and closes doors' : 'A door opens and closes with the button that shows beside it'}.</p>
+<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap ${k ? k('buildDemolish') + (pad ? '' : ' (Remove on touch)') : 'Remove'} within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold ${k ? k('buildDemolish') : 'Remove'} to demolish it for half back. Decorations always come back whole. ${k ? `Out of build mode, aim at one of your pieces and hold ${k('talk')} to demolish it the same way. ` : ''}Buildings wear down and fall apart in about ${DECAY_HOURS} real hours, also while you're away, unless you repair them: aim at a piece in build mode and ${pad ? 'press ' + k('buildRepair') : k ? 'press <kbd>R</kbd> (<kbd>Y</kbd> on a controller)' : 'tap Repair'}. On Settler's Isle nothing wears down${RAIDS_ON ? ', but raiders can smash what you built there' : ''}. Houses that already stood on the other islands stay. Online nobody builds within 12 metres of somebody else's building, friends neither. Anything left without support collapses. ${k ? k('talk') + ' opens and closes doors' : 'A door opens and closes with the button that shows beside it'}.</p>
 </div>`;
 
 
@@ -53910,7 +53912,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.563';   // v0.7.563: nine jobs: the controller, caves, saving in Safari, new players safe from the rat
+const VERSION = '0.7.564';   // v0.7.564: Settler's Isle, pets and the farm by thumb and controller
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -54480,7 +54482,8 @@ class Menu {
           <b>Hold ${tb} on it</b>: its command wheel. ${dev === 'gamepad' ? `Point with the ${sticks().look} stick` : 'Point with the mouse'}, let go of ${tb} to pick; ${dev === 'gamepad' ? 'A' : 'a click'} opens a ▸ page; ${pb} cancels. Follow / stop following, Movement (stay, wander, return, move to), Behaviour (passive, passive flee, neutral, assist owner, aggressive), Distance (very close to very far), Rename, Pet info, Group, Let go (it leaves you for good), and Ride on an animal that can carry you.<br>
           <b>Hold ${tb} anywhere else</b>: the group wheel (follow or stay one / all, attack target, move to, all passive / neutral / assist / aggressive, recall all, also from other areas, which group hears you).<br>
           <b>Tap ${tb}</b> still talks, loots and opens doors. ${dev === 'gamepad' && !padLayout().dpadSocial ? 'To send your pets at a creature, choose Attack target in the group wheel.' : `Lock on to a creature and tap ${dev === 'gamepad' ? 'D-pad ▲' : keyOf(S.bindings, 'ping')} to send your pets at it; tap it with no lock-on and they come back.`}<br>
-          Following pets come with you up and down ladders, holes, stairs and ropes.</p></div>` },
+          Following pets come with you up and down ladders, holes, stairs and ropes.<br>
+          If one dies, its body stays for 10 minutes. Tap <b>${tb}</b> beside it with an empty soul shard in your backpack to keep its soul. Necromancer Mortis, by the dragon lords in the west of Kyra, brings it back for gold.</p></div>` },
         { html: wordHelp },
         { html: fightHelp(this.ctx) },
         // H7: how building works, which only the developer window showed
@@ -65328,7 +65331,7 @@ function mountStart(c) {
   hero.playPreview(MOUNT.sitClip, true, false, true, { fade: 8 });
   creatures.poof(c.x, c.y + 0.3, c.z, 0.7);
   sfx.play('rod_whoosh', { vol: 0.5, rate: 0.8 });
-  if (!seenTip('mount')) hud.toast(`You climb on ${petTitle(c)}. ${Math.round(mountDef(c).speed * 100 - 100)}% faster. Dodge or Interact to get off; attacking gets you off too.`, 3);
+  if (!seenTip('mount')) hud.toast(`You climb on ${petTitle(c)}. ${Math.round(mountDef(c).speed * 100 - 100)}% faster. ${input.device === 'touch' ? 'Tap Get off or Roll' : 'Dodge or Interact'} to get off; attacking gets you off too.`, 3);
 }
 function mountEnd(quiet) {
   const R = mount; if (!R) return; mount = null;
@@ -65684,9 +65687,9 @@ function petRename(c) {
   box.querySelector('[data-t]').textContent = `Name your ${(c.petRec.kind || 'pet').toLowerCase()}`;
   inp.value = c.petRec.name || '';
   sug.innerHTML = '';
-  for (const n of PET_NAMES) { const b = document.createElement('button'); b.textContent = n; b.style.cssText = "font:700 12px Georgia,serif;padding:3px 8px;border-radius:12px;border:1.5px solid #7a5a28;background:#f6ead0;color:#3a2610;cursor:pointer"; b.onclick = () => { inp.value = n; inp.focus(); }; sug.appendChild(b); }
+  for (const n of PET_NAMES) { const b = document.createElement('button'); b.textContent = n; b.style.cssText = "font:700 12px Georgia,serif;padding:3px 8px;border-radius:12px;border:1.5px solid #7a5a28;background:#f6ead0;color:#3a2610;cursor:pointer"; b.onclick = () => { inp.value = n; if (!TOUCH) inp.focus(); }; sug.appendChild(b); }
   const pad = input.device === 'gamepad';
-  box.querySelector('[data-h]').textContent = pad ? 'D-pad ◀ ▶ picks a name · X writes one · A OK · B cancel · Y clears' : 'Type a name (up to 16 letters) · Enter OK · Esc cancel';
+  box.querySelector('[data-h]').textContent = pad ? 'D-pad ◀ ▶ picks a name · X writes one · A OK · B cancel · Y clears' : TOUCH ? 'Tap a name, or the box to write one (up to 16 letters)' : 'Type a name (up to 16 letters) · Enter OK · Esc cancel';
   box.hidden = false;
   petUi.renaming = { c, box, inp, k: -1 };
   const done = (ok) => {
@@ -65703,7 +65706,7 @@ function petRename(c) {
   box.querySelector('[data-o]').onclick = () => done(true);
   box.querySelector('[data-x]').onclick = () => done(false);
   inp.onkeydown = (e) => { e.stopPropagation(); if (e.code === 'Enter') { e.preventDefault(); done(true); } else if (e.code === 'Escape') { e.preventDefault(); done(false); } };
-  if (!pad) { input.releaseLock(); setTimeout(() => inp.focus(), 30); }
+  if (!pad) { input.releaseLock(); if (!TOUCH) setTimeout(() => inp.focus(), 30); }
 }
 function petRenameFrame() {
   const R = petUi.renaming; if (!R || input.device !== 'gamepad') return;
@@ -69345,7 +69348,7 @@ function inTrouble(P) {
 function plotNote(P) {
   const why = inTrouble(P);
   if (!why || !farmContext(P)) return '';
-  return why === 'enemies' ? 'No farming with enemies near' : 'Too badly hurt to farm. Heal to half your health first';
+  return why === 'enemies' ? 'No farming with enemies near' + (heldTool.it ? `. To fight, use the ${heldTool.it.name} again: that puts it away` : '') : 'Too badly hurt to farm. Heal to half your health first';
 }
 function interaction() {
   const P = ctrl.pos;
@@ -69374,6 +69377,7 @@ function interaction() {
     } };
     return { label: 'Let go of the body', run: () => corpses.release() };
   }
+  if (!mount) { const fc = farmContext(P); if (fc && /^(Harvest|Plant|Water) /.test(fc.label) && !inTrouble(P)) return fc; }   // M49: a wolf or bear that followed you into the field took the button from the plot in front of you: "Ride" instead of "Plant"
   { const mc = mountContext(P); if (mc) return mc; }   // v0.7.344: ride your mount, get off it, or feed a creature to tame it
   const fallen = petBodyContext(P);   // L260: your dead pet's body; with a soul shard it goes before loot, it won't wait
   if (fallen && fallen.shard) return fallen;

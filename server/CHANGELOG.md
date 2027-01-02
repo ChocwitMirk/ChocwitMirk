@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.255 (2027-01-02)
+
+- With game v0.7.564 ([1601](https://github.com/ChocwitMirk/ChocwitMirk/pull/1601), [1602](https://github.com/ChocwitMirk/ChocwitMirk/pull/1602), [1599](https://github.com/ChocwitMirk/ChocwitMirk/pull/1599)): the page only. Nothing in the server's rules changed.
+
 ## 0.0.254 (2027-01-02)
 
 - Nothing hostile above ground has its home within 25 m of where new players stand ([1592](https://github.com/ChocwitMirk/ChocwitMirk/pull/1592)).
