@@ -1,0 +1,1 @@
+export default async(g,say)=>{say(await g.ev('Object.keys(GCA_GUN).map(k=>k+(GCA_GUN[k].pistol?"*":GCA_GUN[k].shoulder?"^":"")).join(" ")'));say(await g.ev('typeof CITY_WEAPONS!="undefined"?Object.keys(CITY_WEAPONS).join():"?"'))}

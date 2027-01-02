@@ -1,0 +1,2 @@
+export default async(g,say)=>{for(let i=0;i<80&&!await g.ev('gcaSkin.on&&gcaBots.prepare()&&cosmeticAnchor');i++)await new Promise(r=>setTimeout(r,150));
+say(await g.ev(`(()=>{gcaSkin.now(hero.model);const o=[];hero.model.traverse(m=>{if(m.isSkinnedMesh)o.push(m.name+':'+(m.parent.name||m.parent.type)+':'+m.geometry.attributes.position.count)});const b=hero.model.getObjectByProperty('isSkinnedMesh',true);return [b.name,b.skeleton.bones.length,o]})()`));}

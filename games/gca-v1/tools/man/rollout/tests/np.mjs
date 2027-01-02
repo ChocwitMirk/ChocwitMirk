@@ -1,0 +1,2 @@
+export default async(g,say)=>{for(let i=0;i<80&&!await g.ev('gcaSkin.on');i++)await new Promise(r=>setTimeout(r,150));
+say(JSON.stringify(await g.ev(`(()=>{const P=gcaMan.S.parts.body.geometry.attributes.position,o={};for(let i=0;i<P.count;i++){const y=P.getY(i),x=P.getX(i),z=P.getZ(i);if(y<.96||y>1.1)continue;const a=Math.round(Math.atan2(x,z)*4/Math.PI);if(a<0||a>4)continue;const k=(Math.round(y*66.7)/66.7).toFixed(3);o[k]=o[k]||{};const r=Math.hypot(x,z);const q=o[k][a]=o[k][a]||[9,0];q[0]=Math.min(q[0],+r.toFixed(3));q[1]=Math.max(q[1],+r.toFixed(3));}return o})()`)))}

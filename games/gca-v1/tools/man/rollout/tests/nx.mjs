@@ -1,0 +1,13 @@
+// story mode, live: fake sound clock that follows the game's clock
+export default async(g,say)=>{
+await g.ev('{const n=document.getElementById("pname");n.value="Tester";gcaHome.S;settings.data.gcaMatch=Object.assign(settings.data.gcaMatch||{},{mode:"story",who:"bots"});gcaHome.refresh();gcaHome.play();}0');
+for(let i=0;i<90;i++){await g.ru(24);if(i>6&&await g.ev('hud.started&&!gcaHome.on&&!gcaDrop.on&&ctrl.grounded'))break;}
+say('town',await g.ev('({story:gcaFolk.S.story,t:gcaFolk.S.t,next:gcaFolk.S.next,ctx:!!sfx.ctx,free:hud.started})'));
+// voice stand-in: same class, clock = game clock
+await g.ev(`{const V=gcaFolk.Voice.prototype;Object.defineProperty(V,'at',{get(){return this.on?this.pos+(performance.now()-this.t0)/1000:this.pos}});V.play=function(){if(this.on)return false;this.t0=performance.now();this.on=true;this.end=null;return true};V.stop=function(to){if(!this.on)return;this.pos=to!==undefined?to:this.at;this.on=false};const T=V.tick;V.tick=function(p,dt){if(!this.on)return;const a=this.at;if(this.end&&a>=this.end[0]){this.stop(this.end[1]);return}if(a>=this.len-.05)this.stop(this.len)};}0`);
+await g.ev(`window.near=(x,y,z,d,a,h,u,f)=>{const c=new THREE.PerspectiveCamera(f,1280/800,.05,900);c.position.set(x+Math.sin(a)*d,y+h,z+Math.cos(a)*d);c.lookAt(x,y+u,z);c.updateMatrixWorld(true);const o=new THREE.Vector2();renderer.getSize(o);renderer.setSize(1440,900,false);renderer.shadowMap.needsUpdate=true;renderer.render(scene,c);const s=renderer.domElement.toDataURL('image/jpeg',.94);renderer.setSize(o.x,o.y,false);return s};0`);
+const st=()=>g.ev(`{const p=gcaFolk.now;if(!p)({t:+gcaFolk.S.t.toFixed(1),made:Object.keys(gcaFolk.S.made),next:gcaFolk.S.next[0]});else{if(p.f.v)p.f.v.buf=1;({k:p.folk,mode:p.mode,d:+Math.hypot(p.x-ctrl.pos.x,p.z-ctrl.pos.z).toFixed(1),y:+(p.y-ctrl.pos.y).toFixed(2),v:p.f.v&&[p.f.v.on,+p.f.v.at.toFixed(1)],stuck:+p.f.stuck.toFixed(1),cool:p.f.cool,done:p.f.done,dog:p.f.dog&&+Math.hypot(p.f.dog.x-p.x,p.f.dog.z-p.z).toFixed(2)})}}`);
+await g.ev('if(!sfx.ctx)sfx.ctx={currentTime:0,decodeAudioData:async()=>1};0').catch(e=>say('ctx',e.message));
+for(let i=0;i<30;i++){await g.ru(30);const q=await st();if(q.v&&q.v[0])break}
+await g.ev('window.Q=gcaFolk.now;0');await g.ev('Q.f.v.stop(99);ctrl.pos.x+=0;0');await g.ev('{let a=gcaFolk._spot();window.PP=Q.x;{let b;for(let i=0;i<300;i++){const t=Math.random()*6.283,x=Q.x+Math.sin(t)*30,z=Q.z+Math.cos(t)*30,y=cityPedestrians.safe(x,z);if(y!==null&&cityPedestrians.zoneAt(x,z)==="walk"){b=1;ctrl.pos.x=x;ctrl.pos.z=z;ctrl.pos.y=y;break}}};gcaFolk.S.t=2}0');for(let k=0;k<25;k++){await g.ru(60);const q=await st();if(k%6==0)say(k,q);if(q.k!=='flood'&&q.k){say('next one',k,q,await g.ev('!!(Q.f.dog&&Q.root.parent)'));break}}
+}

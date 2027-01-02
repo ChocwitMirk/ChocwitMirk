@@ -1,0 +1,2 @@
+export default async(g,say)=>{for(let i=0;i<60&&!await g.ev('gcaBots.prepare()');i++)await new Promise(r=>setTimeout(r,200));
+say(await g.ev(`(()=>{const C=__M["app/view/clothes.js"],p=gcaBots.body(gcaBots.deal(1)[0]),o={};for(const q of ['dd-tee','dd-tank','dd-long','dd-leather','dd-pants','dd-shorts','dd-shoes']){const t=Date.now();for(let k=0;k<2;k++)C.cutPiece(p.body,q,p.body.userData.fullIndex);o[q]=(Date.now()-t)/2;}const L=gcaBots.deal(20),t=Date.now();L.forEach(l=>gcaBots.body(l));o.dress20=Date.now()-t;return 'TIME '+JSON.stringify(o)})()`))}

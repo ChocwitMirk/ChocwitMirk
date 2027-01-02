@@ -1,0 +1,4 @@
+// how long until new police are there
+export default async(g,say)=>{await g.ev('{const n=document.getElementById("pname");n.value="Tester";gcaHome.play();}0');
+for(let i=0;i<90;i++){await g.ru(24);if(i>6&&await g.ev('hud.started&&!gcaHome.on&&!gcaDrop.on&&ctrl.grounded'))break;}
+say(await g.ev(`(async()=>{for(let i=0;i<200&&!gcaSkin.on;i++)await new Promise(r=>setTimeout(r,100));for(let i=0;i<260;i++){gcaBody.tick(1/60);if(i%10===0)await new Promise(r=>setTimeout(r,5))}const CP=[gcaPolice.spawnCop(5,'chase'),gcaPolice.spawnCop(6,'chase'),gcaPolice.spawnCop(7,'chase',true),gcaPolice.spawnCop(7,'chase')],T=Date.now(),seen=CP.map(()=>0);let w=0,n=0;const out=[];for(;n<400&&seen.some(x=>!x);n++){const a=Date.now();gcaBody.tick(1/60);const e=Date.now()-a;w=Math.max(w,e);CP.forEach((c,i)=>{if(!seen[i]&&c.model.visible&&gcaSkin.of(c.model)&&gcaSkin.of(c.model).sig){seen[i]=n;out.push([i,n,Date.now()-T,w])}});await new Promise(r=>setTimeout(r,10))}return out})()`));}
