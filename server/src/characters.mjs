@@ -5,7 +5,7 @@
 // What a character owns and has learned is `character.data.inv`, the same shape as the game's own save, so the game's
 // Inventory class can work on it. The experience in there is the real one: `xp` and `level` are copied from it on save.
 
-import { inUse, takeBack } from './players.mjs';
+import { ferryOf, inUse, takeBack } from './players.mjs';
 import { accountForToken, confirmPassword, fail, madeBefore, rememberMade, requireAccount } from './accounts.mjs';
 
 export const MAX_CHARACTERS = 10;
@@ -194,6 +194,7 @@ export function syncSession(session, ctx) {
   if (session.area) c.area = session.area;
   if (p && [p.x, p.y, p.z].every(Number.isFinite)) { c.x = p.x; c.y = p.y; c.z = p.z; if (Number.isFinite(p.yaw)) c.yaw = p.yaw; }
   readProgress(c, ctx);
+  const ferry = ferryOf(session); if (ferry) (c.data ||= {}).ferry = ferry; else if (c.data) delete c.data.ferry;   // M46: on a turtle's back
   return c;
 }
 /** Save the character of one player in the world. */
