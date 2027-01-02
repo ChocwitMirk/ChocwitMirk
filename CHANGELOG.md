@@ -1,4 +1,4 @@
-## 2027-01-01 20:00 ET · Claude · GCA V1 v1.0.297: Amsterdam is solid and has its own race course
+## 2027-01-01 20:00 ET · Claude · GCA V1 v1.0.299: Amsterdam is solid and has its own race course
 Owner: "the amsterdam track level needs to be a racetrack as well as a first person shoot level, the ground on that level isnt solid tho in a lot of places causing the characters to fall down through the map"
 - **Nobody falls through Amsterdam any more.** 31% of the play area had nothing to stand on: the canals, the river, the gaps round the town, the tram line and hairline cracks in the streets. Canals and river are now ankle deep, and you can jump out of them onto the quay. The tram line has a deck.
 - **New race course, Amsterdam Drift** (Racing, Course): 886 m a lap. Down the quay, through the tulip field, through the museum passage, over the canal bridge, round the south side and back along the canal. The course is raced on the same map at twice its size, so that the streets are wide enough for eight cars. A car that lands in a canal is put straight back on the road. The map is still there for every shooting mode, at its usual size.
@@ -6,7 +6,18 @@ Owner: "the amsterdam track level needs to be a racetrack as well as a first per
 - How: `GCA_GROUND` and `gcaSolidGround` add the ground when the map loads, `GCA_RMAPS` is a match map at another size for a race, and a course in `GCA_TRACKS` can have `arena`.
 - Files: `games/gca-v1/index.html`, `games/gca-v1/assets/maps/amsterdam.glb`, `amsterdam.webp`, `race-amsterdam.webp` (new), `CHANGELOG.md`.
 - Checked headless: 2.8 million points of the play area before and after (891,364 without ground, now none), a minute of random running and jumping before and after, getting out of every canal in 8 directions, Team Deathmatch with 11 bots, bots put in the canals, whole races with sports cars, monster trucks and mixed cars, a car put in the canal, a race as the host and as a second player, The Ring and Planet Grand Tour afterwards, and the course menu. Not tested: a real phone or controller, real people playing, a night race by eye.
-- Built on v1.0.294. Rollback revision: `42a25d6`. Branch `claude/gca-v1.0.297-amsterdam`.
+- Built on v1.0.295. Rollback revision: `f98364a`. Branch `claude/gca-v1.0.297-amsterdam`.
+
+## 2027-01-01 20:30 ET · Claude · GCA V1 v1.0.295: every car modelled anew in one style
+CM: "they just need to look a little less cheap. I want all of the cars to look better and have a simlar art style."
+- **All 18 car models are new** (street cars, police, van, box truck, pickup, the five neon cars): a shoulder line and hollow doors, a nose and tail that curve, lamps, grilles and bumpers set into the body, real pillars with the glass behind them, seats showing through it, deep wheels with brake discs, and lacquered paint.
+- **The jeep, Ironhide pickup, green pickup, both monster trucks and the cement mixer** were uploads in a style of their own. They are now built the same way as the rest, in their own colors and with their flames, roof lamps, springs, drum and bull bar. The uploaded files stay in `assets/vehicles`, unused.
+- **Far away cars** (about 40 m) draw a simpler shape, so all cars together cost a little less to draw than before (684k triangles against 773k in the same spot). Phones get a lighter version.
+- Unchanged: the tank, the motorcycles, the fire truck, bulldozer, excavator and forklift, how cars look when damaged, and how they drive.
+- How: `gcaCarKit` (SHAPES, `solid`, `paintCar`, `CarMesh`). `userData.far` holds the simple shape's triangles; `gcaWheels` and `gcaCarDoor` know about it.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: wheels and both front doors found on all 18, five of them driven, repainting, a police car with its lights, night, phone settings, no page errors. Not tested: a real phone, online, by hand.
+- Rollback revision: `42a25d6` (v1.0.294). Branch `claude/gca-v1.0.295-cars`.
 
 ## 2027-01-01 18:18 ET · Claude · GCA V1 v1.0.294: Versus in God Mode, 2 to 4 teams
 CM: "the "god mode" should have a verses game where the city is half blue people and half red people. (up to 4 teams, will split city between each team evenly)"
