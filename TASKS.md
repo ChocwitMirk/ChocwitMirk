@@ -21,7 +21,7 @@ game plays (balance, prices, rules, new features) and still runs CM's server.
 - **Since January 2, 2027, this no longer holds for Tim:** CM asked for jobs for him, M37 to M52, [further down](#tim-six-jobs-from-january-2-2027). For everybody else it stays as it is.
 - **Please start nothing new for Looting Legends until the next lead gives it to you.** What you have already begun, finish it, push it and say in your pull request how far it is.
 - **The website has v0.7.565** since January 2: M37 to M44, M46, M48, M49, M51 to M55, M57, M60 and M64. Nothing handed in for Looting Legends is waiting.
-- CM's own server still runs v0.7.513. A build of v0.7.561 was asked for on December 30 and is ready to install ("What runs where").
+- CM's own server runs v0.7.561 since January 1.
 - **For the next lead:** [HANDOVER.md](HANDOVER.md) is your page. Below is where everybody stands, with nothing handed out.
 
 | Who | Where they stand | Not started, for the next lead to give out or drop |
