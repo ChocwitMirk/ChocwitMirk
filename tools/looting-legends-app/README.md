@@ -24,4 +24,4 @@ The folder in `out/` is the app: zip it, unpack it anywhere, start `Looting Lege
 2. **The folder of the saves:** `%APPDATA%\Looting Legends` on Windows, whatever the version and wherever the app lies. A new version replaces only the app's own folder.
 3. **No Node in the page**, no preload, no bridge. A server's page is somebody else's page: it can't reach the saved games, the disk or other programs. Links open in the normal browser.
 
-Saved games of the website stay in the browser. To take one along: **Save to a file** there, **Load from a file** in the app.
+Saved games of the website stay in the browser. To take one along: **Access Account**, then **Save to a file** there and **Load from a file** in the app.
