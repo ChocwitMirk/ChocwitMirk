@@ -5939,7 +5939,7 @@ class Appearance {
           '#include <begin_vertex>\n\ttransformed += fatDir * ( uFat * fatMask );' + (isBody ? '\n\ttransformed -= fatDir * tuck;\n\tvUnder = under;\n\tvUnder2 = under2;\n\tvNeckY = position.y;\n\tvBp = position;' : ''));
         if (isBody) {
           sh.uniforms.uSkin = u.uSkin; sh.uniforms.uSkinOn = u.uSkinOn; sh.uniforms.uUnder = u.uUnder; sh.uniforms.uUnder2 = u.uUnder2;
-          sh.fragmentShader = 'uniform vec3 uSkin;\nuniform float uSkinOn;\nuniform vec3 uUnder;\nuniform vec3 uUnder2;\nvarying float vUnder;\nvarying float vUnder2;\nvarying float vNeckY;\n' + gcaBody.RELIEF + sh.fragmentShader.replace(
+          sh.fragmentShader = 'uniform vec3 uSkin;\nuniform float uSkinOn;\nuniform vec3 uUnder;\nuniform vec3 uUnder2;\nvarying float vUnder;\nvarying float vUnder2;\nvarying float vNeckY;\n' + gcaBody.SKIN + gcaBody.RELIEF + sh.fragmentShader.replace(
             '#include <map_fragment>',
             `#include <map_fragment>
             {
@@ -5947,15 +5947,20 @@ class Appearance {
               float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
               float d = length( c / max( l, 1e-4 ) - vec3( ${SKIN_CHROMA.x}, ${SKIN_CHROMA.y}, ${SKIN_CHROMA.z} ) );
               float m = ( 1.0 - smoothstep( 0.15, 0.35, d ) ) * smoothstep( 0.03, 0.08, l ) * uSkinOn;
-              { float nb = smoothstep( .67, .72, vNeckY ) * step( vNeckY, 1.045 ) * uSkinOn; l = mix( l, ${SKIN_LUM.toFixed(4)}, nb ); m = max( m, nb ); bdEven = m; }   // v1.0.302: bright scratches in the picture of the skin, on the neck and the chest
+              { float nb = max( smoothstep( .67, .72, vNeckY ) * step( vNeckY, 1.045 ), 1. - smoothstep( .22, .4, d ) ) * uSkinOn; l = mix( l, ${SKIN_LUM.toFixed(4)}, nb ); m = max( m, nb ); bdEven = m; }   // v1.0.302: bright scratches in the picture of the skin, on the neck and the chest
               diffuseColor.rgb = mix( c, uSkin * ( l / ${SKIN_LUM.toFixed(4)} ), m );
-              bdHi = bdRelief( vBp ) * ( 1. - clamp( vUnder + vUnder2, 0., 1. ) ); { float ao = clamp( bdAo, 0., 1. ) * ( 1. - clamp( vUnder + vUnder2, 0., 1. ) ); diffuseColor.rgb *= clamp( 1. + bdHi * 6., .92, 1.04 ) * pow( vec3( .5, .33, .26 ), vec3( ao ) ); }   // v1.0.313
+              bdHi = bdRelief( vBp ) * ( 1. - clamp( vUnder + vUnder2, 0., 1. ) ); { float ao = clamp( bdAo, 0., 1. ) * ( 1. - clamp( vUnder + vUnder2, 0., 1. ) ); { float ax = abs( vBp.x ), rd = .5 * bdG( length( vec3( ax - .396, vBp.y - .9495, ( vBp.z + .06 ) * .6 ) ), .035 ) + .35 * bdG( length( vec2( ax - .145, vBp.y - .35 ) ), .05 ) * step( 0., vBp.z ) + .18 * smoothstep( .48, .62, ax ) + .12 * smoothstep( .93, 1., vBp.y );
+                bool hd = vBp.y > 1.045; skTone( diffuseColor.rgb, hd ? vBp * .5 : vBp, hd ? .05 : rd, hd ? 1. : bdEven );
+                float sh1 = smoothstep( .41, .46, ax ) * step( .8, vBp.y ) + ( 1. - smoothstep( .26, .31, vBp.y ) ); if ( sh1 > 0. && ! hd ) { float px = length( fwidth( vBp ) ), nr = 1. - smoothstep( .0005, .0013, px ), an = ax > .4 && vBp.y > .8 ? atan( vBp.y - .9495, vBp.z + .0135 ) : atan( vBp.x, vBp.z ), al = ax > .4 && vBp.y > .8 ? ax : vBp.y; if ( nr > 0. ) { float h1 = skN( vec3( an * 46. + al * 30., al * 62., 3. ) ), h2 = skN( vec3( an * 52. - al * 38., al * 55., 9. ) ); diffuseColor.rgb *= 1. - .13 * nr * bdEven * sh1 * ( smoothstep( .80, .92, h1 ) + smoothstep( .82, .92, h2 ) ); } }
+                bdHi += skPore; }
+              diffuseColor.rgb *= clamp( 1. + bdHi * 6., .92, 1.04 ) * pow( vec3( .5, .33, .26 ), vec3( ao ) ); }   // v1.0.313
               // undergarment painted on by the worn outfit (keeps the body's shading)
               diffuseColor.rgb = mix( diffuseColor.rgb, uUnder * clamp( l / ${SKIN_LUM.toFixed(4)}, 0.55, 1.1 ), clamp( vUnder, 0.0, 1.0 ) );
               diffuseColor.rgb = mix( diffuseColor.rgb, uUnder2 * clamp( l / ${SKIN_LUM.toFixed(4)}, 0.55, 1.1 ), clamp( vUnder2, 0.0, 1.0 ) );
             }`);
           sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = mix( roughnessFactor, .49, bdEven );').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n\tmetalnessFactor *= 1. - bdEven;')   // v1.0.313: the seams in the skin's pictures showed as scratches
             .replace('#include <normal_fragment_maps>', 'vec3 bdN = normal;\n#include <normal_fragment_maps>\n\tnormal = normalize( mix( normal, bdN, bdEven ) );\n' + gcaBody.BUMP('bdHi', 'vBp', '1.'));
+          gcaBody.SOFT(sh);
           window.gcaInk.shader(sh, u);   // v1.0.140
         }
       };
@@ -6039,12 +6044,12 @@ const gcaTrim = (() => {
   const KIND = { tee: 1, tank: 2, long: 3, flannel: 4, hoodie: 5, vest: 6, leather: 7, bomber: 8, pants: 9, shorts: 10, briefs: 11, shoes: 12, shirt: 13, plain: 14 };
   const OF = { shirt: 'shirt', pants: 'pants', shoes: 'shoes' };   // the sewn clothes
   const GLSL = `
-varying vec3 vCl; uniform sampler2D uPt; uniform vec4 uPb; uniform float uPx; uniform sampler2D uPj; uniform vec4 uPk; uniform float uCk; uniform vec3 uCt; uniform float uCb; float clH; float clMetal; float clIn1;
+varying vec3 vCl; varying vec3 vSh; uniform sampler2D uPt; uniform vec4 uPb; uniform float uPx; uniform sampler2D uPj; uniform vec4 uPk; uniform float uCk; uniform vec3 uCt; uniform float uCb; float clH; float clMetal; float clIn1;
 float clAA( float d ) { return max( fwidth( d ), 1e-5 ); }
 float clLine( float d, float w ) { float a = clAA( d ); return ( 1. - smoothstep( w - a, w + a, abs( d ) ) ) * min( 1., w * 2.5 / a ); }
 float clIn( float d ) { float a = clAA( d ); return smoothstep( -a, a, d ); }
 float clBox( vec2 p, vec2 b, float r ) { vec2 q = abs( p ) - b + r; return r - length( max( q, 0. ) ) - min( max( q.x, q.y ), 0. ); }
-float clCrew( vec3 p ) { float b = clamp( .5 - p.z * 12., 0., 1. ); return .978 + .022 * b + pow( min( abs( p.x ), .2 ) / .13, 2.6 ) * .085 - p.y; }   // a crew neckline, as crew() in the wardrobe
+float clCrew( vec3 p ) { float b = clamp( .5 - p.z * 12., 0., 1. ), a = .992 + .022 * b - p.y, r = ( length( vec2( p.x / .116, ( p.z + .012 ) / .118 ) ) - 1. ) * .116; return .5 * ( a + r + sqrt( ( a - r ) * ( a - r ) + .0001 ) ); }   // a crew neckline, as crew() in the wardrobe
 float clFo;
 float clWave( float a ) { a = .5 + .5 * sin( a ); return a * a * ( 3. - 2. * a ) - .5; }
 // v1.0.313: the folds cloth falls into: where it hangs over the belt, at elbows, armpits and knees, and stacked on the shoes. Height in metres
@@ -6062,8 +6067,8 @@ float clFold( vec3 p, bool arm, bool top ) {
     h += .0055 * clWave( d * 9. + w * 2.5 + sd ) * smoothstep( .035, .07, q ) * ( 1. - smoothstep( .08, .14, q ) ) * ( 1. - smoothstep( .925, .96, y ) ) * smoothstep( -.5, 0., .9 - y + 2. * ( .215 - x ) );
   } else {
     float l = x - .0924 - .1 * clamp( ( .545 - y ) / .417, 0., 1. ), a = atan( l, z ), bk = .6 - .4 * cos( a );
-    h += .0075 * clWave( y * 190. + 1.2 * sin( a * 2. + sd ) + w * 2. ) * exp( - pow( ( y - .345 ) / .045, 2. ) ) * bk;
-    h += .0085 * clWave( y * 205. + 1.5 * sin( a + sd * 2. ) + .7 * sin( a * 3. + 1. ) + w * 2. ) * ( 1. - smoothstep( .15, .215, y ) ) * smoothstep( .085, .11, y );
+    h += .0050 * clWave( y * 105. + 2.1 * sin( a + sd + .6 ) + .8 * sin( a * 2. + sd ) + w * 2.4 ) * exp( - pow( ( y - .335 ) / .05, 2. ) ) * bk * ( .55 + .45 * sin( a * 1. + 2.2 + sd ) );
+    h += .0070 * clWave( y * 125. + 2.4 * sin( a + sd * 2. ) + .9 * sin( a * 2. + 1. ) + w * 2.4 ) * ( 1. - smoothstep( .13, .23, y ) ) * smoothstep( .055, .125, y ) * ( .6 + .4 * sin( a + 1. + sd ) );
     float q = length( vec2( x - .015, y - .525 ) ), d = atan( y - .525, x );   // whiskers from the crotch to the hips
     h += .0052 * clWave( d * 7.5 + w * 3.4 + sd * 1.3 ) * smoothstep( .04, .085, q ) * ( 1. - smoothstep( .1, .17, q ) ) * smoothstep( -.5, -.1, d ) * ( 1. - smoothstep( .7, 1.15, d ) );
   }
@@ -6131,13 +6136,30 @@ void clPaint( inout vec3 c ) {
     }
   } else if ( uCk < 11.5 ) {
     if ( uCk < 10.5 ) {                        // trousers and shorts: fly, front pockets, back pockets, side seams, hems
-      float hem = uCk > 9.5 ? .38 : .085, l = clLine( y - hem - .017, .0012 ) + .9 * clLine( y - hem - .021, .0009 );
+      float hem = uCk > 9.5 ? .38 : .058 + .066 * smoothstep( - .03, .08, z ), l = clLine( y - hem - .017, .0012 ) + .9 * clLine( y - hem - .021, .0009 );
       if ( front ) {
         float fy = max( .60 - y, 0. ), f = clLine( p.x - .024 + fy * fy * 14., .0011 ) * step( .575, y ); f = max( f, clLine( p.x, .0011 ) * step( .56, y ) );
         float q = length( vec2( x - .235, ( y - .70 ) * .9 ) ) - .088; l += f + clLine( q, .0015 ) * step( .56, y ) + .6 * clLine( q - .006, .0009 ) * step( .56, y );
       } else { float q = clBox( vec2( x - .098, y - .585 ), vec2( .046, .045 ), .012 ); l += clLine( q, .0012 ) + .8 * clLine( y - .612, .0011 ) * clIn( q ); clH += .0014 * clIn( q ); }
       float side = clLine( z + .006, .0012 ) * step( .17, x ); l += side; l = clamp( l, 0., 1. ); s -= .3 * l; clH -= .0014 * l;
-    } else { float l = clLine( y - .665, .0012 ); s -= .15 * l; if ( front ) { float f = clLine( x - .035 - .25 * max( .62 - y, 0. ), .0012 ) * step( .5, y ); s -= .15 * f; } }
+    } else { float hm = y - .4685, dsh = smoothstep( .3, .5, abs( fract( ( p.x + p.z + y * .9 ) * 130. ) - .5 ) * 2. ), e = 0., st = clLine( hm, .0009 ) * dsh; e = clLine( hm + .003, .0012 ) * .6;
+      float q = .62 - y, px = x - ( .045 + .10 * q - 1.3 * max( q - .07, 0. ) * max( q - .07, 0. ) * 8. ); if ( front ) { e += clLine( px, .0012 ) * step( .5, y ); st = max( st, max( clLine( px - .0045, .0009 ), clLine( px + .0045, .0009 ) ) * dsh * step( .5, y ) ); }
+      e = clamp( e, 0., 1. ); s -= .20 * e + .17 * st; clH -= .0013 * e + .0009 * st; clH += .0012 * clIn( .4685 - y );
+      s *= .955 + .05 * sin( p.x * 1500. + sin( y * 900. ) * 2. ) * sin( y * 1400. + sin( p.x * 700. ) * 2. ); }
+  } else if ( vSh.x > .5 ) {                   // the sneaker, by piece
+    float k = vSh.x, lx = vSh.y, w = vSh.z, ax = abs( lx );
+    if ( k < 1.5 ) { c = vec3( .9, .895, .88 ); clH += .0005 * sin( ( lx + w ) * 1100. + sin( y * 900. ) * 2. ) * sin( y * 1200. + sin( ( lx - w ) * 800. ) * 2. ) * step( y, .03 ); float g = clLine( y - .0315, .0011 ); s -= .22 * g; clH -= .0016 * g; float rb = clLine( y - .0085, .0009 ); s -= .14 * rb; clH -= .001 * rb; }
+    else if ( k < 2.5 ) {
+      float cap = w - .163 + 9. * lx * lx, mud = .060 - .010 * smoothstep( .0, .12, w ) - y, heel = min( - .040 - w + .55 * ( y - .05 ), .128 - y ), eye = min( min( .060 - ax, ax - .024 ), min( w - .052, .166 - w ) ), side = min( min( .050 - w + .9 * ( y - .05 ), w + .028 - .9 * ( y - .05 ) ), .126 - y );
+      float pan = max( max( clIn( mud ), clIn( heel ) ), clIn( eye ) * step( .06, y ) ); clH += .0026 * pan;
+      float ln = max( max( clLine( cap, .0011 ), clLine( mud, .0011 ) ), max( clLine( heel, .0011 ), clLine( eye, .0011 ) * step( .06, y ) ) ); s -= .34 * ln; clH -= .0012 * ln;
+      float dash = smoothstep( .3, .5, abs( fract( ( w + y * .8 + lx * .35 ) * 165. ) - .5 ) * 2. ), st = max( max( clLine( mud - .0052, .0008 ), clLine( heel - .0052, .0008 ) ), max( clLine( eye - .005, .0008 ) * step( .06, y ), clLine( cap + .005, .0008 ) * step( .06, y ) ) ) * dash; c = mix( c, c * 1.35 + .05, st * .75 ); clH += .001 * st;
+      float hole = length( vec2( ax - .0395, mod( w - .0625, .0190 ) - .0095 ) ) - .0044; if ( w > .064 && w < .158 ) { float ho = 1. - clIn( hole ), rg = clLine( hole - .0012, .0012 ); s -= .6 * ho * clIn( eye ); c = mix( c, vec3( .75, .66, .58 ), rg * .7 * clIn( eye ) ); clH += .0012 * rg; }
+      if ( w > 9. ) { vec2 v = mod( vec2( lx, w - .004 ), .0115 ) - .00575; s -= .5 * ( 1. - clIn( length( v ) - .0015 ) ) * step( w, .2 ) * step( ax, .03 ); }   // breathing holes
+      c *= .90; clH += .0005 * ( sin( p.x * 900. + sin( y * 760. ) * 2. ) * sin( p.z * 870. + sin( p.x * 640. ) * 2. ) );   // grain
+    } else if ( k < 3.5 ) { float l = clLine( y - .197, .0011 ); s -= .2 * l; clH -= .001 * l; s *= .93; }
+    else if ( k < 4.5 ) { c = uCt; clH += .0006 * sin( lx * 1900. ) * sin( w * 1700. ); }
+    else c = mix( c * .55, vec3( .12 ), .3 );
   } else {                                     // shoes: rubber sole, toe cap, tongue and laces
     float lx = x - .2 - .3 * ( z - .05 ), sole = clIn( .04 - y ), lip = clLine( y - .04, .0022 ); c = mix( c, vec3( .9, .9, .87 ), sole ); s -= .3 * lip; clH -= .002 * lip; s -= .16 * sole * clLine( y - .016, .0012 );
     float cap = clLine( length( vec2( lx, z - .115 ) ) - .098, .0014 ) * step( .165, z ) * ( 1. - sole ); s -= .26 * cap; clH -= .0014 * cap;
@@ -6155,7 +6177,7 @@ void clPaint( inout vec3 c ) {
     float b = clamp( .5 - z * 12., 0., 1. ), d = min( .905 + .03 * b + pow( x / .112, 4. ) * .075 - y, .2 + max( 0., .868 - y ) * 1.6 - x ), e = clLine( d - .011, .0011 ); s -= .3 * e; clH -= .0013 * e; clH += .0016 * clIn( .011 - d );
   }
   if ( uPb.x > 0. && front && ! arm ) {          // v1.0.302: the picture is printed into the cloth (it was a stiff sheet on top that the shirt poked through)
-    vec2 q = vec2( p.x - uPx, y - uPb.z ); vec4 pt = texture2D( uPt, q / uPb.xy + .5 ); float m = pt.a * ( uPb.w > 1.5 ? step( abs( q.x ), uPb.x * .5 ) * step( abs( q.y ), uPb.y * .5 ) : smoothstep( 0., .0035, clBox( q, uPb.xy * .485, .016 ) ) ); c = mix( c, pt.rgb, m * .97 );
+    float wh = uPb.w > 1.5 ? uPb.y : min( uPb.y, .2 ); vec2 q = vec2( p.x - uPx, y - uPb.z ); vec4 pt = texture2D( uPt, vec2( q.x / uPb.x + .5, ( q.y + wh * .5 ) / uPb.y ) ); float m = pt.a * ( uPb.w > 1.5 ? step( abs( q.x ), uPb.x * .5 ) * step( abs( q.y ), uPb.y * .5 ) : smoothstep( 0., .0035, clBox( q, vec2( uPb.x, wh ) * .485, .016 ) ) ); c = mix( c, pt.rgb, m * .97 );
   }
   if ( top && ! plain && ( uCk < 1.5 || uCk > 2.5 && uCk < 5.5 || uCk > 7.5 ) ) { float j = clLine( x - .245, .0015 ) * step( .82, y ); s -= .3 * j; clH -= .0016 * j; }   // v1.0.302: the seam where the sleeve is sewn on
   if ( uPk.x > 0. && ! front && ! arm ) { vec2 q = vec2( - p.x, y - uPk.z ); vec4 pt = texture2D( uPj, q / uPk.xy + .5 ); c = mix( c, pt.rgb, pt.a * step( abs( q.x ), uPk.x * .5 ) * step( abs( q.y ), uPk.y * .5 ) * .97 ); }
@@ -6174,7 +6196,7 @@ void clPaint( inout vec3 c ) {
     const u = { uCk: { value: 0 }, uCt: { value: new THREE.Color(0xcccccc) }, uCb: { value: 0 }, uPt: { value: null }, uPb: { value: new THREE.Vector4() }, uPx: { value: 0 }, uPj: { value: null }, uPk: { value: new THREE.Vector4() } }; UNI.set(mat, u); mat.userData.gcaTrim = true;
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
-      sh.vertexShader = 'varying vec3 vCl;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvCl = position;');
+      sh.vertexShader = 'attribute vec3 clShoe;\nvarying vec3 vSh;\nvarying vec3 vCl;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvCl = position; vSh = clShoe;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <color_pars_fragment>', '#include <color_pars_fragment>\n' + GLSL).replace('#include <color_fragment>', '#include <color_fragment>\n\tclPaint( diffuseColor.rgb );')
         .replace('#include <map_fragment>', `#ifdef USE_MAP
 	{ // v1.0.302: in metres, from the middle of the front (or back) to the side seams, and from the hips into the legs without a break.
@@ -6379,7 +6401,7 @@ const side = (n) => n.replace(/(?:[._])?[LR]$/, '');
 const NECKLINE = 0.85;        // v0.7.89: the shirt comes up to where the skin is mostly the head's
 // v1.0.302: a crew neck: low enough in front to show its collar, up to the crease under the head at the sides
 // (v1.0.313: lower beside the neck, where the cloth stood up round it, and over the top of the shoulders, which rise when he runs)
-const neckTop = x => { const t = Math.min(1, Math.max(0, (Math.abs(x) - .12) / .035)); return 1.032 + .032 * t * t * (3 - 2 * t); }, crew = (x, y, z) => Math.min(neckTop(x) - y, 0.978 + 0.022 * Math.min(1, Math.max(0, 0.5 - z * 12)) + Math.pow(Math.min(Math.abs(x), 0.2) / 0.13, 2.6) * 0.085 - y);
+const neckTop = x => { const t = Math.min(1, Math.max(0, (Math.abs(x) - .12) / .035)); return 1.032 + .032 * t * t * (3 - 2 * t); }, crew = (x, y, z) => { const a = 0.992 + 0.022 * Math.min(1, Math.max(0, 0.5 - z * 12)) - y, r = (Math.hypot(x / 0.116, (z + 0.012) / 0.118) - 1) * 0.116; return Math.min(1.085 - y, 0.5 * (a + r + Math.sqrt((a - r) * (a - r) + 0.0001))); };   // v1.0.NEXT: a ring round the neck (it was a wide scoop that ended in two points on the shoulders)
 const SHOE_TOP = HEM + 0.01;  // v0.7.81 (owner's sketch): low shoes; the trousers come down over them
 function field(part, x, y, head, foot, z = 0) {
   x = Math.abs(x);
@@ -6388,8 +6410,8 @@ function field(part, x, y, head, foot, z = 0) {
     // v0.7.89 (owner's paint-over): a round neckline that meets the head, not a square notch over the neck
     return Math.min(y - WAIST, SLEEVE - x, crew(x, y, z));   // v1.0.302: a smooth round neckline (by the head's bone weights it was ragged)
   }
-  if (part === 'pants') return Math.min(BELT - y, y - HEM, 0.5 - foot);
-  if (part === 'shoes') return Math.max(foot - 0.42, SHOE_TOP - y);   // the foot, tucked a little under the trouser hem
+  if (part === 'pants') return Math.min(BELT - y, EXTRA_PARTS['dd-pants'].field(x, y, z, head, foot));   // v1.0.NEXT: cut like the wardrobe's trousers
+  if (part === 'shoes') return 0.158 - y;   // the foot, tucked a little under the trouser hem
   return -1;
 }
 function hemShade(part, x, y, g) {
@@ -6466,6 +6488,7 @@ function snapCut(P, F, idx, moved) {
 
 /** cut one piece of clothing out of the body mesh. Returns a geometry in the body's bind space, or null. */
 function cutPiece(body, part, fullIndex) {
+  if (partLike(part) === 'shoes') return sneaker(body);   // v1.0.NEXT
   const g = body.geometry, P = g.attributes.position, N = g.attributes.normal, J = g.attributes.skinIndex, W = g.attributes.skinWeight;
   if (!P || !J || !W) return null;
   const n = P.count, F = vertexField(body, part);
@@ -6532,6 +6555,11 @@ function cutPiece(body, part, fullIndex) {
     // v1.0.137 (owner: "Fix the arms"): a short sleeve ends above the elbow, so it stays on the upper arm whole; the bend used to tear it
     if (part === 'shirt') for (const s of ['L', 'R']) { const bn = body.skeleton.bones, up = bn.findIndex((b) => b.name === 'upper_arm' + s), fo = bn.findIndex((b) => b.name === 'forearm' + s); if (up >= 0) for (const q of pts) q.j = q.j.map((j) => (j === fo ? up : j)); } }
   if (partLike(part) === 'pants') easeGroin(pts, tris);   // v1.0.214
+  if (part === 'dd-briefs') for (const q of pts) { const [x, y, z] = q.p; if (y > 0.6) continue; const k = Math.min(1, (0.6 - y) / 0.14), c = (x < 0 ? -1 : 1) * 0.11; if (Math.abs(x) > 0.11) q.p[0] = c + (x - c) * (1 - 0.045 * k * k); }   // v1.0.NEXT: the legs of the briefs lie on the thigh (they stood out like a skirt)
+  if (part === 'dd-pants' || part === 'pants') {   // v1.0.NEXT: straight legs that fall from the knee over the shoe (they were as tight as tights round the calf, and flared over the foot)
+    const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+    for (const q of pts) { const [x, y, z] = q.p; if (y > 0.37) continue; const sd = x < 0 ? -1 : 1, cx = sd * Math.min(0.179, 0.0924 + 0.1 * Math.min(1, (0.545 - y) / 0.417)), cz = -0.012, dx = x - cx, dz = z - cz, l = Math.hypot(dx, dz) || 1, k = ss(0.37, 0.25, y), low = ss(0.17, 0.08, y), A = 0.079 + 0.006 * low, B = (dz > 0 ? 0.084 + 0.022 * ss(0.22, 0.15, y) : 0.090) + 0.005 * low, R = 1 / Math.hypot(dx / l / A, dz / l / B), t = l + (R - l) * (l < R ? k : Math.max(k * 0.55, ss(0.24, 0.17, y))); q.p = [cx + dx / l * t, y, cz + dz / l * t]; }
+  }
   const rim = rimOf(pts, tris); if (partLike(part) !== 'shoes') rimWeights(rim, pts, 10); { const V = pts.map((q) => q.p); evenRim(rim, V, partLike(part) === 'shirt' ? 20 : 6); V.forEach((v, i) => { pts[i].p = v; }); } if (partLike(part) === 'shirt') settle(rim, pts, tris, 10);   // v1.0.302: clean edges
   // smooth normals from the faces (area weighted, shared by points at the same place: no seams), then lift
   // each point off the skin along its normal
@@ -6556,7 +6584,7 @@ function cutPiece(body, part, fullIndex) {
       const cuff = ss(0.3, 0.34, u) * (1 - ss(0, 0.04, q.g));             // the cuffs stand a little off the arm
       const long = EXTRA_PARTS[part] && EXTRA_PARTS[part].armMax > 0.3 ? 0.2 : 1;   // v1.0.302: long sleeves close round the wrist (they flared like a frill)
       const over = 1 - ss(BELT, BELT + 0.05, q.p[1]);                   // v0.7.91: over the trousers' waistband
-      d = off + 0.012 * sides - 0.022 * under + 0.012 * cuff * long + 0.01 * over;
+      d = off + 0.012 * sides - 0.022 * under - 0.007 * cuff * long + 0.01 * over;
       if (EXTRA_PARTS[part] && EXTRA_PARTS[part].tuck) d += (0.011 - d) * (1 - ss(0.708, 0.755, q.p[1])) * (1 - ss(0.25, 0.3, u));   // v1.0.302: tucked in, so the belt lies round it
     }
     if (part === 'dd-shoes') d = off * (0.4 + 0.6 * Math.min(1, Math.max(0, (0.082 - q.p[1]) / 0.03))) + 0.006 * Math.min(1, Math.max(0, (0.036 - q.p[1]) / 0.008));   // v1.0.302: the sole stands out a little
@@ -6609,6 +6637,48 @@ function cutPiece(body, part, fullIndex) {
   geo.setIndex(T2);
   geo.computeBoundingSphere();
   return geo;
+}
+
+// v1.0.NEXT (owner: "the characters still need to look significantly better"): a real sneaker in place of a layer over the foot: a rubber
+// sole, a leather upper with a toe cap, side panels and a padded collar, a tongue and laces that lie on top. Made once, on this skeleton.
+// clShoe = [which piece, across, along] tells the cloth shader where it is: 1 sole, 2 upper, 3 tongue, 4 laces, 5 lining
+let SNEAKER = null;
+function sneaker(body) {
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, TAU = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t;
+  if (!SNEAKER) {
+    const pos = [], idx = [], col = [], tag = [], pow = (v, e) => Math.sign(v) * Math.abs(v) ** e, N = 56;
+    // the foot from above: [across (+ = outside), along]
+    const edge = (q, out = 0) => { const s = pow(Math.sin(q), .86), c = pow(Math.cos(q), .86), w = .055 + c * ((c > 0 ? .178 : .158) + out), h = .0795 + .0145 * ss(-.03, .11, w) - .006 * ss(.14, .2, w) + out; return [s * h * (1 - .0) - .012 * ss(.09, .23, w), w]; };
+    const wall = (q, t) => {   // from the sole (t = 0) up to the opening round the ankle (1)
+      const c = Math.cos(q), s = Math.sin(q), f = ss(.3, .97, c), e = edge(q, -.004), o = [s * .0765, -.002 + c * .081], y = .160 + .024 * ss(.35, 1, c) + .010 * ss(.6, 1, -c), k = 1 - t;
+      const P1 = [e[0] * 1.02, mix(e[1], e[1] + .006, f), mix(.088, .102, f)], P2 = [mix(o[0] * 1.07, s * .09, f), mix(o[1] * 1.05 - .002, .128, f), mix(.118, .100, f)], a = k * k * k, b = 3 * k * k * t, d = 3 * k * t * t, g = t * t * t;
+      return [a * e[0] + b * P1[0] + d * P2[0] + g * o[0], a * e[1] + b * P1[1] + d * P2[1] + g * o[1], a * .034 + b * P1[2] + d * P2[2] + g * y]; };
+    const ring = (kind, rows, f, shade) => { const id = pos.length / 3; for (let j = 0; j < rows; j++) for (let i = 0; i < N; i++) { const q = i / N * TAU, p = f(q, j); pos.push(p[0], p[2], p[1]); tag.push(kind, p[0], p[1]); const c = shade ? shade(q, j) : 1; col.push(c, c, c); } for (let j = 0; j < rows - 1; j++) for (let i = 0; i < N; i++) { const a = id + j * N + i, b = id + j * N + (i + 1) % N; idx.push(a, b, b + N, a, b + N, a + N); } };
+    const S = [[.3, 0], [.97, 0], [1, .004], [1, .012], [1, .020], [1, .029], [1, .037], [.985, .0415], [.93, .043]], out = [0, 0, .0045, .0065, .0065, .006, .005, .003, -.004];
+    ring(1, S.length, (q, j) => { const e = edge(q, out[j]), m = S[j][0], lift = .012 * ss(.17, .235, e[1]) * (1 - S[j][1] / .043); return [e[0] * (j ? 1 : m), j ? e[1] : .055 + (e[1] - .055) * m, S[j][1] + lift]; }, (q, j) => [.5, .7, .9, 1, 1, 1, 1, .85, .5][j]);
+    const V = 18; ring(2, V + 1, (q, j) => wall(q, j / V), (q, j) => .62 + .38 * ss(0, 2.2, j));
+    // the collar turns in over its padding
+    const top = q => wall(q, 1); ring(5, 6, (q, j) => { const p = top(q), a = [0, .5, 1.1, 1.9, 2.8, 3.1][j], R = .0055, l = Math.hypot(p[0], p[1] + .002) || 1, d = R * (1 - Math.cos(a)) + (j > 4 ? .002 : 0); return [p[0] - p[0] / l * d, p[1] - (p[1] + .002) / l * d, p[2] + Math.sin(Math.min(a, 2.6)) * R - (j > 4 ? .03 : 0)]; }, (q, j) => [1, 1, .9, .7, .5, .3][j]);
+    // how high the upper is at a place, for what lies on it
+    const Q = []; for (let i = -40; i <= 40; i++) for (let j = 3; j <= 60; j++) Q.push(wall(i / 40 * 1.5, j / 60)); const high = (x, w) => { let t = 0, y = 0; for (const p of Q) { const d = (p[0] - x) ** 2 + (p[1] - w) ** 2; if (d > .0002) continue; const k = 1 / (d + 4e-6) ** 1.5; t += k; y += k * p[2]; } return t ? y / t : .1; };
+    const strip = (kind, m, n, f, shade) => { const id = pos.length / 3; for (let i = 0; i <= m; i++) for (let j = 0; j <= n; j++) { const p = f(i / m, j / n); pos.push(p[0], p[2], p[1]); tag.push(kind, p[0], p[1]); const c = shade ? shade(i / m, j / n) : 1; col.push(c, c, c); } for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) { const a = id + i * (n + 1) + j, b = a + n + 1; idx.push(a, a + 1, b + 1, a, b + 1, b); } };
+    // the tongue: out of the toe cap, up under the laces and above the collar, padded
+    const along = t => { const w = .158 - .088 * Math.min(1, t / .66), up = Math.max(0, t - .66) / .34; return [w - .020 * up, high(0, w) + .0035 * ss(0, .1, t) + .047 * up - .006 * up * up]; };
+    strip(3, 20, 14, (t, v) => { const a = v * TAU, [w, y] = along(t), up = ss(.6, .8, t), hw = (.026 + .012 * ss(0, .7, t)) * (1 - .25 * ss(.9, 1, t)), x = Math.sin(a) * hw, th = Math.cos(a), k = .0016 + .005 * up * Math.sin(Math.min(1, (1 - t) * 6 + .15) * Math.PI / 2), sag = .35 * x * x / .04, h0 = up < 1 ? Math.min(0, high(x, w) - high(0, w)) * (1 - up) : 0; return [x, w + th * k * up - 3.2 * x * x * up, y + h0 + th * k * (1 - .5 * up) - sag * up]; }, (t, v) => .72 + .28 * Math.max(0, Math.cos(v * TAU)));
+    // laces: flat bands from eyelet to eyelet, every other one on top
+    const row = k => .148 - k * .0190, EX = .037; for (let k = 0; k < 5; k++) for (const sd of [1, -1]) { if (k === 4 && sd < 0) continue; const w0 = row(k), w1 = k === 4 ? w0 : row(k + 1) - .001;
+      strip(4, 12, 8, (t, v) => { const u = t * 2 - 1, x = sd * u * EX, w = mix(w0, w1, t), a = v * TAU, end = ss(0, .1, t) * ss(0, .1, 1 - t), y = Math.max(high(x, w), high(0, w) - .5 * x * x / .04) + .0062 + (sd > 0 ? .0022 : 0) * (1 - u * u) - .008 * (1 - end), b = .0072, c = .0032; const sl = (high(x * .5, w + .006) - high(x * .5, w - .006)) / .012, tl = Math.hypot(1, sl), A = Math.cos(a) * b, D = Math.sin(a) * c * (1 + .2 * Math.cos(a * 2)); return [x, w + (A - sl * D) / tl, y + (A * sl + D) / tl]; }, (t, v) => (.5 + .5 * ss(-.5, .7, Math.sin(v * TAU))) * (.72 + .28 * ss(0, .2, t) * ss(0, .2, 1 - t))); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    SNEAKER = { pos, idx, col, tag, nor: g.attributes.normal.array };
+  }
+  const { pos, idx, col, tag, nor } = SNEAKER, n = pos.length / 3, P = new Float32Array(n * 6), N = new Float32Array(n * 6), C = new Float32Array(n * 6), T = new Float32Array(n * 6), J = new Uint16Array(n * 8), W = new Float32Array(n * 8), I = [], names = body.skeleton.bones.map((b) => b.name), YAW = .27, co = Math.cos(YAW), si = Math.sin(YAW);
+  for (const sd of [1, -1]) {
+    const o = sd > 0 ? 0 : n, foot = names.indexOf('foot' + (sd > 0 ? 'L' : 'R')), shin = names.indexOf('shin' + (sd > 0 ? 'L' : 'R'));
+    for (let i = 0; i < n; i++) { const k = (o + i) * 3, q = (o + i) * 4, x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], a = nor[i * 3], c = nor[i * 3 + 2]; P[k] = sd * (.178 + x * co + z * si); P[k + 1] = y; P[k + 2] = -.009 + z * co - x * si; N[k] = sd * (a * co + c * si); N[k + 1] = nor[i * 3 + 1]; N[k + 2] = c * co - a * si;
+      for (let b = 0; b < 3; b++) { C[k + b] = col[i * 3 + b]; T[k + b] = tag[i * 3 + b]; } const w = .28 + .36 * ss(.12, .2, y); J[q] = foot; J[q + 1] = shin; W[q] = 1 - w; W[q + 1] = w; }
+    for (let t = 0; t < idx.length; t += 3) sd > 0 ? I.push(idx[t], idx[t + 1], idx[t + 2]) : I.push(o + idx[t], o + idx[t + 2], o + idx[t + 1]);
+  }
+  const g = new THREE.BufferGeometry(), set = (k, a, m) => g.setAttribute(k, new THREE.BufferAttribute(a, m)); set('position', P, 3); set('normal', N, 3); set('color', C, 3); set('clShoe', T, 3); set('skinIndex', J, 4); set('skinWeight', W, 4); set('uv', new Float32Array(n * 4), 2); g.userData.shade = C.slice(); g.setIndex(I); g.computeBoundingSphere(); return g;
 }
 
 class Clothes {
@@ -7363,7 +7433,7 @@ function patternTexture(kind) {
   } else if (kind === 'ribbed') {
     for (let i = 0; i < 128; i++) { x.fillStyle = `rgba(0,0,0,${(0.13 + 0.13 * Math.cos(i / 128 * Math.PI * 2 * 8)).toFixed(3)})`; x.fillRect(i, 0, 1, 128); }
   } else if (kind === 'elastic') {
-    for (let i = 0; i < 128; i++) { x.fillStyle = `rgba(0,0,0,${(0.05 + 0.05 * Math.cos(i / 128 * Math.PI * 2 * 8)).toFixed(3)})`; x.fillRect(i, 0, 1, 128); } x.fillStyle = '#3a66c8'; x.fillRect(0, 46, 128, 14); x.fillStyle = '#c8323c'; x.fillRect(0, 68, 128, 14);
+    for (let i = 0; i < 128; i++) { x.fillStyle = `rgba(0,0,0,${(0.05 + 0.05 * Math.cos(i / 128 * Math.PI * 2 * 8)).toFixed(3)})`; x.fillRect(i, 0, 1, 128); } x.fillStyle = '#2a50c0'; x.fillRect(0, 42, 128, 15); x.fillStyle = '#cc1f2c'; x.fillRect(0, 71, 128, 15);
     } else if (kind === 'stripe') {
     x.fillStyle = '#e8e8e8'; x.fillRect(0, 0, 128, 128);
     x.fillStyle = '#ffffff'; x.fillRect(58, 0, 12, 128); // tinted dark by the colour; the stripe stays light via emissive-free white
@@ -7388,7 +7458,7 @@ function printImage(file) {
 }
 /** v1.0.302: what a shirt has on the chest, for gcaTrim: { tex, w, h, y } in metres on GCA's body */
 function chestPrint(top) {
-  if (top.print) { const { tex, aspect } = printTexture(top.print, 'print'); let h = Math.min(0.2, 0.19 / aspect); return { tex, w: h * aspect, h, y: 0.826 }; }
+  if (top.print) { const { tex, aspect } = printTexture(top.print, 'print'); const w = Math.min(0.19, 0.2 * Math.max(aspect, 0.9)); return { tex, w, h: w / aspect, y: 0.862 }; }   // v1.0.NEXT: as wide as a real shirt print; of a tall picture the lower part shows (they were thin strips)
   if (top.logo === 'dd') return { tex: ddLogoTexture(), w: 0.19, h: 0.1095, y: 0.845, cut: true };
   if (top.skull) return { tex: skullTexture(top.color), w: 0.19, h: 0.19, y: 0.825, cut: true };
   return null;
@@ -8823,13 +8893,13 @@ const DD_PARTS = {
   'dd-tank': { like: 'shirt', offset: 0.016, tuck: true, armMax: 0.25, field: (x, y, z) => Math.min(y - DD_TOP_LOW, armhole(x, y, 0.2), neckTop(x) - y, scoop(x, y, z)) },
   'dd-long': { like: 'shirt', offset: 0.016, tuck: true, armMax: 0.36, field: (x, y, z) => Math.min(y - DD_TOP_LOW, 0.575 - x, crew(x, y, z)) },
   'dd-hoodie': { like: 'shirt', offset: 0.018, armMax: 0.36, field: (x, y, z, h) => Math.min(y - 0.672, 0.575 - x, neckField(h)) },   // v1.0.302: hangs over the trousers, no belt
-  'dd-vest': { like: 'shirt', offset: 0.03, armMax: 0.25, field: (x, y, z, h) => Math.min(y - (DD_TOP_LOW + 0.012), armhole(x, y, 0.212), neckField(h, -0.04), z > 0 ? round(y - (DD_TOP_LOW + 0.012), x - 0.085, 0.025) : 1) },
+  'dd-vest': { like: 'shirt', offset: 0.041, armMax: 0.25, field: (x, y, z, h) => Math.min(y - (DD_TOP_LOW + 0.012), armhole(x, y, 0.212), neckField(h, -0.04), z > 0 ? round(y - (DD_TOP_LOW + 0.012), x - 0.085, 0.025) : 1) },
   'dd-leather': { like: 'shirt', offset: 0.034, armMax: 0.36, field: (x, y, z, h) => Math.min(0.565 - x, z > 0 ? round(round(y - (DD_TOP_LOW - 0.03), x - 0.05, 0.03), neckTop(x) - 0.004 - y, 0.03) : Math.min(y - (DD_TOP_LOW - 0.03), neckField(h, -0.01))) },
   'dd-bomber': { like: 'shirt', offset: 0.034, armMax: 0.36, field: (x, y, z, h) => Math.min(y - (DD_TOP_LOW - 0.03), 0.565 - x, neckField(h, -0.01)) },
-  'dd-pants': { like: 'pants', offset: 0.011, field: (x, y, z, h, f) => Math.min(0.705 - y, y - 0.085 - 0.8 * Math.max(0, z - 0.02)) },   // v1.0.218: a straight hem over the shoe (it followed the foot's bone weights, in steps)
+  'dd-pants': { like: 'pants', offset: 0.011, field: (x, y, z, h, f) => { const t = Math.min(1, Math.max(0, (z + 0.03) / 0.11)); return Math.min(0.705 - y, y - 0.058 - 0.066 * t * t * (3 - 2 * t) - 0.35 * Math.max(0, z - 0.08)); } },   // v1.0.218: a straight hem over the shoe (it followed the foot's bone weights, in steps)
   'dd-shorts': { like: 'pants', offset: 0.013, field: (x, y, z, h, f) => Math.min(0.705 - y, y - 0.38, 0.5 - f) },
   'dd-briefs': { like: 'pants', offset: 0.0095, field: (x, y, z, h, f) => Math.min(0.675 - y, y - 0.45, 0.5 - f) },
-  'dd-shoes': { like: 'shoes', offset: 0.013, field: (x, y, z) => 0.158 + 0.45 * Math.max(0, z) + 0.12 * Math.max(0, -z - 0.03) - y },   // v1.0.218: one clean line round the ankle, higher in front
+  'dd-shoes': { like: 'shoes', offset: 0.013, field: (x, y, z) => 0.158 - y },   // v1.0.218: one clean line round the ankle, higher in front
 };
 Object.assign(EXTRA_PARTS, DD_PARTS);
 
@@ -43181,17 +43251,46 @@ const gcaBody = (() => {
   // pose = [the fingers and palm, how they are turned, the middle of the palm the wrist runs into]
   function shapes() {
     const S = gcaGun.handShapes, k = 1.15 / K, own = (L, n) => L.filter((_, i) => i !== n);   // the first-person shapes without their own wrist
-    const open = [], y = [.0262, .0092, -.0082, -.0245], len = [.041, .046, .042, .033], r = [.0098, .0103, .0099, .0088];
+    // v1.0.NEXT: three joints a finger, each curled a little more than the one before it, with air between them
+    const open = [], y = [.0285, .0098, -.0092, -.0272], len = [.84, .92, .86, .70], r = [.0099, .0102, .0099, .0088];
     for (let i = 0; i < 4; i++) {
-      const z = [.004, .008, .005, -.002][i], a = [.12, .16, .2, .26][i], b = a + .5, k1 = [0, y[i], z], k2 = [Math.sin(a) * len[i] * .56, y[i] * 1.05, z + Math.cos(a) * len[i] * .56], k3 = [k2[0] + Math.sin(b) * len[i] * .5, y[i] * 1.06, k2[2] + Math.cos(b) * len[i] * .5];
-      open.push([.0148, [0, y[i] * .55, -.036], [0, y[i] * .95, z - .006], .0122, .0085], [r[i] + .0006, k1, k2, r[i]], [r[i], k2, k3, r[i] - .0014]);
+      const z = [.002, .006, .003, -.005][i], fan = [.10, .02, -.05, -.13][i]; let a = [.20, .28, .36, .46][i], p = [-.001, y[i], z]; open.push([.0135, [.001, y[i] * .55, -.036], [0, y[i] * .94, z - .010], .0118, .0085]);
+      for (const [k, l, add] of [[0, .023, .48], [1, .0165, .5], [2, .0125, 0]]) { const q = [p[0] + Math.sin(a) * l * len[i], p[1] + fan * l * (1 - k * .5), p[2] + Math.cos(a) * l * len[i]]; open.push([r[i] * (1 - .05 * k), p, q, r[i] * (1 - .05 * (k + 1) - (k === 2 ? .05 : 0))]); p = q; a += add + i * .03; }
     }
-    open.push([.0135, [.003, .01, -.036], [.010, .034, -.018], .0122, .011], [.0118, [.010, .034, -.018], [.0165, .043, .008], .0093]);
+    { const a = [.004, .012, -.036], b = [.013, .036, -.020], c = [.021, .0445, -.002], d = [.0255, .0455, .0135]; open.push([.0145, a, b, .0118, .011], [.0108, b, c, .0102], [.0102, c, d, .0086]); }
     // the fist is modelled palm down: turned so the back of the hand is -x and the thumb +y (a right hand)
     const fist = S.fist().map(([a, p, q, b]) => [a, [-p[1], -p[0], p[2]], [-q[1], -q[0], q[2]], b]), wrap = (h, n, y0, point) => [own(S.wrap(h, n, y0, point), 2), [-.010, y0 - .02, -.034]];
     const pose = ([L, palm], turn) => [L, turn, palm];
     return { open: [open, STRAIGHT, [0, 0, -.026]], fist: [fist, STRAIGHT, [.002, 0, -.026]], bar: pose(wrap(.0165, 4, .028), STRAIGHT), ball: pose(wrap(.03, 4, .028), STRAIGHT),
       grip: pose(wrap(.0145 * k, 3, .012, true), TILT), hold: pose(wrap(.027 * k, 4, .012), TILT), cup: [S.flip(own(S.cup(.0195 * k), 2)), TILT, [-.002, -.019, -.012]] };
+  }
+  // the fingers: round tubes that swell at the joints, with creases over the knuckles, a nail, and shade where they lie against each other
+  function fingers(g, tubes, L) {
+    const P = Array.from(g.attributes.position.array), N = Array.from(g.attributes.normal.array), C = Array.from(g.attributes.color.array), I = Array.from(g.index.array), V = (...a) => new THREE.Vector3(...a), M = 14;
+    const away = (p, own) => { let m = 9; for (const q of L) { if (own.includes(q)) continue; const a = V(...q[1]), d = V(...q[2]).sub(a), t = Math.min(1, Math.max(0, p.clone().sub(a).dot(d) / (d.lengthSq() || 1))); m = Math.min(m, p.distanceTo(a.addScaledVector(d, t)) - q[0]); } return m; };
+    // where a finger leaves the palm, the palm takes the finger's own roundness and light, so no edge shows
+    for (const c of tubes) { const a = V(...c[0][1]), d = V(...c[0][2]).sub(a).normalize(), R = c[0][0], q = V(), n = V(); for (let i = 0; i < P.length; i += 3) { q.set(P[i], P[i + 1], P[i + 2]).sub(a); const s = q.dot(d); if (s < -.008 * K || s > .02 * K) continue; q.addScaledVector(d, -s); const l = q.length(); if (l > R * 1.5 || l < 1e-6) continue; const k = ss(-.008 * K, .001 * K, s) * (1 - ss(R * 1.15, R * 1.5, l)); if (k <= 0) continue; q.multiplyScalar(1 / l); n.set(N[i], N[i + 1], N[i + 2]).lerp(q, k).normalize(); N[i] = n.x; N[i + 1] = n.y; N[i + 2] = n.z; const t = (R * (.985 - .2 * ss(0, .012 * K, s)) - l) * k * (l > R * .5 ? 1 : 0); P[i] += q.x * t; P[i + 1] += q.y * t; P[i + 2] += q.z * t; for (let m = 0; m < 3; m++) C[i + m] += (.96 - C[i + m]) * k; } }
+    for (const c of tubes) {
+      const J = [V(...c[0][1]), ...c.map(q => V(...q[2]))], R = [c[0][0], ...c.map(q => q[3] ?? q[0])], D = c.map((q, i) => J[i + 1].clone().sub(J[i])), len = D.map(d => d.length()), all = len.reduce((a, b) => a + b, 0); D.forEach(d => d.normalize());
+      let up = D[0].clone().sub(D[D.length - 1]); up.addScaledVector(D[0], -up.dot(D[0])); if (up.lengthSq() < 1e-5) up.set(1, 0, 0).addScaledVector(D[0], -D[0].x); up.normalize();   // the back of the finger
+      // rows along it: the line is rounded at the joints, the tip closes in a half ball
+      const rows = []; let s0 = 0; const at = s => { let i = 0, t = s; while (i < len.length - 1 && t > len[i]) { t -= len[i]; i++; } return [J[i].clone().addScaledVector(D[i], t), R[i] + (R[i + 1] - R[i]) * Math.min(1, t / len[i])]; }, tipR = R[R.length - 1], w = tipR * .9;
+      const line = s => { const o = V(); let r = 0; for (const e of [-1, -.5, 0, .5, 1]) { const [p, q] = at(Math.max(0, Math.min(all, s + e * w))); o.add(p); r += q; } return [o.multiplyScalar(.2), r / 5]; };
+      for (let k = 0; k <= 20; k++) rows.push([all * k / 20, 1, 0]); for (const a of [.3, .6, .85, 1.1, 1.32, 1.52]) rows.push([all, Math.cos(a), Math.sin(a)]);
+      const id = P.length / 3, marks = []; for (let i = 0, t = 0; i < len.length - 1; i++) marks.push(t += len[i]);
+      for (const [s, rr, over] of rows) {
+        const [p, r0] = line(s), t = line(Math.min(all, s + 1e-3))[0].sub(line(Math.max(0, s - 1e-3))[0]).normalize(), u = up.clone().addScaledVector(t, -up.dot(t)).normalize(), v = V().crossVectors(t, u); p.addScaledVector(t, over * tipR * 1.05);
+        let knob = 0; for (const m of marks) knob += Math.exp(-(((s - m) / (r0 * .8)) ** 2)); const mid = .965 + .055 * knob;
+        for (let j = 0; j < M; j++) {
+          const a = j / M * Math.PI * 2, cs = Math.cos(a), sn = Math.sin(a), nail = over || s > all - tipR * 1.15 ? Math.max(0, cs - .55) / .45 : 0, r = r0 * rr * mid * (1 - .07 * Math.max(0, cs)) * (1 - .06 * nail), n = u.clone().multiplyScalar(cs).addScaledVector(v, sn), q = p.clone().addScaledVector(n, r); n.multiplyScalar(rr || .01).addScaledVector(t, over).normalize();
+          const gap = Math.min(1, Math.max(0, away(q.clone().addScaledVector(n, .006 * K), c) / (.006 * K))), back = Math.max(0, cs); let k = .5 + .5 * gap; k = k + (.96 - k) * (1 - ss(.002 * K, .016 * K, s)); let red = .07 * knob * back; for (const m of marks) k *= 1 - .16 * back * (Math.exp(-(((s - m - r0 * .22) / (r0 * .1)) ** 2)) + Math.exp(-(((s - m + r0 * .22) / (r0 * .1)) ** 2))) - .22 * Math.max(0, -cs) * Math.exp(-(((s - m) / (r0 * .16)) ** 2));
+          const nl = ss(.25, .6, nail) * (over < .9 ? 1 : 0); P.push(...q.toArray()); N.push(...n.toArray()); C.push(Math.min(1.1, k * (1 + .08 * nl)), (k * (1 - red) ) * (k > .9 ? 1 : .96) * (1 - .0 * nl), k * (1 - red * 1.2) * (k > .9 ? 1 : .93) * (1 + .12 * nl));
+        } }
+      const n = rows.length; for (let k = 0; k < n - 1; k++) for (let j = 0; j < M; j++) { const a = id + k * M + j, b = id + k * M + (j + 1) % M; I.push(a, b, b + M, a, b + M, a + M); } for (let j = 1; j < M - 1; j++) I.push(id + (n - 1) * M, id + (n - 1) * M + j, id + (n - 1) * M + j + 1);
+      // (the way round depends on the side of the body)
+      const A = V().fromArray(P, id * 3), B = V().fromArray(P, (id + 1) * 3), E = V().fromArray(P, (id + 1 + M) * 3), f = B.sub(A).cross(E.sub(A)); if (f.dot(V().fromArray(N, id * 3)) < 0) { const from = I.length - ((n - 1) * M * 2 + M - 2) * 3; for (let q = from; q < I.length; q += 3) { const h = I[q + 1]; I[q + 1] = I[q + 2]; I[q + 2] = h; } }
+    }
+    const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); o.setIndex(I); return o;
   }
   // one shared geometry per side and pose, in the hand bone's space
   function geo(side, pose) {
@@ -43203,7 +43302,10 @@ const gcaBody = (() => {
     const x = -.0025 * sg, z = -.0035, heel = to(palm), W = [];
     for (const f of [1, -1]) W.push([.0365, [x, -.002, z + f * .0065], [x, .026, z + f * .0065], .0404], [.0404, [x, .026, z + f * .0065], [heel[0], heel[1], heel[2] + f * .02], .0270, .006]);
     L[0][4] = Math.max(L[0][4], .014);
-    const g = gcaSculpt([...W, ...L], .0042 * K, .0034 * K, K);
+    // a finger is a chain of parts, each starting where the last one ended: those become tubes of their own, the rest is sculpted in one piece
+    const chains = [], rest = []; for (const q of L) { const c = chains[chains.length - 1], e = c && c[c.length - 1]; if (e && q[1].every((v, n) => Math.abs(v - e[2][n]) < 1e-6)) c.push(q); else chains.push([q]); }
+    const tubes = []; for (const c of chains) { if (c.length < 2) { rest.push(...c); continue; } if (c[0][0] > .0118 * K * 1.05) { rest.push(c.shift()); if (c.length < 2) { rest.push(...c); continue; } } tubes.push(c); const q = c[0], v = q[2].map((e, n) => e - q[1][n]), l = Math.hypot(...v); rest.push([q[0] * .97, q[1].map((e, n) => e - v[n] / l * .012 * K), q[1].map((e, n) => e + v[n] / l * .008 * K), q[0] * .96, .0055 * K]); }
+    const g = fingers(gcaSculpt([...W, ...rest], .0042 * K, .0034 * K, K), tubes, L);
     // round the wrist the light falls on it just as on the arm it comes out of, so no edge shows
     const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, n = new THREE.Vector3();
     for (let i = 0; i < P.count; i++) { const k = 1 - ss(.014, .05, P.getY(i)); if (k <= 0) continue; const u = new THREE.Vector3(P.getX(i) - x, 0, (P.getZ(i) - z) / 1.34).normalize(); u.y = .13; u.normalize(); n.fromBufferAttribute(N, i).lerp(u, k).normalize(); N.setXYZ(i, n.x, n.y, n.z); C.setXYZ(i, C.getX(i) + (1 - C.getX(i)) * k, C.getY(i) + (1 - C.getY(i)) * k, C.getZ(i) + (1 - C.getZ(i)) * k); }
@@ -43214,13 +43316,13 @@ const gcaBody = (() => {
   // down, and from X0 out it is a new, evenly spaced tube made of the mitten's points, with an elbow and a wrist that bend smoothly.
   // Shirts are cut from this mesh, so their sleeves get the same clean rings. The vertex and triangle counts don't change
   const X0 = .255, END = .627, CY = .9495, CZ = -.0135, RINGS = 46, SEG = 30;
-  const THICK = [[.17, .0905], [.25, .0885], [.29, .0865], [.33, .0855], [.37, .0735], [.4, .0655], [.45, .0715], [.5, .0625], [.55, .0485], [.57, .0458], [.6, .0425], [.62, .0398], [.7, .034]];
+  const THICK = [[.17, .0905], [.235, .0935], [.28, .0835], [.33, .0895], [.365, .078], [.398, .0655], [.45, .0765], [.5, .0655], [.55, .0495], [.57, .0458], [.6, .0425], [.62, .0398], [.7, .034]];
   const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const line = x => { if (x <= THICK[0][0]) return THICK[0][1]; for (let i = 1; i < THICK.length; i++) if (x <= THICK[i][0]) { const [a, r] = THICK[i - 1], [b, q] = THICK[i]; return r + (q - r) * (x - a) / (b - a); } return THICK[THICK.length - 1][1]; };
   const thick = x => { let t = 0; for (let k = -4; k <= 4; k++) t += line(x + k * .009); const e = Math.max(0, (x - .608) / (END + .001 - .608)); return t / 9 * Math.sqrt(Math.max(.05, 1 - e * e)); };
   // v1.0.302 (owner: "make them look better and a little more realistic, make their heads a bit smaller"): a waist instead of a barrel, and
   // legs and feet a little slimmer. Places only, no points added, so clothes, masks and tattoos still fit. [x, y, z] in the bind pose
-  const LEG = [[0, .98], [.07, .98], [.115, .93], [.15, .8], [.185, .7], [.215, .71], [.3, .95], [.35, .87], [.39, .9], [.45, .97], [.52, 1]];
+  const LEG = [[0, .98], [.07, .98], [.115, .8], [.15, .66], [.185, .64], [.215, .67], [.3, .95], [.35, .87], [.39, .9], [.45, .97], [.52, 1]];
   // as wide as the body in the owner's picture: how much of the file's width is left at each height
   const WIDE = [[0, .84], [.07, .82], [.13, .84], [.545, .83], [.6, .8], [.67, .71], [.75, .675], [.8, .77], [.85, .91], [.9, 1]];
   const along = (T, y) => { if (y <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (y <= T[i][0]) return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * (y - T[i - 1][0]) / (T[i][0] - T[i - 1][0]); return T[T.length - 1][1]; };
@@ -43232,7 +43334,7 @@ const gcaBody = (() => {
     const d = v => { const p = build(x + v[0] * e, y + v[1] * e, z + v[2] * e), q = build(x - v[0] * e, y - v[1] * e, z - v[2] * e); return [p[0] - q[0], p[1] - q[1], p[2] - q[2]]; }, U = d(t), V = d(b);
     const m = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]], k = Math.hypot(...m), o = k > 1e-12 ? m.map(v => v / k) : n, w = ss(.15, .19, y) * (1 - ss(.38, .44, y)); if (w <= 0) return o;
     // below the knee the file's points are far apart and uneven: the light falls as on a round leg
-    const p = build(x, y, z), q = build(x, y + .004, z), c = legN(x, y), R = Math.hypot(p[0] - c, p[2] + .006) || 1, h = (R - Math.hypot(q[0] - legN(x, y + .004), q[2] + .006)) / .004, v = [(p[0] - c) / R, h, (p[2] + .006) / R], f = o.map((a, i) => a * (1 - w) + v[i] * w), g = Math.hypot(...f); return f.map(a => a / g);
+    const p = build(x, y, z), q = build(x, y + .004, z), c = legN(x, y), R = Math.hypot(p[0] - c, p[2] + .006) || 1, h = (R - Math.hypot(q[0] - legN(x, y + .004), q[2] + .006)) / .004 * (.3 + .7 * ss(.03, -.04, p[2])), v = [(p[0] - c) / R, h, (p[2] + .006) / R], f = o.map((a, i) => a * (1 - w) + v[i] * w), g = Math.hypot(...f); return f.map(a => a / g);
   }
   function build(x, y, z) {
     const u = Math.abs(x), t = ss(.54, .70, y) * (1 - ss(.75, .93, y)) * (1 - ss(.2, .26, u) * ss(.79, .84, y)), l = 1 - ss(.34, .5, y);
@@ -43240,6 +43342,7 @@ const gcaBody = (() => {
     z = -.014 + (z + .014) * (1 - .13 * t);
     // v1.0.313: a chest, and legs with a knee, a calf and an ankle instead of two posts
     if (z > .03) z += .013 * bell(u - .086, .062) * bell(y - .895, .04) * ss(.03, .1, z); else if (z < -.05) z -= .01 * bell(u - .1, .055) * bell(y - .875, .04);
+    if (y > .11 && y < .25 && z > .035) z = .035 + (z - .035) * (1 - .8 * ss(.11, .135, y) * (1 - ss(.165, .30, y)));   // a slim ankle inside the shoe
     if (y >= .545) x *= w;
     else { const q = even(LEG, y, .005); x = legN(x, y) + (x - legX(x, y)) * wide * (q + (1 - q) * ss(.5, .545, y)); z = (-.006 + (z + .006) * q) * (1 - .11 * l); if (z < 0) z *= 1 + .12 * bell(y - .3, .05); else z *= 1 + .05 * bell(y - .44, .05);
       if (y < .06) { const e = 1 + .07 * (1 - ss(.036, .046, y)); x = legN(x, y) + (x - legN(x, y)) * e; z = .05 + (z - .05) * (1 + (e - 1) * .6); }
@@ -43385,7 +43488,7 @@ const gcaBody = (() => {
   }
   const NAME = { L: 'gca-hand-L', R: 'gca-hand-R' };
   function hands(model) {
-    const mat = new THREE.MeshStandardMaterial({ color: 0xffcc99, roughness: .49, vertexColors: true, envMapIntensity: .7 });
+    const mat = live(new THREE.MeshStandardMaterial({ color: 0xffcc99, roughness: .49, vertexColors: true, envMapIntensity: .7 }), 1, .12);
     for (const s of ['L', 'R']) {
       const b = model.getObjectByName('hand' + s); if (!b || b.getObjectByName(NAME[s])) continue;
       const m = new THREE.Mesh(geo(s, 'open'), mat); m.name = NAME[s]; m.userData.gcaHand = s; m.castShadow = m.receiveShadow = true; b.add(m);
@@ -43411,11 +43514,11 @@ float bdRelief( vec3 p ) {
   if ( y > 1.05 || y < .1 ) return 0.;
   if ( y > .5 && x < .235 ) {
     float t = 1. - smoothstep( .175, .235, x ), py = y - .913 + .1 * max( x - .09, 0. ), pe = length( vec2( ( x - .09 ) / .094, py / ( py > 0. ? .085 : .064 ) ) );
-    h += front * t * ( .021 * ( 1. - smoothstep( .4, 1.06, pe ) ) - .004 * bdG( x, .012 ) * smoothstep( .85, .89, y ) * ( 1. - smoothstep( .95, .98, y ) ) ) * ( .45 + .55 * lean );
-    bdAo += front * ( .45 + .55 * lean ) * t * ( .5 * bdG( pe - 1.03, .1 ) * ( 1. - smoothstep( .885, .935, y ) ) + .32 * bdG( x, .008 ) * smoothstep( .85, .88, y ) * ( 1. - smoothstep( .93, .975, y ) ) );
+    h += front * t * ( mix( .022 * ( 1. - smoothstep( .1, 1.12, pe ) ), .023 * max( 0., 1. - pe * pe / 1.1 ), smoothstep( .02, -.03, py ) ) - .004 * bdG( x, .012 ) * smoothstep( .85, .89, y ) * ( 1. - smoothstep( .95, .98, y ) ) ) * ( .45 + .55 * lean );
+    bdAo += front * ( .45 + .55 * lean ) * t * ( .30 * bdG( pe - 1.05, .13 ) * ( 1. - smoothstep( .885, .935, y ) ) + .32 * bdG( x, .008 ) * smoothstep( .85, .88, y ) * ( 1. - smoothstep( .93, .975, y ) ) );
     float cb = y - .985 - .12 * x; h += front * ( .0022 * bdG( cb, .012 ) - .0015 * bdG( cb + .02, .013 ) ) * smoothstep( .02, .07, x ) * ( 1. - smoothstep( .13, .19, x ) );
-    float ab = front * lean * smoothstep( .655, .7, y ) * ( 1. - smoothstep( .835, .855, y ) ), w = 1. - smoothstep( .05, .08, x );
-    h -= ab * ( .0036 * bdG( x, .0125 ) + .0034 * w * ( bdG( y - .838 - .1 * x, .0125 ) + bdG( y - .794 - .06 * x, .0125 ) + bdG( y - .75, .0125 ) ) + .0042 * bdG( x - .082 - .1 * ( y - .75 ), .02 ) );
+    float ab = front * lean * smoothstep( .655, .7, y ) * ( 1. - smoothstep( .835, .855, y ) ), w = 1. - smoothstep( .055, .098, x );
+    h -= ab * ( .0052 * bdG( x, .014 ) + .0050 * w * ( bdG( y - .838 - .1 * x, .0125 ) + bdG( y - .794 - .06 * x, .0125 ) + bdG( y - .75, .0125 ) ) + .0042 * bdG( x - .082 - .1 * ( y - .75 ), .02 ) );
     bdAo += ab * ( .2 * bdG( x, .008 ) * ( 1. - smoothstep( .82, .84, y ) ) + .2 * w * ( bdG( y - .838 - .1 * x, .008 ) + bdG( y - .794 - .06 * x, .008 ) + bdG( y - .75, .008 ) ) + .16 * bdG( x - .082 - .1 * ( y - .75 ), .014 ) ) + front * .7 * bdG( length( vec2( x * .7, y - .712 ) ), .006 ) + back * .22 * bdG( x, .009 ) * smoothstep( .64, .7, y ) * ( 1. - smoothstep( .95, 1., y ) );
     h -= front * .007 * bdG( length( vec2( x * .8, ( y - .712 ) ) ), .008 );
     float bl = length( vec2( ( x - .1 + .25 * ( y - .9 ) ) / .055, ( y - .9 ) / .068 ) );
@@ -43424,19 +43527,39 @@ float bdRelief( vec3 p ) {
   }
   if ( y < .56 && x < .36 ) {
     float l = x - .0924 - .1 * clamp( ( .545 - y ) / .417, 0., 1. ), k = length( vec2( l, ( y - .352 ) * .85 ) );
-    h += front * ( .010 * ( 1. - smoothstep( .004, .05, k ) ) - .0025 * bdG( y - .305 - 3. * l * l, .016 ) * ( 1. - smoothstep( .03, .05, abs( l ) ) ) ) + front * lean * ( .005 * bdG( length( vec2( l + .04, ( y - .41 ) * .8 ) ), .028 ) + .005 * bdG( length( vec2( l - .042, ( y - .42 ) * .7 ) ), .03 ) );
-    bdAo += front * .22 * bdG( y - .312 - 3.5 * l * l, .012 ) * ( 1. - smoothstep( .03, .055, abs( l ) ) ) + back * .2 * bdG( y - .345, .012 );
+    float kb = length( vec2( l, ( y - .346 ) * .95 ) ), vm = length( vec2( ( l + .037 ) / .034, ( y - .408 - .25 * l ) / .046 ) ), vl = length( vec2( ( l - .040 ) / .036, ( y - .432 ) / .058 ) ), sh = length( vec2( ( l + .012 ) / .03, ( y - .24 ) / .085 ) );
+    h += front * ( .0112 * pow( max( 0., 1. - pow( kb / .046, 2. ) ), 1.5 ) + ( .35 + .65 * lean ) * ( .0115 * ( 1. - smoothstep( .1, 1.1, vm ) ) + .0100 * ( 1. - smoothstep( .1, 1.1, vl ) ) ) + .004 * ( 1. - smoothstep( .1, 1.1, sh ) ) );
+    bdAo += front * ( .07 * bdG( kb - .044, .012 ) + .10 * lean * bdG( vm - 1.05, .16 ) * step( l, .0 ) ) + back * .2 * bdG( y - .345, .012 );
     h += back * ( -.004 * bdG( y - .345, .014 ) - .005 * lean * bdG( l, .012 ) * smoothstep( .2, .24, y ) * ( 1. - smoothstep( .29, .32, y ) ) );
   }
   if ( x > .2 && y > .8 ) {
     float u = y - .9495, v = z + .0135, fr = smoothstep( -.01, .03, v ), bk = 1. - smoothstep( -.03, .01, v ), tp = smoothstep( -.02, .03, u );
-    h += lean * smoothstep( .215, .235, x ) * ( .004 * bdG( x - .325, .04 ) * fr - .003 * bdG( x - .28 - .35 * abs( v ), .016 ) * tp + .003 * bdG( x - .31, .04 ) * bk );
-    float dl = x - .292 + .5 * v * v * 20. * .1 - .9 * max( -u, 0. ) * .4; h -= lean * .004 * bdG( dl, .016 ) * ( 1. - bk * .5 ); bdAo += lean * .17 * bdG( dl, .012 ) * smoothstep( -.07, 0., u ) + .16 * bdG( x - .392 - .12 * abs( u ), .012 ) * fr;
-    h += .004 * bdG( length( vec2( x - .396, u ) ), .022 ) * bk - .0022 * bdG( x - .392 - .12 * abs( u ), .015 ) * fr + lean * .003 * bdG( length( vec2( x - .45, u - .03 ) * vec2( .6, 1. ) ), .03 );
+    h += lean * smoothstep( .215, .235, x ) * ( .009 * bdG( x - .33, .038 ) * fr - .006 * bdG( x - .275 - .35 * abs( v ), .018 ) * tp + .006 * bdG( x - .31, .04 ) * bk );
+    float dl = x - .292 + .5 * v * v * 20. * .1 - .9 * max( -u, 0. ) * .4; h -= lean * .006 * bdG( dl, .018 ) * ( 1. - bk * .5 ); bdAo += lean * .17 * bdG( dl, .012 ) * smoothstep( -.07, 0., u ) + .16 * bdG( x - .392 - .12 * abs( u ), .012 ) * fr;
+    h += .004 * bdG( length( vec2( x - .396, u ) ), .022 ) * bk - .0022 * bdG( x - .392 - .12 * abs( u ), .015 ) * fr + lean * .006 * bdG( length( vec2( x - .45, u - .03 ) * vec2( .6, 1. ) ), .03 );
   }
   return h;
 }
 `;
+  // v1.0.NEXT: skin lets the light a little way in, so the edge of a shadow is soft and warm; and it is never one even colour: a little redder
+  // here and there, with pores and (on forearms and shins) fine hairs, seen from close by
+  const SKIN = `
+float skH( vec3 p ) { p = fract( p * .3183099 + vec3( .71, .113, .419 ) ); p *= 17.; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+float skN( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3. - 2. * f ); return mix( mix( mix( skH( i ), skH( i + vec3( 1., 0., 0. ) ), f.x ), mix( skH( i + vec3( 0., 1., 0. ) ), skH( i + vec3( 1., 1., 0. ) ), f.x ), f.y ), mix( mix( skH( i + vec3( 0., 0., 1. ) ), skH( i + vec3( 1., 0., 1. ) ), f.x ), mix( skH( i + vec3( 0., 1., 1. ) ), skH( i + vec3( 1. ) ), f.x ), f.y ), f.z ); }
+float skPore = 0.;
+void skTone( inout vec3 c, vec3 p, float red, float k ) {   // p in metres; red = how flushed this spot is
+  float m = skN( p * 21. ) * .65 + skN( p * 67. ) * .35 - .5, px = length( fwidth( p ) ), near = 1. - smoothstep( .0006, .0016, px );
+  c *= mix( vec3( 1. ), vec3( 1.0, .80, .69 ), clamp( red + .46 + m * 1.1, 0., 1. ) * k ); c *= ( 1. + m * .05 * k ) * mix( vec3( 1. ), vec3( 1., .86, .75 ), k );
+  if ( near > 0. ) { float f = skN( p * 620. ); skPore = f * .00015 * near * k; c *= 1. - .05 * near * k * smoothstep( .55, .8, f ); }
+}
+`;
+  const SOFT = sh => { const C = THREE.ShaderChunk.lights_physical_pars_fragment.replace(/vec3 irradiance = dotNL \* directLight\.color;/, 'vec3 skW = vec3( .26, .10, .055 ), skL = clamp( ( vec3( dot( geometryNormal, directLight.direction ) ) + skW ) / ( 1. + skW ), 0., 1. ); vec3 irradiance = mix( skL, vec3( dotNL ), .25 ) * directLight.color;'); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', C); };
+  // for the hands and the face: their own space, `size` times as big as life
+  function live(mat, size, red = 0) {
+    mat.onBeforeCompile = sh => { sh.vertexShader = 'varying vec3 vSk;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvSk = position * ' + size.toFixed(3) + ';'); SOFT(sh);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSk;\n' + SKIN).replace('#include <color_fragment>', '#include <color_fragment>\n\tskTone( diffuseColor.rgb, vSk, ' + red.toFixed(2) + ', 1. );').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + BUMP('skPore', 'vSk', '1.')); };
+    mat.gcaLive = mat.onBeforeCompile; mat.customProgramCacheKey = () => 'gca-skin' + size + red; mat.clone = function () { return live(THREE.Material.prototype.clone.call(this), size, red); }; return mat;   // (a copy forgets all this by itself)
+  }
   // leans the normal with a height drawn in a shader; px = the size on the skin of one pixel, past which it fades
   const BUMP = ( h, at, k ) => `	{ vec3 px = dFdx( - vViewPosition ), py = dFdy( - vViewPosition ); vec2 dh = clamp( vec2( dFdx( ${h} ), dFdy( ${h} ) ), -.01, .01 ) * ( 1. - smoothstep( .0035, .009, length( fwidth( ${at} ) ) ) ); vec3 r1 = cross( py, normal ), r2 = cross( normal, px ); float dt = dot( px, r1 ) * faceDirection;
 	  if ( abs( dt ) > 1e-12 ) normal = normalize( abs( dt ) * normal - ${k} * sign( dt ) * ( dh.x * r1 + dh.y * r2 ) ); }`;
@@ -43467,7 +43590,7 @@ float bdRelief( vec3 p ) {
   }
   // a gun hung straight on a hand bone (cops, gangs): turned so the grip lies in the fist and the barrel points along the arm
   const aimed = gun => { gun.quaternion.setFromRotationMatrix(TILT); return gun; };
-  return { RELIEF, BUMP, build, HEAD, head, full, shape, hands, finish, skin, tick, aimed, set, sock };
+  return { RELIEF, BUMP, SKIN, SOFT, live, build, HEAD, head, full, shape, hands, finish, skin, tick, aimed, set, sock };
 })();
 // v1.0.139 (owner: "give the players realistic eyes that blink and some modifiable facial features"): a real face for every
 // character on the shared body. The two painted ovals are gone: there are eyeballs that look around, lids with lashes that blink,
@@ -43545,26 +43668,28 @@ const gcaFace = (() => {
     for (const [i, lon, lat, r] of list) { const x = P.getX(i), y = P.getY(i); if (P.getZ(i) < .1) continue;
       if (Math.hypot((Math.abs(x) - .1) / .06, (y - 1.343) / .1) < 1) UV.setXY(i, uv[0], uv[1]);
       const k = sunk(x, y) * .034 / r; if (k > 0) P.setXYZ(i, x - (x - C[0]) * k, y - (y - C[1]) * k, P.getZ(i) * (1 - k)); }
+    // v1.0.NEXT: the head's light is as even as the face's that lies on it, so the edge of the face can't be seen
+    const N = g.attributes.normal; for (const [i, lon, lat, r] of list) { if (Math.abs(r - radius(lon, lat)) > .012 || lat > 78 || lat < (Math.abs(lon) < 70 ? -48 : -34)) continue; const n = plain(lon, lat), k = (Math.abs(lon) < 70 ? ss(-48, -38, lat) : ss(-34, -20, lat)) * ss(78, 66, lat), x = N.getX(i), y = N.getY(i), z = N.getZ(i); if (n[0] * x + n[1] * y + n[2] * z < .7) continue; N.setXYZ(i, x + (n[0] - x) * k, y + (n[1] - y) * k, z + (n[2] - z) * k); } N.needsUpdate = true;
     P.needsUpdate = UV.needsUpdate = true;
     const h = bones.findIndex(b => b.name === 'spine005'); toBone = new THREE.Matrix4().multiplyMatrices(body.skeleton.boneInverses[h], body.bindMatrix);
   }
 
   // ---------- the shape of a face ----------
   const EYES = {   // how far the lids are open above and below, degrees; tilt = outer corner up; corner = how pointed
-    almond: [24, 22, 4, .65], round: [29, 27, 2, .45], wide: [31, 27, 2, .5], sleepy: [11, 20, 0, .7], up: [20, 18, 15, .85], down: [21, 19, -11, .75] };
+    almond: [24, 22, 4, .65], round: [35, 33, 2, .42], wide: [31, 27, 2, .5], sleepy: [11, 20, 0, .7], up: [20, 18, 15, .85], down: [21, 19, -11, .75] };
   const NOSES = {   // height of the tip, width, where the tip is, how high the bridge starts, bump on the bridge, how wide the wings are
-    straight: [.05, 1, 0, .45, 0, 1], button: [.046, 1.12, .012, .1, 0, 1.05], wide: [.05, 1.4, 0, .34, 0, 1.4], long: [.062, .95, -.018, .5, 0, .95], hooked: [.056, .95, -.012, .55, .017, 1], small: [.034, .85, .008, .3, 0, .85] };
+    straight: [.047, .97, -.010, .66, 0, .9], button: [.046, 1.12, .012, .1, 0, 1.05], wide: [.05, 1.4, 0, .34, 0, 1.4], long: [.062, .95, -.018, .5, 0, .95], hooked: [.056, .95, -.012, .55, .017, 1], small: [.034, .85, .008, .3, 0, .85] };
   const MOUTHS = {   // half width, corners up, upper lip, lower lip, how full, open, one corner higher
-    smile: [.064, .017, .016, .02, .013, 0, 0], calm: [.056, -.003, .0125, .016, .010, 0, 0], full: [.064, .008, .024, .029, .021, 0, 0], grin: [.092, .03, .013, .016, .011, .023, 0], smirk: [.062, .009, .015, .019, .012, 0, .016], frown: [.06, -.014, .016, .02, .013, 0, 0] };
+    smile: [.064, .017, .016, .02, .013, 0, 0], calm: [.054, -.007, .0150, .0175, .010, 0, 0], full: [.064, .008, .024, .029, .021, 0, 0], grin: [.092, .03, .013, .016, .011, .023, 0], smirk: [.062, .009, .015, .019, .012, 0, .016], frown: [.06, -.014, .016, .02, .013, 0, 0] };
   // under a costume's own face: 'plain' = just the head, 'eyes' and 'dark' = the eyes too (dark lids inside a panda's patches)
   const under = (f, mode) => mode ? { ...f, ears: 'none', brows: 'none', beard: 'none', marks: 'none', mouth: 'calm', nose: 'small', lashes: mode === 'eyes' ? f.lashes : 'none' } : f;
   function plan(f, mode) {
     const n = NOSES[f.nose], m = MOUTHS[f.mouth], ns = 1 + f.noseSize * .24, mw = m[0] * (1 + f.mouthSize * .2);
-    const ex = EYE[0] - .007 + f.eyeGap * .012, es = 1.08 + f.eyeSize * .12;
+    const ex = EYE[0] - .011 + f.eyeGap * .012, es = .93 + f.eyeSize * .12;
     const tip = 1.243 + n[2], base = tip - .03 * ns, top = 1.4;
     const nose = (x, y) => {
       const a = Math.abs(x), t = Math.min(1, Math.max(0, (top - y) / (top - tip)));
-      const h = (n[3] * ss(0, .35, t) * .45 + (1 - n[3] * .45) * t ** 2.3) * n[0] * ns + n[4] * bell(t - .5, .2), w = (.017 + .017 * ss(.45, 1, t)) * n[1] * ns;
+      const h = (n[3] * ss(0, .35, t) * .45 + (1 - n[3] * .45) * t ** 2.3) * n[0] * ns + n[4] * bell(t - .5, .2), w = (.0175 + .0165 * ss(.5, 1, t)) * n[1] * ns;
       const cut = ss(base - .012, tip + .006, y) ** .8;
       return Math.max(0, h * Math.exp(-((a / w) ** 2.3)) * cut + n[0] * ns * .52 * bell(a - .031 * n[5] * ns, .0135 * n[5]) * bell(y - (tip - .010), .017) * ss(base - .008, base + .008, y));
     };
@@ -43600,7 +43725,7 @@ const gcaFace = (() => {
   }
   // an ear: a leaf of skin with a rolled rim, a second fold inside it and the hollow, standing off the side of the head
   function ear(o, kind, sd) {
-    const S = kind === 'small' ? 1 : 1.24, M = 56, K = 18, id = o.p.length / 3, q = at(93, -4), aa = (a, b) => { let d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
+    const S = kind === 'small' ? .92 : 1.1, M = 56, K = 18, id = o.p.length / 3, q = at(93, -8.5), aa = (a, b) => { let d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
     const rows = K + 5;
     for (let i = 0; i < M; i++) {
       const a = i / M * 2 * Math.PI, cs = Math.cos(a), sn = Math.sin(a);   // 0 = forwards, 90 = up
@@ -43639,8 +43764,8 @@ const gcaFace = (() => {
     for (let c = 0; c < W * H; c++) {
       const i = Math.floor(c / W) * n * TX + c % W * n, x = XY[i * 2], y = XY[i * 2 + 1], a = Math.abs(x), o = [1, 1, 1], q = Math.hypot((a - p.ex) / 1.1, y - EYE[1]);
       mul(o, .84, .68, .62, .4 * (1 - ss(.045, .085, q)));                                     // the shade of the sockets
-      if (!p.mode && y > 1.05 && y < 1.24 && a < .13) { const l = p.lips(x, y); if (l.lip) mul(o, .88, .5, .46, l.lip * .9); if (l.line) mul(o, .3, .12, .12, l.line * .9); if (l.gap) mul(o, .16, .04, .05, l.gap); }
-      const h = p.mode ? 0 : p.holes(x, y); if (h > .02) mul(o, .22, .1, .08, Math.min(1, h * 1.25));
+      if (!p.mode && y > 1.05 && y < 1.24 && a < .13) { const l = p.lips(x, y); if (l.lip) mul(o, .92, .58, .52, l.lip * .9); if (l.line) mul(o, .3, .12, .12, l.line * .9); if (l.gap) mul(o, .16, .04, .05, l.gap); }
+      const h = p.mode ? 0 : p.holes(x, y); if (h > .02) mul(o, .42, .22, .17, Math.min(1, h * 1.1));
       if (f.marks === 'blush') mul(o, 1, .6, .6, .75 * bell(a - .165, .06) * bell(y - 1.225, .045));
       if (!p.mode) mul(o, 1, .86, .84, .5 * bell(a - .15, .07) * bell(y - 1.22, .05) + .6 * bell(x, .035) * bell(y - p.tip, .03));   // a little life in the cheeks and the nose
       if (beard) { const m = Math.min(1, beard(x, y, p)); if (m > 0) mul(o, .42, .38, .38, m * ss(0, .34, Math.min(i % TX, TX - i % TX) / TX) * ss(0, .2, 1 - i / TX / TY) * (.35 + .5 * noise(i % TX, Math.floor(i / TX)))); }
@@ -43657,7 +43782,7 @@ const gcaFace = (() => {
     full: (x, y, p) => { const a = Math.abs(x), k = ss(p.mw * .85, p.mw * 1.2, a); return Math.max(BEARDS.moustache(x, y, p), ss(1.225, 1.165, y - .3 * Math.max(0, a - .12) - 2.4 * Math.max(0, a - .295)) * around(x, y, p) * (k + (1 - k) * ss(MOUTH + .012, MOUTH - .004, y))); },
     strap: (x, y, p) => { const e = Math.hypot(x / 1.13, y - 1.3); return ss(.236, .262, e) * ss(1.375, 1.335, y); },
   };
-  const BROWS = { soft: [.0105, .014, .35], straight: [.0115, .004, .45], arched: [.0095, .02, .6], thick: [.018, .012, .4], thin: [.0055, .02, .5], angry: [.0135, .012, .55] };
+  const BROWS = { soft: [.0105, .014, .35], straight: [.0115, .004, .45], arched: [.0095, .02, .6], thick: [.0165, .012, .55], thin: [.0055, .02, .5], angry: [.0135, .012, .55] };
   function hairGeo(p, hair, fine) {
     const o = pack(), f = p.f, base = new THREE.Color(hair), lum = base.r * .3 + base.g * .6 + base.b * .1, tint = k => [Math.min(1, base.r * k + .004), Math.min(1, base.g * k + .003), Math.min(1, base.b * k + .003)];
     const beard = f.beard !== 'stubble' && BEARDS[f.beard];
@@ -43668,9 +43793,9 @@ const gcaFace = (() => {
       sheet(o, -88, 88, -60, 8, fine ? .62 : 1.2, (x, y, lon, lat) => { const m = beard(x, y, p) * ss(floor(x) - .01, floor(x) + .045, y) * side(lon); return (Math.abs(lon) < LON && lat > LAT0 ? p.skin(x, y) * ss(3, 9, Math.min(LON - Math.abs(lon), lat - LAT0)) : 0) - .008 - .09 * ss(floor(x) + .03, floor(x) - .01, y) + m * (.0115 + tall * thin(lon) * (.5 + .5 * ss(1.15, 1.05, y)) + .002 * st(lon, lat) * ss(.55, 1, m)); }, (x, y, lon, lat) => tint(1.2 + .5 * st(lon, lat)), (x, y) => [-.014, 0, .014].some(u => [-.014, 0, .014].some(v => y + v > floor(x) - .01 && beard(x + u, y + v, p) > 0))); }
     const b = BROWS[f.brows];
     if (b) for (const s of [1, -1]) {
-      const x0 = p.ex - .064, x1 = p.ex + .072, mid = t => { const y = 1.424 + (p.es - 1) * .05 + b[1] * (t < b[2] ? ss(0, 1, t / b[2]) : 1 - 1.15 * ss(0, 1, (t - b[2]) / (1 - b[2])) ** 1.3) + (f.brows === 'angry' ? .034 * t - .014 : 0); return [x0 + (x1 - x0) * t, y]; };
-      const wide = t => b[0] * (t < .3 ? .4 + .6 * Math.sin(t / .3 * Math.PI / 2) : 1 - .82 * ((t - .3) / .7) ** 1.6), M = 34, K = 6, id = o.p.length / 3;
-      for (let i = 0; i <= M; i++) for (let k = 0; k <= K; k++) { const t = i / M, v = k / K * 2 - 1, [x, y] = mid(t), yy = y + v * wide(t), q = p.skin(x, yy), st = .5 + .5 * Math.sin(t * 95 - v * 4.5), end = Math.min(1, t * 9 + .1, (1 - t) * 9); o.p.push(...on(s * x, yy, q - .003 + (.0032 + .0048 * Math.sqrt(1 - v * v * .98) + .0018 * st * (1 - v * v)) * end)); o.c.push(...tint(.85 + .85 * st)); }
+      const x0 = p.ex - .064, x1 = p.ex + .072, mid = t => { const y = 1.424 + (p.es - 1) * .05 + b[1] * (t < b[2] ? ss(0, 1, t / b[2]) : 1 - 1.15 * ss(0, 1, (t - b[2]) / (1 - b[2])) ** 1.3) + (f.brows === 'angry' ? .034 * t - .014 : f.lashes === 'long' ? 0 : .014 * t - .006); return [x0 + (x1 - x0) * t, y]; };
+      const wide = t => b[0] * (t < .22 ? .72 + .28 * Math.sin(t / .22 * Math.PI / 2) : 1 - .93 * ((t - .22) / .78) ** 1.5), M = fine ? 130 : 52, K = 6, id = o.p.length / 3, hairs = fine ? 62 : 26, nz = a => { const i = Math.floor(a), f = a - i; return noise(i, 3) + (noise(i + 1, 3) - noise(i, 3)) * f * f * (3 - 2 * f); };   // v1.0.NEXT: hairs that lean outwards, of uneven length and shade (it was a smooth strip)
+      for (let i = 0; i <= M; i++) for (let k = 0; k <= K; k++) { const t = i / M, v = k / K * 2 - 1, [x, y] = mid(t), ln = (t - v * .035 * (1 - t * .6)) * hairs + 40, yy = y + v * wide(t) * (.9 + .22 * nz(ln * 1.0 + (v > 0 ? 50 : 0)) * Math.abs(v)), q = p.skin(x, yy), st = nz(ln * 1.0), end = Math.min(1, t * 9 + .1, (1 - t) * 9); o.p.push(...on(s * x, yy, q - .003 + (.0032 + .0048 * Math.sqrt(1 - v * v * .98) + .0034 * (st - .4) * (1 - v * v * .7)) * end)); o.c.push(...tint(.55 + 2.0 * st * st)); }
       for (let i = 0; i < M; i++) for (let k = 0; k < K; k++) { const a = id + i * (K + 1) + k, c = a + K + 1; s > 0 ? o.i.push(a, c, c + 1, a, c + 1, a + 1) : o.i.push(a, c + 1, c, a, a + 1, c + 1); }
     }
     if (p.m[5]) {   // teeth, set back between the lips
@@ -43692,7 +43817,7 @@ const gcaFace = (() => {
         const id = o.p.length / 3, rows = K + 3;
         for (let i = 0; i <= M; i++) { const b = -B - 8 + (2 * B + 16) * i / M, [u, l] = edge(b), low = l + (u - l) * .12, e0 = top ? u + (low - u) * shut : l + (low - l) * shut, far = top ? 88 : -80;
           put(s, b, e0, r0, [.62, .42, .4]); put(s, b, e0 + (top ? .8 : -.8), (r0 + r1) / 2 + .0008, [.72, .52, .49]);
-          for (let k = 0; k <= K; k++) { const t = k / K; put(s, b, e0 + (top ? 2.5 : -2.5) + (far - e0 - (top ? 2.5 : -2.5)) * t, r1 - (top ? .006 : .012) * ss(.15, 1, t) + .0012 * Math.sin(Math.min(1, t * 4) * Math.PI), top ? [.97, .9 + .1 * t, .88 + .1 * t] : [.98, .92, .9]); } }
+          for (let k = 0; k <= K; k++) { const t = k / K; put(s, b, e0 + (top ? 2.5 : -2.5) + (far - e0 - (top ? 2.5 : -2.5)) * t, r1 - (top ? .007 : .020) * ss(.04, top ? 1 : .6, t) + .0012 * Math.sin(Math.min(1, t * 4) * Math.PI), top ? [.97, .9 + .1 * t, .88 + .1 * t] : [.98, .92, .9]); } }
         for (let i = 0; i < M; i++) for (let k = 0; k < rows - 1; k++) { const a = id + i * rows + k, c = a + rows; (s > 0) === !!top ? o.i.push(a, c, c + 1, a, c + 1, a + 1) : o.i.push(a, c + 1, c, a, a + 1, c + 1); }
         if (p.f.lashes === 'none') continue;
         const long = p.f.lashes === 'long', n = top ? long ? 23 : 0 : 0, len = (top ? long ? .0165 : .0095 : .0055) * 2.2 ** p.f.lashSize;
@@ -43711,7 +43836,7 @@ const gcaFace = (() => {
     g.morphAttributes.position = mp; g.morphAttributes.normal = mn; g.morphTargetsRelative = true; return g;
   }
   const ballGeo = () => memo('ball', () => { const g = new THREE.SphereGeometry(BALL, 36, 28), P = g.attributes.position, U = g.attributes.uv; g.rotateY(-Math.PI / 2); for (let i = 0; i < P.count; i++) { const a = Math.acos(Math.max(-1, Math.min(1, P.getZ(i) / BALL))) / D, l = Math.hypot(P.getX(i), P.getY(i)) || 1, r = Math.min(.499, a / 100 * .5); U.setXY(i, .5 + P.getX(i) / l * r, .5 + P.getY(i) / l * r); } return g; });
-  const glint = () => memo('glint', () => { const o = pack(); for (const [b, e, w] of [[-9, 10, 4.2], [8, -8, 1.7]]) { const id = o.p.length / 3, q = (x, y) => { const r = BALL + .0009; o.p.push(r * Math.sin(x * D), r * Math.cos(x * D) * Math.sin(y * D), r * Math.cos(x * D) * Math.cos(y * D)); o.c.push(1, 1, 1); }; q(b, e); for (let k = 0; k < 14; k++) q(b + Math.cos(k / 7 * Math.PI) * w, e + Math.sin(k / 7 * Math.PI) * w * 1.15); for (let k = 0; k < 14; k++) o.i.push(id, id + 1 + k, id + 1 + (k + 1) % 14); } return finishGeo(o); });
+  const glint = () => memo('glint', () => { const o = pack(); for (const [b, e, w] of [[8, 11, 5.4], [-8, -8, 1.6]]) { const id = o.p.length / 3, q = (x, y) => { const r = BALL + .0009; o.p.push(r * Math.sin(x * D), r * Math.cos(x * D) * Math.sin(y * D), r * Math.cos(x * D) * Math.cos(y * D)); o.c.push(1, 1, 1); }; q(b, e); for (let k = 0; k < 14; k++) q(b + Math.cos(k / 7 * Math.PI) * w, e + Math.sin(k / 7 * Math.PI) * w * 1.15); for (let k = 0; k < 14; k++) o.i.push(id, id + 1 + k, id + 1 + (k + 1) % 14); } return finishGeo(o); });
   const irisMat = hex => memo('iris' + hex, () => {
     const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d'), im = x.createImageData(S, S), d = im.data, c = new THREE.Color(hex).convertLinearToSRGB(), IR = 23, PU = 9.5;
     const ray = Array.from({ length: 181 }, (_, i) => noise(i % 180, 7)), fib = a => { const q = (a / Math.PI / 2 + .5) * 180, i = Math.floor(q) % 180, t = q - Math.floor(q); return ray[i] + (ray[i + 1] - ray[i]) * t; };
@@ -43729,6 +43854,8 @@ const gcaFace = (() => {
   class Lids extends THREE.Mesh {
     onBeforeRender() {
       const now = performance.now(), m = this.morphTargetInfluences, g = this.parent; if (!m || !g) return;
+      if (this.who === undefined) { let o = g; while (o.parent && o.parent.isObject3D && !o.parent.isScene && !(o.children.some(c => c.isSkinnedMesh))) o = o.parent; this.who = o.children.find(c => c.isSkinnedMesh) || null; }   // v1.0.NEXT: the face takes shadows only if the head it lies on does, or its edge shows
+      if (this.who && g.children[0].receiveShadow !== this.who.receiveShadow) for (const c of g.children) if (c.userData.gcaSkin) c.receiveShadow = this.who.receiveShadow;
       if (this.next == null) { this.next = now + 400 + Math.random() * 4500; this.look = now; this.gx = this.gy = this.tx = this.ty = 0; this.was = now; }
       let b = 0; const t = now - this.next;
       if (this.shut) b = 1;
@@ -43742,7 +43869,7 @@ const gcaFace = (() => {
 
   const hairMat = new THREE.MeshStandardMaterial({ roughness: .82, vertexColors: true, envMapIntensity: .6 }), glintMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .85, depthWrite: false });
   hairMat.userData.gcaShared = glintMat.userData.gcaShared = true;
-  const skinMat = (color, map) => { const m = new THREE.MeshStandardMaterial({ color: 0xffcc99, roughness: .49, vertexColors: true, envMapIntensity: .7, map: map || null }); if (color) m.color = color; return m; };
+  const skinMat = (color, map) => { const m = new THREE.MeshStandardMaterial({ color: 0xffcc99, roughness: .49, vertexColors: true, envMapIntensity: .7, map: map || null }); if (color) m.color = color; return gcaBody.live(m, .5, .05); };
   // the people in town share a few dozen faces, made one at a time while you play so nobody waits for them
   const crowd = { m: [], f: [], om: [], of: [] }, SIZE = { m: 14, f: 12, om: 3, of: 3 }; let waitT = 1;
   function townFace({ female = false, elder = false } = {}) { const l = crowd[(elder ? 'o' : '') + (female ? 'f' : 'm')]; if (l.length < 5) { l.push(random({ female, elder })); return l[l.length - 1]; } return any(l); }
@@ -43856,7 +43983,14 @@ const gcaHair = (() => {
       layer(o, () => 21, () => 90, (lon, lat) => { const e = Math.min(1, ss(-.5, 5, lat - 21)); return -.01 + e * (.052 + .004 * comb(lon, lat, 40, 0)) * (.75 + .25 * ss(66, 50, Math.abs(lon))) * (1 - .45 * ss(62, 86, lat)); }, (lon, lat) => (1 + .22 * comb(lon, lat, 40, 0)) * (.7 + .3 * ss(21, 28, lat)), 2, -66, 66);
     },
     long(o) { drape(o, 47, .8, { flare: .012, thick: .045, part: true }); },
-    buzz(o) { const n = (lon, lat) => rnd(Math.round(lon * 2) * 3.1 + Math.round(lat * 2) * 17.7); cap(o, line(32, 7, -27), (lon, lat) => .0065 + .0016 * n(lon, lat), (lon, lat, d) => .8 + .3 * n(lon, lat), 1.7, 3); },
+    buzz(o) {   // v1.0.NEXT: short hair with some body on top, shaved shorter and shorter down the sides and the back
+      const st = lon => { const a = Math.abs(lon); return 32.5 + 1.5 * ss(18, 40, a) - 24 * ss(50, 68, a) - 9 * ss(68, 84, a) - 30 * ss(100, 130, a); }, tall = (lon, lat) => ss(14, 46, lat + 10 * ss(60, 20, Math.abs(lon))), wide = lon => 2.4 + 25 * ss(50, 72, Math.abs(lon));
+      const tuft = (lon, lat) => { const d = dirOf(lon, lat), u = d[0] * 21, v = d[2] * 15; return Math.sin(u + Math.sin(v * .8) * 1.3 + 2) * Math.sin(v + Math.sin(u * .7) * 1.2) * .5 + Math.sin(u * 2.3 + v * .9) * .3; };
+      o.cover = []; o.shell = []; const nx = Math.round(360 / 1.8), ny = Math.round(100 / 1.8);
+      for (let k = 0; k < 5; k++) {   // the hair itself, and four thin layers over it of which only the ends of the hairs are drawn: a soft, furry edge
+        const id = o.p.length / 3; cap(o, st, (lon, lat, d) => .004 + (.027 + .006 * tuft(lon, lat)) * tall(lon, lat) * (.3 + .7 * ss(0, 22, d)) + k * (.0006 + .0034 * tall(lon, lat)), (lon, lat, d) => 1 + .18 * tuft(lon, lat) * tall(lon, lat) + k * .1, 1.8, 4);
+        for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const lon = -180 + 360 * i / nx, a = st(lon) - 1.2, lat = a + (90 - a) * (j / ny) ** 1.25, n = id + j * (nx + 1) + i; o.cover[n] = ss(-.6, wide(lon), lat - st(lon)) ** .8; o.shell[n] = k / 4; } }
+    },
     bowl(o) { const st = lon => 17 - 15 * ss(52, 74, Math.abs(lon)) - 16 * ss(74, 110, Math.abs(lon)) + .35 * Math.sin(lon * .31); cap(o, st, (lon, lat, d) => .03 + .03 * ss(60, 6, d) + .0045 * comb(lon, lat, 34), (lon, lat) => 1 + .2 * comb(lon, lat, 34), 2, 3); },
     curtains(o) {
       const st = lon => { const a = Math.abs(lon); return 54 - 36 * ss(0, 40, a) ** .8 - 17 * ss(46, 66, a) + (a > 92 ? 7 * ss(92, 100, a) : 0) - 28 * ss(108, 134, a); };
@@ -43927,13 +44061,35 @@ const gcaHair = (() => {
     for (const q of at.values()) if (q.length > 4) { const l = Math.hypot(q[0], q[1], q[2]) || 1; for (let j = 3; j < q.length; j++) { N[q[j]] = q[0] / l; N[q[j] + 1] = q[1] / l; N[q[j] + 2] = q[2] / l; } }
     return g;
   }
+  // v1.0.NEXT: hair is made of strands: fine lines along the way it is combed, seen in its colour, its light and (on a short cut) its edge,
+  // where it thins out to the skin. uv.x = how thick it grows there
+  const STRAND = `
+varying vec3 vHr; varying float vHt; float hrH = 0.;
+float hrR( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
+float hrN( vec2 x ) { vec2 i = floor( x ), f = fract( x ); f = f * f * ( 3. - 2. * f ); return mix( mix( hrR( i ), hrR( i + vec2( 1., 0. ) ), f.x ), mix( hrR( i + vec2( 0., 1. ) ), hrR( i + vec2( 1. ) ), f.x ), f.y ); }
+float hrS( float n, float across, float along ) { float w = ( hrN( vec2( across * .06, along * 1.3 ) ) - .5 ) * 6.5 + ( hrN( vec2( across * .22 + 9., along * 2.6 ) ) - .5 ) * 2.6; return hrN( vec2( ( across + w ) * n, along * 3.5 ) ) * .6 + hrN( vec2( ( across + w ) * n * 2.3, along * 6. ) ) * .4; }
+`;
+  function strands(mat, fade) {
+    mat.onBeforeCompile = sh => {
+      sh.vertexShader = 'varying vec3 vHr; varying float vHt;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvHr = position - vec3( -.002, 1.333, 0. ); vHt = ' + (fade ? 'uv.x' : '1.') + ';').replace('#include <uv_vertex>', '#include <uv_vertex>');
+      if (fade) sh.vertexShader = 'attribute float hairCover, hairShell; varying float vHs;\n' + sh.vertexShader.replace('vHt = uv.x', 'vHs = hairShell; vHt = hairCover');
+      sh.fragmentShader = (fade ? 'varying float vHs;\n' : '') + STRAND + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        { float a = atan( vHr.x, vHr.z ) * 30., top = smoothstep( .14, .25, vHr.y ), s1 = hrS( 1.7, a, vHr.y * 9. ), s2 = hrS( 1.7, vHr.x * 95., vHr.z * 9. ), s = mix( s1, s2, top ), px = length( fwidth( vHr ) ), near = 1. - smoothstep( .004, .013, px );
+          hrH = s * .0035 * near; diffuseColor.rgb *= mix( 1., .5 + 1.0 * s, .35 + .65 * near );
+          ${fade ? `float dots = hrN( vHr.xy * 230. + vHr.z * 190. ), dd = mix( dots, s, .5 ), far = vHt * ( .25 + .75 * vHt );
+            if ( vHs > .01 ) { if ( near < .25 || s + .25 * ( dots - .5 ) < .40 + .30 * vHs + .5 * ( 1. - smoothstep( .1, 1., vHt ) ) ) discard; diffuseColor.rgb *= 1.15 + .7 * vHs; diffuseColor.a = smoothstep( .05, .6, vHt ); }
+            else { diffuseColor.a = mix( far, clamp( far + ( dd - .48 ) * 1.5 * ( 1. - vHt ) * smoothstep( 0., .2, vHt ), 0., 1. ), near * .6 ); diffuseColor.a = max( diffuseColor.a, smoothstep( .55, .95, vHt ) ); if ( diffuseColor.a < .02 ) discard; }` : ''} }`)
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + gcaBody.BUMP('hrH', 'vHr * .5', '1.'));
+    };
+    mat.customProgramCacheKey = () => 'gca-strands' + !!fade; mat.clone = function () { return strands(THREE.Material.prototype.clone.call(this), fade); }; if (fade) { mat.transparent = true; mat.side = THREE.FrontSide; } return mat;
+  }
   const cache = {};
   let gold = null;
   function make(style, color) {
     const k = id(style); if (!k || !F() || !F().ready()) return null;
-    const c = cache[k] || (cache[k] = (() => { const o = { p: [], c: [], uv: [], i: [] }; STYLES[k](o); return { geo: weld(F().finishGeo(o)), cuffs: o.cuffs || [] }; })());
+    const c = cache[k] || (cache[k] = (() => { const o = { p: [], c: [], uv: [], i: [] }; STYLES[k](o); const geo = weld(F().finishGeo(o)); if (o.cover) geo.setAttribute('hairCover', new THREE.Float32BufferAttribute(Array.from({ length: o.p.length / 3 }, (_, i) => o.cover[i] ?? 1), 1)); if (o.shell) geo.setAttribute('hairShell', new THREE.Float32BufferAttribute(Array.from({ length: o.p.length / 3 }, (_, i) => o.shell[i] ?? 0), 1)); return { geo, cuffs: o.cuffs || [], fade: !!o.cover }; })());
     const g = new THREE.Group(); g.name = 'gca-hair'; F().toBone.decompose(g.position, g.quaternion, g.scale);
-    const m = new THREE.Mesh(c.geo, new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: ['afro', 'coils', 'puffs', 'buzz', 'dreads', 'braids', 'horseshoe'].includes(k) ? .82 : .46, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; g.add(m);
+    const m = new THREE.Mesh(c.geo, (m => ['afro', 'coils', 'puffs', 'dreads', 'braids'].includes(k) ? m : strands(m, c.fade))(new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: ['afro', 'coils', 'puffs', 'buzz', 'dreads', 'braids', 'horseshoe'].includes(k) ? .82 : .5, side: THREE.DoubleSide }))); m.castShadow = m.receiveShadow = true; g.add(m);
     if (c.cuffs.length) { gold = gold || { geo: new THREE.CylinderGeometry(.0225, .0225, .032, 14), mat: new THREE.MeshStandardMaterial({ color: 0xf0b93a, metalness: .75, roughness: .28 }) }; for (const p of c.cuffs) { const q = new THREE.Mesh(gold.geo, gold.mat); q.position.set(...p); q.castShadow = true; g.add(q); } }
     return g;
   }
@@ -44081,7 +44237,7 @@ const gcaInk = (() => {
   function picture(design, size) { const c = document.createElement('canvas'); c.width = c.height = size; paint(c.getContext('2d'), design, size); return c; }
 
   // the skin picture: head (all the way round, lat 90 at the top to -84) on the top half, left arm and right arm on the bottom half
-  const X0 = .2, LEN = .4, HR = .335, THICK = [[.17, .0905], [.25, .0885], [.29, .0865], [.33, .0855], [.37, .0735], [.4, .0655], [.45, .0715], [.5, .0625], [.55, .0485], [.58, .0448], [.6, .0445]];
+  const X0 = .2, LEN = .4, HR = .335, THICK = [[.17, .0905], [.235, .0935], [.28, .0835], [.33, .0895], [.365, .078], [.398, .0655], [.45, .0765], [.5, .0655], [.55, .0495], [.58, .0448], [.6, .0445]];
   const thick = x => { for (let i = 1; i < THICK.length; i++) if (x <= THICK[i][0]) { const [a, r] = THICK[i - 1], [b, q] = THICK[i]; return r + (q - r) * (x - a) / (b - a); } return .0445; };
   function skin(ink, cv) {
     const S = cv.width, H = S / 2, c = cv.getContext('2d'); c.clearRect(0, 0, S, S); if (ink.f) layPaint(ink.f, cv);
@@ -44113,7 +44269,7 @@ vec3 gcaInked(vec3 col, vec3 p) {
     sh.vertexShader = 'varying vec3 vInkP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvInkP = ' + where + ';');
     sh.fragmentShader = GLSL + sh.fragmentShader.replace('#include <alphamap_fragment>', 'if ( uInkOn > .5 ) diffuseColor.rgb = gcaInked( diffuseColor.rgb, vInkP );\n\t#include <alphamap_fragment>');
   }
-  function patch(m, u, where, key = '') { if (m.userData.gcaInk === u) return; m.userData.gcaInk = u; m.onBeforeCompile = sh => shader(sh, u, where); m.customProgramCacheKey = () => 'gca-ink' + key; m.needsUpdate = true; }
+  function patch(m, u, where, key = '') { if (m.userData.gcaInk === u) return; m.userData.gcaInk = u; const live = m.gcaLive, was = live ? m.customProgramCacheKey() : ''; m.onBeforeCompile = sh => { if (live) live(sh); shader(sh, u, where); }; m.customProgramCacheKey = () => 'gca-ink' + key + was; m.needsUpdate = true; }
   // puts tattoos on a character: u = its Appearance uniforms
   function wear(u, ink, { model = null, on = true, size = 1024 } = {}) {
     const face = model && gcaFace.find(model); if (face) for (const m of face.children) if (m.userData.gcaSkin) patch(m.material, u);
@@ -44576,7 +44732,7 @@ const gcaGun = (() => {
     vmHemi = new THREE.HemisphereLight(0xdff3ff, 0x6f8f4a, 1.25); vmSun = new THREE.DirectionalLight(0xfff1d6, 2.4); vmScene.add(vmHemi, vmSun, vmSun.target);
     // a soft light from beside your head, so the side of the gun that faces you is never a black slab
     const fill = new THREE.DirectionalLight(0xe6efff, .9); vmScene.add(fill, fill.target); vmScene.userData.fill = fill;
-    const skin = new THREE.MeshStandardMaterial({ color: 0xffcc99, roughness: .7, vertexColors: true, envMapIntensity: .6 }), shirt = new THREE.MeshStandardMaterial({ color: 0x2f6fc0, roughness: .9, envMapIntensity: .5, side: THREE.DoubleSide });
+    const skin = gcaBody.live(new THREE.MeshStandardMaterial({ color: 0xffcc99, roughness: .7, vertexColors: true, envMapIntensity: .6 }), 1, .1), shirt = new THREE.MeshStandardMaterial({ color: 0x2f6fc0, roughness: .9, envMapIntensity: .5, side: THREE.DoubleSide });
     vmScene.userData.skin = skin; vmScene.userData.shirt = shirt;
     const hand = shapes => { const g = new THREE.Group(); for (const k in shapes) { const m = new THREE.Mesh(gcaSculpt(shapes[k]), skin); m.name = k; g.add(m); } return g; };
     handR = hand({ grip: wrap(.0145, 3, .012, true), wrap: wrap(.0165, 4, .028), ball: wrap(.034, 4, .028), cup: flip(cup(.026)), fist: flip(fist()) });
