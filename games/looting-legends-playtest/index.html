@@ -200,12 +200,12 @@
 <!-- M57: Three.js 0.160.0 and the fonts lie in lib/, with their licences. -->
 <!-- L39: the 3D library is fetched while the page itself is still arriving. The import map has to come before these. -->
 <script type="importmap">{"imports": {"three": "./lib/three/three.module.min.js", "three/addons/": "./lib/three/"}}</script>
-<link rel="modulepreload" href="lib/three/three.module.min.js">
-<link rel="modulepreload" href="lib/three/environments/RoomEnvironment.js">
-<link rel="modulepreload" href="lib/three/exporters/GLTFExporter.js">
-<link rel="modulepreload" href="lib/three/loaders/GLTFLoader.js">
-<link rel="modulepreload" href="lib/three/utils/BufferGeometryUtils.js">
-<link rel="modulepreload" href="lib/three/utils/SkeletonUtils.js">
+<link rel="modulepreload" href="./lib/three/three.module.min.js">
+<link rel="modulepreload" href="./lib/three/environments/RoomEnvironment.js">
+<link rel="modulepreload" href="./lib/three/exporters/GLTFExporter.js">
+<link rel="modulepreload" href="./lib/three/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="./lib/three/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="./lib/three/utils/SkeletonUtils.js">
 <link rel="stylesheet" href="lib/fonts/fonts.css">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -13085,7 +13085,7 @@ const playsOgg = (C) => (ogg = ogg || Promise.race([
 /** a sound of assets/sfx/, ready to play, or null. `read` makes something else of the file's bytes, and throws if this browser can't play them */
 async function loadSound(C, name, read = (bytes) => C.decodeAudioData(bytes)) {
   const usual = /^coins_/.test(name) ? ['.wav'] : ['.mp3', '.mp3.wasm'];
-  for (const end of SMALL.includes(name) && await playsOgg(C) ? ['.ogg', ...usual] : usual) {
+  for (const end of !SMALL.includes(name) ? usual : await playsOgg(C) ? ['.ogg', ...usual] : [...usual, '.ogg']) {   // M60: the Windows app has only the small one
     try { const r = await fetch(`assets/sfx/${name}${end}`); if (!r.ok) continue; return await read(await r.arrayBuffer()); } catch (e) { /* try the next name */ }
   }
   return null;
@@ -23009,15 +23009,24 @@ class Together {
 // are behind, isn't drawn; its shadow and its trunk stay. The crown is an egg in the shape's box. `now`: it isn't drawn at the moment, and comes back a little later than it went.
 const egg = new THREE.Vector3(), eggTo = new THREE.Vector3(), eggIn = new THREE.Matrix4(), eggMid = new THREE.Vector3(), eggHalf = new THREE.Vector3();
 /** g: the crown's shape, M: where it stands in the world */
-function crownInTheWay(g, M, eye, you, now) {
+function crownInTheWay(g, M, eye, you, now, wide = 1) {
   if (!g.boundingBox) g.computeBoundingBox();
-  g.boundingBox.getCenter(eggMid); g.boundingBox.getSize(eggHalf).multiplyScalar(0.5); eggHalf.set(Math.max(0.01, eggHalf.x), Math.max(0.01, eggHalf.y), Math.max(0.01, eggHalf.z));
+  g.boundingBox.getCenter(eggMid); g.boundingBox.getSize(eggHalf).multiplyScalar(0.5 * wide); eggHalf.set(Math.max(0.01, eggHalf.x), Math.max(0.01, eggHalf.y), Math.max(0.01, eggHalf.z));
   eggIn.copy(M).invert();
   const at = (v, p) => v.copy(p).applyMatrix4(eggIn).sub(eggMid).divide(eggHalf);      // now the egg is a ball of size 1 round the middle
   at(egg, eye); if (egg.length() < (now ? 1.15 : 1.05)) return true;
   if (!you) return false;
   at(eggTo, you).sub(egg); const L = eggTo.lengthSq(), k = L > 1e-9 ? Math.max(0, Math.min(1, -egg.dot(eggTo) / L)) : 0;
   return k < 0.999 && egg.addScaledVector(eggTo, k).length() < (now ? 0.8 : 0.65);
+}
+/** M64: a hat, hood or helmet, by the name of its file */
+const onHead = (file) => /_(hat|hood|helmet)$|hat$/.test(file || '');
+/** M64: is the camera inside the hat on somebody's head? It saw the hat from within, and nothing else. The hat goes where the head goes. `now`: as with the crowns.
+ *  onHead: 1 for a hat, more for the head in a helmet, which is smaller and goes with it */
+const hatM = new THREE.Matrix4();
+function hatInTheWay(o, eye, now) {
+  const S = o.skeleton, i = S ? S.bones.findIndex((b) => /^(head|spine\.?005)$/i.test(b.name)) : -1; if (i < 0) return false;
+  return crownInTheWay(o.geometry, hatM.multiplyMatrices(S.bones[i].matrixWorld, S.boneInverses[i]).multiply(o.bindMatrix), eye, null, now, o.userData.onHead);
 }
 class ViewCull {
   constructor(scene) {
@@ -23256,7 +23265,7 @@ class ViewCull {
     // people, creatures and flames: arms, tails and tongues reach out of the ball, so it's taken wide
     this.back();
     for (const L of [this.skins, this.heavy]) for (const [o, r] of L) this._body(o, r, px, cx, cy, cz);
-    for (const [o, r] of this.skins) { const w = o.matrixWorld.elements; const R = r * o.matrixWorld.getMaxScaleOnAxis(); this._hide(o, !need(w[12], w[13], w[14], Math.max(3, R * 3)) || (side > 0 && this._side(w[12], w[13] + R, w[14], R) < 0) || (side < 0 && this._side(w[12], w[13] + 0.3, w[14]) > 0)); }
+    for (const [o, r] of this.skins) { const w = o.matrixWorld.elements; const R = r * o.matrixWorld.getMaxScaleOnAxis(); this._hide(o, (o.userData.onHead && Math.hypot(w[12] - cx, w[13] - cy, w[14] - cz) < 5 && hatInTheWay(o, eye, this.hid.has(o))) || !need(w[12], w[13], w[14], Math.max(3, R * 3)) || (side > 0 && this._side(w[12], w[13] + R, w[14], R) < 0) || (side < 0 && this._side(w[12], w[13] + 0.3, w[14]) > 0)); }
     if (now > this.nextSmall) {
       this.nextSmall = now + 400;
       for (const o of this.small) { const q = o.isInstancedMesh ? o : o.geometry; if (!q.boundingSphere) q.computeBoundingSphere(); const S = this.S.copy(q.boundingSphere).applyMatrix4(o.matrixWorld); const far = Math.hypot(S.center.x - cx, S.center.y - cy, S.center.z - cz); this._hide(o, (side && S.radius < 6 && this._side(S.center.x, S.center.y, S.center.z, S.radius) === -side) || S.radius < SMALL * 1.5 && (far > fogEnd || (o.isInstancedMesh && far > 40 && this._bit(o) * camera.projectionMatrix.elements[5] * 700 < far))); }      // the berries on a bush: less than a pixel each
@@ -23264,7 +23273,7 @@ class ViewCull {
   }
 }
 
-return { crownInTheWay, get splitSteps() { return splitSteps; }, get mergeParts() { return mergeParts; }, get joinWorn() { return joinWorn; }, get onePiece() { return onePiece; }, get splitMesh() { return splitMesh; }, get Together() { return Together; }, get ViewCull() { return ViewCull; }, get liteStep() { return liteStep; }, get liteJoin() { return liteJoin; }, get liteGood() { return liteGood; } };
+return { crownInTheWay, hatInTheWay, onHead, get splitSteps() { return splitSteps; }, get mergeParts() { return mergeParts; }, get joinWorn() { return joinWorn; }, get onePiece() { return onePiece; }, get splitMesh() { return splitMesh; }, get Together() { return Together; }, get ViewCull() { return ViewCull; }, get liteStep() { return liteStep; }, get liteJoin() { return liteJoin; }, get liteGood() { return liteGood; } };
 })();
 
 // ===== app/view/scene.js
@@ -23883,6 +23892,7 @@ __M["app/view/outfits.js"] = (() => {
 // body triangles it covers, which are hidden while it is worn so the body never
 // pokes through. The face stays visible inside hoods and helmets.
 const { gunzipMaybe } = __M["app/sim/gz.js"];
+const { onHead } = __M["app/view/cull.js"];
 
 
 
@@ -24450,6 +24460,7 @@ class OutfitManager {
         sm.name = 'outfit';
         sm.userData.outfit = key;
         if (part.piece) sm.userData.piece = part.piece;
+        if (onHead(part.file)) sm.userData.onHead = 1;
         if (part.hidesHair) sm.userData.hidesHair = true;
         if (data.coversCheeks && !part.addon) sm.userData.coversCheeks = true;
         sm.castShadow = true; sm.receiveShadow = true; sm.frustumCulled = false;
@@ -24460,7 +24471,7 @@ class OutfitManager {
         this.meshes.push(sm);
         const hm = helmetHead(body, part.file);      // v0.7.371: the head inside a Knight's helmet
         if (hm) {
-          hm.name = 'outfit'; hm.userData.outfit = key; hm.userData.piece = 'helmet-head'; hm.userData.hidesHair = true;   // shown and hidden together with the helmet
+          hm.name = 'outfit'; hm.userData.outfit = key; hm.userData.piece = 'helmet-head'; hm.userData.onHead = 1.7; hm.userData.hidesHair = true;   // shown and hidden together with the helmet
           body.parent.add(hm); this.meshes.push(hm);
         }
         if (QUIVERS[part.file]) {      // v0.7.216: the arrows standing in the quiver
@@ -25822,6 +25833,7 @@ __M["app/view/puppet.js"] = (() => {
 
 
 const { refined, perVertex, helmetHead, hoodSkeleton } = __M["app/view/outfits.js"];
+const { onHead } = __M["app/view/cull.js"];
 
 const src = { hero: null, outfits: null, pristine: null, body: null };
 const sanitize = (n) => THREE.PropertyBinding.sanitizeNodeName(n);
@@ -25888,11 +25900,12 @@ function loadPuppet(key, clipMap, plain) {   // v0.7.405: plain = 'bare': withou
           }
           const sm = new THREE.SkinnedMesh(geo, part.material);
           sm.castShadow = true; sm.frustumCulled = false;
+          sm.userData.onHead = onHead(part.file) ? 1 : 0;
           sm.userData.npcPart = pi;   // v0.7.321: which piece (for an NPC's own colours)
           body.parent.add(sm);
           sm.bind(hoodSkeleton(body, part.file), body.bindMatrix);
           const hm = helmetHead(body, part.file);   // v0.7.371: the head inside a Knight's helmet
-          if (hm) body.parent.add(hm);
+          if (hm) { hm.userData.onHead = 1.7; body.parent.add(hm); }      // M64: the head goes with its helmet
         }
         const tuck = body.geometry.attributes.tuck;
         if (data.tuck && tuck) { const t = perVertex(body, Uint8Array.from(atob(data.tuck), (c) => c.charCodeAt(0))); for (let i = 0; i < Math.min(t.length, tuck.count); i++) tuck.array[i] = (t[i] / 255) * data.tuckDepth; }
@@ -34422,6 +34435,10 @@ const batchIds = new Set(BUNDLED_SHARED_ITEMS);
 const solidProps = new Set(EDITOR_PROPS.filter((id) => id !== 2595));
 const isSolidCatalogProp = (id) => solidProps.has(id);
 const hasBundledItem = (id) => batchIds.has(id);
+// M60: many of these look exactly alike, and each had a file of its own. Now one file serves them all: thing -> the one whose file it uses. Written by server/tools/one-of-each.mjs
+const SAME_MODEL = {1226:1214,2327:2193,2381:2380,2387:2380,2393:2390,2395:2384,2400:2390,2403:2379,2404:2402,2407:2390,2408:2390,2409:2385,2410:2379,2411:2402,2412:2384,2413:2383,2414:2380,2415:2380,2419:2385,2425:2380,2426:2380,2427:2380,2428:2380,2429:2380,2430:2380,2431:2380,2435:2380,2438:2377,2440:2380,2441:2380,2442:2420,2443:2380,2446:2390,2447:2380,2450:2384,2451:2385,2454:2380,2511:2510,2512:2510,2513:2509,2515:2514,2516:2514,2517:2514,2518:2509,2519:2514,2520:2514,2521:2509,2522:2514,2523:2514,2524:2509,2525:2509,2526:2510,2527:2509,2528:2514,2529:2510,2530:2510,2531:2509,2532:2509,2533:2509,2534:2514,2535:2509,2536:2514,2537:2514,2538:2514,2539:2514,2540:2509,2541:2509,2542:2514,2550:2418,2695:2328,3962:2380,3963:2418,3964:2380,3973:2509,3974:2509,3975:2509,5743:405,5812:3744,6093:2124,6101:2385,6107:2401,6131:2509,6391:2514,6433:2514,6528:2390,6553:2380,7243:2014,7367:3965,7378:3965,7380:2380,7382:2390,7383:2390,7384:2385,7385:2383,7386:2390,7388:2380,7389:2380,7390:2390,7391:2390,7402:2390,7403:2390,7404:2402,7405:2385,7406:2390,7407:2385,7408:2377,7411:2380,7412:2380,7413:2380,7416:2390,7417:2390,7418:2385,7419:2380,7420:2380,7433:2380,7434:2380,7435:2380,7436:2380,7449:2390,7453:2380,7454:2380,7455:2380,7456:2380,7460:2509,7738:1996,7744:2383,7745:2377,7746:2385,7747:2377,7748:2390,7749:2380,7750:2380,7751:2380,7752:2380,7753:2380,7763:2383,7764:2377,7765:2385,7766:2377,7767:2390,7768:2380,7769:2380,7770:2380,7771:2380,7772:2380,7854:2383,7855:2377,7856:2385,7857:2377,7858:2390,7859:2380,7860:2380,7861:2380,7862:2380,7863:2380,7869:2383,7870:2377,7871:2385,7872:2377,7873:2390,7874:2380,7875:2380,7876:2380,7877:2380,7878:2380,7955:2595,7968:7967,8209:2383,8368:2696,8597:405,8599:1386,8601:2380,8602:2383,8695:405,8698:5805,8855:8854,8856:7438,8857:8854,8858:8854,8904:2510,8905:2514,8906:2514,8907:2514,8908:2514,8909:2514,8924:2380,8925:2380,8926:2380,8930:2390,8931:2390,8932:2390,9062:6841,9063:6841,9064:6841,9065:6841,9066:6841,9067:405,9081:2595,9814:2510,9815:2510,9816:2510,10070:1996,10289:2510,10292:2384,10294:2510,10295:7438,10297:2510,10301:2418,10303:2390,10304:2384,10313:2384,10318:2509,10676:10654,10682:10654,10688:10654,11305:2380,11306:2390,11307:2390,11309:2380,11323:2380,11426:2385,11832:2229,12541:5461,12613:2390,12644:2514,12647:2510,12649:2385,13838:2377,13871:2390,13873:7438,14327:7967,14333:2136,14334:2321,14353:2510,15404:2380,15411:2509,15413:2514,15451:2380,15453:2514,15454:2380,15491:2514,15492:2418,15643:7438,16103:2510,18410:2514,18450:2390,18451:2380,18454:7438,18465:2385,19405:19383,19409:19376,19503:19483,20090:2509,20092:2383};
+/** where the model of thing `id` lies */
+const modelFile = (id) => `assets/map-items/${SAME_MODEL[id] ?? id}.glb`;
 
 function mapItemServerId(object) {
   const match = /^(?:llitem:|tibia\.prop\.|tibia:)(\d+)(?::r\d+)?$/i.exec(object.assetId || '');
@@ -34434,7 +34451,7 @@ function mapItemServerId(object) {
 const basicIds = new Set([...BASIC_SHARED_ITEMS, 1226,2008,2011,2012,2014,2023,2033,2034,2327,2328,2571,2572,2573,2574,2575,2576,2577,3744,5743,5805,5806,5807,6093,6107,7243,7582,7583,7679,7738,7955,7968,8209,8368,8597,8599,8695,8698,9062,9063,9064,9065,9066,9067,9081,9815,9816,10070,10676,10682,10688,11832,12541,14327,14333,14334,14353,19405,19409,19503]);
 const isBasicSharedItem = (id) => basicIds.has(id);
 
-return { get BLUEBERRY_BUSH() { return BLUEBERRY_BUSH; }, get BUSH_PICKED() { return BUSH_PICKED; }, get BLUEBERRY() { return BLUEBERRY; }, get BASIC_SHARED_ITEMS() { return BASIC_SHARED_ITEMS; }, get BUNDLED_SHARED_ITEMS() { return BUNDLED_SHARED_ITEMS; }, get BERRY_BUSH_IDS() { return BERRY_BUSH_IDS; }, get isSolidCatalogProp() { return isSolidCatalogProp; }, get hasBundledItem() { return hasBundledItem; }, get mapItemServerId() { return mapItemServerId; }, get isBasicSharedItem() { return isBasicSharedItem; } };
+return { get modelFile() { return modelFile; }, get SAME_MODEL() { return SAME_MODEL; }, get BLUEBERRY_BUSH() { return BLUEBERRY_BUSH; }, get BUSH_PICKED() { return BUSH_PICKED; }, get BLUEBERRY() { return BLUEBERRY; }, get BASIC_SHARED_ITEMS() { return BASIC_SHARED_ITEMS; }, get BUNDLED_SHARED_ITEMS() { return BUNDLED_SHARED_ITEMS; }, get BERRY_BUSH_IDS() { return BERRY_BUSH_IDS; }, get isSolidCatalogProp() { return isSolidCatalogProp; }, get hasBundledItem() { return hasBundledItem; }, get mapItemServerId() { return mapItemServerId; }, get isBasicSharedItem() { return isBasicSharedItem; } };
 })();
 
 // ===== app/view/pace.js
@@ -34605,7 +34622,7 @@ function loadItemArt() {
 // a model straight from a file (the shared folder's models/<id>.glb): registered under its own name, e.g. 'file:2376'.
 // Icons drawn from the old model under that name are forgotten so they redraw.
 async function setFileModel(name, buf) {
-  const g = await new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej));
+  const g = await new Promise((res, rej) => new GLTFLoader().parse(buf, 'assets/map-items/', res, rej));   // M60: a picture many models share lies beside them, in pic/
   let root = g.scene.children.length === 1 ? g.scene.children[0] : g.scene;
   if (/^(file|batch):[0-9]+$/.test(name)) {
     root = new THREE.Group();
@@ -59438,7 +59455,7 @@ const { Hits } = __M["app/view/hits.js"];
 const { RUNES, FIELDS, RUNE_COOLDOWN, RUNE_RANGE, RUNE_LOOK, RUNE_SHOP, NO_RUNES, areaTiles, rollRune, BLANK_RUNE, RUNE_MAKE, runesToMake, makesRune, runeMakeBlock, turnBlank, runeMade } = __M["app/data/runes.js"];
 const { GOODS, weaponArt, shieldArt } = __M["app/data/goods.js"];
 const { loadItemArt, onArtReady, onArtObject, onTilesReady, makeArt, runeStone, runeIcon, artIcon, warmRuneIcons, iconVersionNow, setFileModel, iconFor: modelIcon } = __M["app/view/item-art.js"];
-const { hasBundledItem, isBasicSharedItem, BLUEBERRY: BLUEBERRY_ITEM } = __M["app/data/shared-item-ids.js"];
+const { hasBundledItem, isBasicSharedItem, modelFile, BLUEBERRY: BLUEBERRY_ITEM } = __M["app/data/shared-item-ids.js"];
 const { makeBlueberryCluster } = __M["app/view/resource-props.js"];
 const { attachMapItems } = __M["app/view/map-items.js"];
 const { attachEditorObjects, editorObjectSteps, hasEditorAsset } = __M["app/view/editor-objects.js"];
@@ -63747,7 +63764,7 @@ sharedLink.restore().catch((e) => console.warn('shared link', e));
 function mapItemReady(id) { refreshMapItem(id); if (ahead && ahead.done) ahead.dressed.refresh(id); else if (ahead) ahead.late.push(id); }
 function requestBundledItem(id) {
   if (!hasBundledItem(id) || fileModels.has(id) || bundledModelRequests.has(id)) return;
-  const request = fetch('assets/map-items/' + id + '.glb').then((response) => {
+  const request = fetch(modelFile(id)).then((response) => {
     if (!response.ok && location.protocol !== 'file:') return fetch('shared/models/' + id + '.glb');
     return response;
   }).then((response) => {
@@ -76613,6 +76630,7 @@ const homeUi = (() => {
         <p><b>First steps:</b> talk to Captain Seahorse by his boat, he has a bag for you. Hunt the rats in the sewer on the island. At level 8, visit
         the Oracle on her hill. From level 10 a ship sails to the Mainland, but it never brings you back.</p>
         <p>In the game, open the menu (${TOUCH ? '☰' : 'Esc'}) and pick <b>Controls</b>: ${TOUCH ? 'what each button does' : 'the main keys, pets'} and how building works.${TOUCH ? '' : ' Every key is under <b>Keys</b>.'}</p>
+        <p class="small" style="font-size:14.5px;opacity:.85"><a href="https://sketchfab.com/3d-models/horse-a6f860e43e364619bccb174a1ac7d0c9" target="_blank" rel="noopener" style="color:#ffe08a">"Horse"</a> by henrysteve973 and <a href="https://sketchfab.com/3d-models/rabbit-628b791e6d464ca096b85e19244815da" target="_blank" rel="noopener" style="color:#ffe08a">"Rabbit"</a> by Abdisabiruk, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:#ffe08a">CC BY 4.0</a>, both fitted to the game.</p>
         <p class="who">Version <b>v${esc(VERSION)}</b> · ${esc(BUILD_DATE)}</p>`,
       [{ label: 'Back', act: closeDlg }]),
     exit: () => {
