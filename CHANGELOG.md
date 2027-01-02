@@ -11,7 +11,7 @@ Nine jobs in one release. No new rules, prices or balance.
 - **For whoever keeps the original maps:** `server/tools/keep-map-fixes.mjs` puts our map changes into a fresh map file (M39, [1585](https://github.com/ChocwitMirk/ChocwitMirk/pull/1585)).
 - The page and the server should go out together. CM's server still has 0.0.252 and was not touched.
 - Files: `games/looting-legends-playtest/index.html`, `server/src/`, `server/test/`, `server/tools/keep-map-fixes.mjs`, `server/handoff/M37.md` to `M43.md`, `M46.md`, `M48.md`, versions, `TASKS.md`, `HANDOVER.md`.
-- Checked: @@CHECKED@@
+- Checked: 1637 of 1637 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Each job was also played on the real page, see its note.
 - Not checked: a real controller, a real iPhone or iPad, Safari itself (only its engine), Firefox, CM's server.
 - Rollback revision: `79881685`. Branch `claude/looting-legends-v0.7.563`.
 
