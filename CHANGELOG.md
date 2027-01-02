@@ -1,3 +1,21 @@
+## 2027-01-02 10:51 ET · Claude · GCA V1 v1.0.318: a new body for every character
+
+Owner: "I want to overhaul the visual quality of the GCA V1 character models to match the character shown on the far left of the attached reference image as closely as possible", "clean up the players more and fix the models and how theyre holding things etc", and "the "skinny" people need to loko sinny isntead of everyone being muscle men". He chose "Yes, change everyone" after seeing the first man.
+
+- Everybody has the new sculpted body, head and face: people in town, match bots, police, soldiers, the talking people, other players online and your own character. The Hip Hugger dancers are unchanged.
+- Body types you can tell apart: really skinny (thin arms, narrow trousers), slim, average, strong and heavy, men and women.
+- New shirts, hoodies, jeans, shorts, sneakers and vests, sewn on the new body. Old costumes, hats, hair, tattoos, face paint and wounds are fitted to it.
+- Hands close round what they hold: guns, bow, bat, sword, hammer, stone, handlebars, steering wheels and the dog's leash. Other players online now hold guns in both hands.
+- Locker: a Body tab with man or woman, build, muscles, height and skin. It is saved with your look and sent to everybody online.
+- Lighter versions far away: 16 people in a street are about 61,000 triangles instead of 179,000.
+- A match bot far away no longer has a full-size head.
+
+Files: games/gca-v1/index.html (gcaMan, gcaMug, gcaSkin), games/gca-v1/assets/characters/man/, games/gca-v1/tools/man/ (the sculpt, the cloth and how the page is put together: tools/man/rollout/build.sh).
+Checked (headless, with pictures): five body types for men and women, the Locker, police and soldiers, 13 weapons in the hand, riding motorcycles, mowers, jet skis and boats, walking and running, stand-ins for online players, gang hats, tattoos, wounds, the talking people, team matches with seven bots, no page or shader errors.
+Not tested: a real phone, real online play, play by hand, speed on a real graphics card, the fishing rod and grenades in the hand.
+Rollback: revert the merge of this pull request (back to v1.0.317).
+Branch: claude/gca-character-prototype
+
 ## 2027-01-02 07:18 ET · Claude · GCA V1 v1.0.317: people who talk to you, and Story mode
 
 Owner, with twelve recordings: "here are some sounds for random people that walk by. the flood guy needs to have a pink polo on and have little white dog with him. He needs to have dark greyish hoarse shoe shape hair (bald on top but not on sides) and he needs to be one of the first people you run into if you choose story mode"
