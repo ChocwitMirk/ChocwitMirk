@@ -145,7 +145,7 @@ export function buildStage(n, renderer) {
     if (n === 2) { plan.rect('V', 19, 5, 2, 3); plan.set('v', 21, 6, 5); plan.lamp(20, 6.5, 0, .75); } // the room that drips: 22.8..25.2, 6..9.6
     const f = n === 2 ? [2, 0, 2, 1, 3, 2, 0, 2, 3, 1] : [0, 1, 0, 1, 0, 1, 0, 1, 0, 1], dim = n === 0 || n === 5 ? .5 : 1; [7, 10, 13, 16, 19].forEach((x, i) => plan.lamp(x, 3, f[i], dim)); [3, 6, 9, 12, 15, 17].forEach((z, i) => plan.lamp(22, z, f[4 + i] ?? 1, dim * (n === 2 && i > 3 ? 1.2 : 1)));
     [[13, 6], [17, 6], [13, 9], [doll ? 15.6 : 17, 9]].forEach(([x, z], i) => plan.lamp(x, z, n === 2 ? [3, 2, 0, 3][i] : 0, dim * (n === 2 ? .8 : 1))); plan.lamp(18.5, 14, n === 2 ? 2 : 1, 1.7).lamp(8, 6.5, 0, 1); plan.lamp(2.48 / CS, 5.6 / CS, 0, n === 0 || n === 5 ? .25 : .42, 1.0, false);
-    if (past) { plan.rect('X', 21, 18, 2, 24).set('h', 21, 42, 5).set('h', 22, 42, 5); plan.wide.set('h21,42', -1).set('h22,42', 1); for (const [x, z] of [[21, 21], [23, 23], [21, 26], [23, 29], [21, 31], [23, 34], [21, 36], [23, 39]]) plan.set('v', x, z, 3); for (const z of [20, 24, 28, 32, 36]) plan.lamp(22, z, 2, .95); plan.lamp(22, 40.6, 3, 1.0); } // the hallway past the double doors: js/exit.js
+    if (past) { plan.rails.add('X'); plan.rect('X', 21, 18, 2, 24).set('h', 21, 42, 5).set('h', 22, 42, 5); plan.wide.set('h21,42', -1).set('h22,42', 1); for (const [x, z] of [[21, 21], [23, 23], [21, 26], [23, 29], [21, 31], [23, 34], [21, 36], [23, 39]]) plan.set('v', x, z, 3); for (const z of [20, 24, 28, 32, 36]) plan.lamp(22, z, 2, .95); plan.lamp(22, 40.6, 3, 1.0); } // the hallway past the double doors: js/exit.js
     if (vest) { plan.rect('J', 23, 10, 4, 4).set('v', 23, 11, 5); plan.lamp(25, 12.2, n === 2 ? 3 : 0, n === 2 ? .8 : 1.75).lamp(30.95 / CS, 16.3 / CS, n === 2 ? 3 : 0, n === 2 ? 0.02 : .45, 1.1, false); } // the man in the vest: js/vest.js
     plan.finish(); if (vest) vestFurniture(b, box, n);
     if (doll) whiteRoom(b, plan, P, n === 2);
@@ -162,7 +162,7 @@ export function buildStage(n, renderer) {
     b.push([27.52, 2.3, 8.3], [0, -Math.PI / 2, 0]); P.clock(b); b.pop();
     // day room: 13.2..22.8, 4.8..13.2
     b.push([13.62, 0, 9.2], [0, Math.PI / 2, 0]); P.telly(b); b.pop(); box(13.6, 9.2, .5, .8); b.push([13.55, 0, 10.55]); P.table(b, .5, .5, .58); b.pop(); box(13.55, 10.55, .5, .5);
-    for (const [x, z] of first ? [[19.1, 11.45]] : doll ? [[21.4, 7.2]] : [[21.4, 7.2], [21.4, 10.8]]) { P.shadowBlob(b, x, z, 1.8, 1.8); b.add('wood', new THREE.CylinderGeometry(.62, .62, .03, 30), [x, .66, z], undefined, 1, 0x8a5a38); b.add('cloth', new THREE.CylinderGeometry(.64, .7, .2, 30, 3, true), [x, .59, z], undefined, 1, n === 2 ? 0x6b5a4a : 0xf0e4cc); b.add('cloth', new THREE.CircleGeometry(.64, 30), [x, .69, z], [-Math.PI / 2, 0, 0], 1, n === 2 ? 0x6b5a4a : 0xf0e4cc); b.add('wood', limb([x, 0, z], [x, .6, z], .16, .05), undefined, undefined, 1, 0x6f4529); box(x, z, 1.1, 1.1); for (let i = 0; i < 4; i++) { const a = i * 1.57 + .3; b.add('paint', new THREE.CylinderGeometry(.12, .08, .014, 20), [x + Math.cos(a) * .42, .7, z + Math.sin(a) * .42], undefined, 1, 0xf5f0e4); b.add('paint', new THREE.CylinderGeometry(.036, .026, .07, 14), [x + Math.cos(a + .5) * .3, .73, z + Math.sin(a + .5) * .3], undefined, 1, 0xd6b49a); } }
+    for (const [x, z] of first ? [[19.1, 11.45]] : doll ? [[21.4, 7.2]] : [[21.4, 7.2], [21.4, 10.8]]) { P.shadowBlob(b, x, z, 1.8, 1.8); b.push([x, 0, z]); P.teaTable(b, n === 2 ? 0x6b5a4a : 0xf0e4cc); b.pop(); box(x, z, 1.1, 1.1);  }
     if (n !== 2) { P.chain(b, [13.4, 2.6, 6], [22.6, 2.6, 6], .5); P.chain(b, [13.4, 2.6, 11], [doll ? 20.2 : 22.6, 2.6, 11], .5); } b.push([doll ? 19.95 : 22.3, 0, 12.7]); P.plant(b); b.pop();
     const tv = Math.atan2(-1, 0); // facing the television (-x)
     if (n === 0) { [[16.6, 8.0], [17.3, 9.1], [16.6, 10.3], [18.6, 8.5], first ? [18.9, 6.9] : [18.6, 10.0]].forEach(([x, z], i) => sit(x, z, tv + (z - 9.2) * .16, { i })); sit(16.3, 2.98, Math.PI, { i: 5 }); }
@@ -171,7 +171,7 @@ export function buildStage(n, renderer) {
     if (n === 2) { [[15.8, 7.2], [17.1, 7.0], [18.4, 7.2], [16.4, 8.6], [17.9, 8.5]].forEach(([x, z], i) => sit(x, z, Math.PI + (17.4 - x) * -.12, { i, plate: 1 + i % 4 })); sit(26.9, 6.9, -Math.PI / 2, { i: 2, plate: 3 }); }
     if (n <= 1 && !first) { b.push([23.35, 0, 6.6], [0, -2.0, 0]); P.wheelchair(b); b.pop(); box(23.35, 6.6, .7, .7); b.push([23.3, 0, 9.15], [0, 1.57, 0]); P.trolley(b); b.pop(); box(23.3, 9.15, .74, .5); }
     // washroom: 19.2..25.2, 14.4..19.2
-    for (const x of [20.4, 21.6, 22.8]) { b.push([x, 0, 14.75]); P.sink(b); b.pop(); box(x, 14.7, .5, .5); b.push([x, 1.5, 14.48]); b.add('metal', rbox(.42, .56, .02, .008), [0, 0, 0], undefined, 1, n ? 0x4f5652 : 0xaebfc4); b.pop(); } b.add('blob', new THREE.PlaneGeometry(1.15, 2.1), [19.78, .012, 17.55], [-Math.PI / 2, 0, 0]); box(19.78, 17.55, .85, 1.75); b.push([20.42, 1.35, 18.46], [0, Math.PI / 2, 0]); P.curtain(b, .46, 2.1, n === 2 ? 0x8a8a70 : 0xd9e2d6); b.pop();
+    for (const x of [20.4, 21.6, 22.8]) { b.push([x, 0, 14.75]); P.sink(b); b.pop(); box(x, 14.7, .5, .5); b.push([x, 1.5, 14.48]); P.mirror(b, .42, .56, n === 2 ? 1 : 0); b.pop(); } b.add('blob', new THREE.PlaneGeometry(1.15, 2.1), [19.78, .012, 17.55], [-Math.PI / 2, 0, 0]); box(19.78, 17.55, .85, 1.75); b.push([20.42, 1.35, 18.46], [0, Math.PI / 2, 0]); P.curtain(b, .46, 2.1, n === 2 ? 0x8a8a70 : 0xd9e2d6); b.pop();
     b.push([24.6, 0, 18.5], [0, 2.4, 0]); P.wheelchair(b); b.pop(); box(24.6, 18.5, .7, .7);
     if (n === 1) { b.add('metal', rbox(.4, .02, .14, .006), [21.6, .885, 14.62], undefined, 1, 0xb5b9b8); }
     if (n === 2) { // the hairdresser's, room 4: 7.2..12, 4.8..10.8
@@ -223,7 +223,7 @@ export function buildStage(n, renderer) {
 
   // ---------- doors, things to find, things the child thinks ----------
   const thing = (fill, p, r = [0, 0, 0], s = 1) => { const g = P.dyn(mats, fill); g.position.set(...p); g.rotation.set(r[0], r[1], r[2], 'YXZ'); g.scale.setScalar(s); plan.sample(p[0], p[1] + .15, p[2], g.userData.u); group.add(g); return g; };
-  S.make = { glasses: b => P.glasses(b), teeth: b => P.teeth(b), hair: b => P.perm(b, 0xe3dfd8, 100), plate: b => b.add('pic', P.plate(0, .125)) }; S.thing = thing;
+  S.make = { glasses: b => P.glasses(b), teeth: b => P.teeth(b), hair: b => P.wig(b), plate: b => b.add('pic', P.plate(0, .125)) }; S.thing = thing;
   // where each part goes on the pillow (you are laying out a face, looking up)
   for (let i = 1; i < 5; i++) S.make['p' + i] = b => b.add('pic', P.plate(i, .125));
   S.lay = { plate: [[0, .755, .0], [-1.35, Math.PI, 0]], glasses: [[0, .79, .022], [-1.35, Math.PI, 0]], teeth: [[0, .775, -.082], [-1.3, Math.PI, 0]], hair: [[0, .745, .06], [-1.45, Math.PI, 0]] };
@@ -239,5 +239,5 @@ export function buildStage(n, renderer) {
   if (n === 2 || maze || L.nurse || n === 31 || first && !arrive) { S.nurse = P.nurse(mats); group.add(S.nurse); if (first || again || n === 31) S.nurse.visible = false; }
   if (n === 4) { S.nana = P.nana(mats, {}); S.nana.visible = false; S.nana.position.set(1.5, 0, S.bed.z); group.add(S.nana); for (const u of S.nana.userData.us) plan.sample(S.nana.position.x, 1.2, S.nana.position.z, u); }
   S.start ||= n === 5 ? [2.35, 4.4] : n === 4 ? [3.0, 1.0] : [4.25, 1.8]; S.look ||= n === 0 ? [1.5, .6, 4.6] : n === 5 ? [3.5, 1.05, 1.2] : n === 4 ? [2.2, .9, 24] : maze ? [6, 1.1, 2.4] : [1.5, .7, 5.2];
-  S.word = word; S.dispose = () => { group.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); mats.dispose(); S.gridTex.dispose(); S.sun?.shadow.map?.dispose(); }; S.gridTex = plan.gridTex(); return S;
+  S.word = word; S.dispose = () => { group.traverse(o => { o.geometry?.dispose(); o.skeleton?.dispose(); for (const M of [].concat(o.material || [])) { for (const k in M) { const t = M[k]; if (t && (t.isCanvasTexture || t.isDataTexture)) t.dispose(); } M.dispose?.(); } }); /* drawn pictures and bones too, or every restart leaves some behind. One that is shared is only sent to the graphics card again when it is needed */ mats.dispose(); S.gridTex.dispose(); S.sun?.shadow.map?.dispose(); }; S.gridTex = plan.gridTex(); return S;
 }
