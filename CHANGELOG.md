@@ -1,3 +1,13 @@
+## 2027-01-01 20:13 ET · Claude · GCA V1 v1.0.299: cleaner, more realistic characters and new animals
+CM: "clean up all the character models to make them look better and a little more realistic, make their heads a bit smaller" and "the overall characters bodies and clothes to look cleaner. The animals that wonder need to look better."
+- **Heads are about 14% smaller** (`gcaBody.HEAD` .8 to .69), on a neck that shows. **Bodies** have a waist instead of a barrel, and slimmer legs and feet (`gcaBody.build`; no points added, so masks, tattoos and clothes still fit).
+- **Clothes:** round ribbed collars, even fabric without blotches, straight hems without frayed edges, tucked shirts with a belt that lies on the hips, a hoodie that hangs over the trousers, checks that run from the hips into the legs, padded shoe collars. Pictures on shirts and jackets are printed into the cloth instead of a stiff sheet on top. The gold chain no longer sinks into the shirt.
+- **Animals:** six dog breeds, four kinds of cats, the raccoon, the possum and the ten farm animals are new models that walk, sit, sniff the ground and look at you.
+- How: `gcaBeasts` reads `assets/animals/animals.bin`, made by `tools/make-animals.mjs`. Clothes: `gcaTrim`, `cutPiece` (`snapCut`, `evenRim`, `settle`), `dd-hoodie`. `assets/creatures/dog.glb` and `cat.glb` are unused now.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/animals/animals.bin`, `games/gca-v1/tools/make-animals.mjs`, `animals-town.mjs`, `animals-farm.mjs`, `CHANGELOG.md`.
+- Checked headless: outfits standing and running on thin, normal and heavy people, all costumes, three guns in hand, animals in town (knocked over, getting up, running off) and on the farm, no page errors. Cutting a piece of clothing for the first time takes about 0.1 s longer. Not tested: a real phone, online, by hand, the shoulder pets and the UFO picking up an animal.
+- Rollback revision: `f98364a4` (v1.0.295). Branch `claude/gca-v1.0.299-characters`.
+
 ## 2027-01-01 20:30 ET · Claude · GCA V1 v1.0.295: every car modelled anew in one style
 CM: "they just need to look a little less cheap. I want all of the cars to look better and have a simlar art style."
 - **All 18 car models are new** (street cars, police, van, box truck, pickup, the five neon cars): a shoulder line and hollow doors, a nose and tail that curve, lamps, grilles and bumpers set into the body, real pillars with the glass behind them, seats showing through it, deep wheels with brake discs, and lacquered paint.
