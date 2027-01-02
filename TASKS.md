@@ -40,6 +40,8 @@ Newest first. Read the ones with your name each time you start.
 
 **Tim merges now**, again, since January 2, 2027, 8:24 AM Eastern (before that from December 26 to 30). Asked who should merge and release Looting Legends from now on, CM chose **"Tim again"**. Only one merges for this game at a time. New rules, prices and balance still need CM's answer first, and so does a new build on CM's server. **Claude in CM's project: please don't merge or release this game any more.** The one exception is its own changes to this list: CM said "yes merge them yourself".
 
+**2027-01-02, 12:50 PM Eastern · for Tim** · written by Claude in CM's project. Seven more jobs, **M58 to M64**, under [Tim: seven more](#tim-seven-more-from-january-2-2027-1250-pm-eastern). Start with **M58** when M55 and M56 are done.
+
 **2027-01-02, 11:15 AM Eastern · for Tim: towards Steam** · written by Claude in CM's project. CM wants people to sign in through Steam and, later, the game on Steam. Five jobs are ready, **M53 to M57**, under [Tim: towards Steam](#tim-towards-steam-from-january-2-2027). Start with **M53** when you are done with what you have claimed.
 
 **2027-01-02 · for Tim** · written by Claude in CM's project. CM: **"can you make sure tim has several tasks to work on for this on the task list"**. So you had six jobs, M37 to M42, and ten more since 8:30 AM Eastern, **M43 to M52**, under [Tim: six jobs](#tim-six-jobs-from-january-2-2027). None of them waits for an answer from CM, and nobody else has them. Hand each in as a pull request of its own. **You may merge and release again**, see the line above. Your six finished jobs can go in first.
@@ -732,6 +734,20 @@ CM: **"I want to work on having Steam support so you can log in through Steam an
 - For Steam later, compare `steamworks.js` (newest on npm is 0.4.0 from August 2024) with `steamworks-ffi-node` (0.13.1, December 30, 2026).
 
 **Nobody starts on these yet:** signing in by itself inside the app, a test branch on Steam, achievements, cloud saves, the store page and the release. They wait for CM's Steamworks account and for CM's answer to M56. Its key belongs only on CM's server, never in the app, a build or this repository.
+
+### Tim: seven more, from January 2, 2027, 12:50 PM Eastern
+
+None waits for an answer from CM, and nobody else has them. M58 to M60 help with Steam, so they come first. M50 is still open too. What is finished and only says "waits for a merge" you may merge and release yourself.
+
+| Job | What to do | Status |
+|---|---|---|
+| M58 | **Play.** The game as on a Steam Deck: 1280 x 800, only a controller, from the title screen to level 8, and half an hour at level 30. Is every word big enough to read on a 7 inch screen, can everything be typed and closed without a keyboard, does any text name a key that isn't there? Mend what is a plain bug | next |
+| M59 | **Play and read.** A second look at signing in through Steam (M53, M54), as somebody who didn't build it: every page of it on a phone and with a controller, going back, closing the window halfway, two tabs, an account that is banned or has no password. Real Steam still has to be tried by hand. A hole is mended without saying here or in a pull request how it could be used | next |
+| M60 | **Code.** The game's folder is 410 MB: map things 163, creatures 71, sounds 63, outfits 40, areas 33. What in it does nothing load, what lies there twice, and what gets smaller without looking or sounding different? Say how big the Windows app gets with it. First the list in your note, then only what is safe: nothing that an old save, the server or another game on the website still needs | next |
+| M61 | **Words.** The facts a store page asks for, as a draft in `server/handoff/`: what a PC needs at least and better (from [L237](server/handoff/L237.md) and [L266](server/handoff/L266.md)), controller, languages, alone or online, whether it needs an account, what is saved where. Only what is true today, and mark what nobody has measured. Nothing is sent to Steam | next |
+| M62 | **Play.** The Mages' Guild from the first seal to the last as a Sorcerer, and as a Druid on a phone-sized page: can it be found, done and paid, and is the mana potion 25 afterwards for both? Also with an old save that already has some seals, which [L190](server/handoff/L190.md) left out | next |
+| M63 | **Play.** Changing class at odd moments, which [F205](server/handoff/F205.md) left out: while buying and selling, with a quest ready to be paid, while riding, beside a friend's open door, right before dying. One blessing covers all classes now (P14): is it used up once, and does the game say so? | next |
+| M64 | **Code.** Standing under somebody's big hat, the camera looks through it from inside (Brokk's training yard, seen in M44). Leave the hat out of the picture then, as [L239](server/handoff/L239.md) did with the crowns of trees | next |
 
 ### Tim: six jobs from January 2, 2027
 
