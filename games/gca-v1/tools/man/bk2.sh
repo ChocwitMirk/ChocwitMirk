@@ -1,0 +1,1 @@
+cd /tmp/w/new; (timeout 110 /tmp/w/bv/bin/python bake.py 2048 c & timeout 110 /tmp/w/bv/bin/python bake.py 2048 r & timeout 110 /tmp/w/bv/bin/python bake.py 2048 p & timeout 110 /tmp/w/bv/bin/python bake.py 2048 n & timeout 110 /tmp/w/bv/bin/python bake.py 1024 a & wait) 2>&1 | grep -E "^[cnrap] |Error|fixed"
