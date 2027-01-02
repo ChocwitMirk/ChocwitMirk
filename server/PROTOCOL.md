@@ -9,17 +9,26 @@ All bodies are JSON. Errors are `{ "error": "<code>", "message": "<words for the
 
 | Request | Body | Answer |
 |---|---|---|
-| `GET /api/info` | – | `{ name, motd, version, protocol: 1, players, maxPlayers, passwordRequired }` |
+| `GET /api/info` | – | `{ name, motd, version, protocol: 1, players, maxPlayers, passwordRequired, steam? }`. `steam`: this server has a sign-in through Steam, and the address it works at |
 | `POST /api/register` | `{ account, password, email?, serverPassword?, once? }` | `{ ok: true }`. Account: 3 to 20 letters, digits or `_`. Password: 8 to 72 characters |
 | `POST /api/login` | `{ account, password, serverPassword? }` | `{ token, characters: [CharacterSummary] }`. Token lasts 24 hours |
 | `POST /api/password` | bearer token, `{ password, newPassword }` | `{ token }`: a new one. Every other login of the account ends, and whoever is playing on it is signed out |
 | `POST /api/logout` | header `Authorization: Bearer <token>` | `{ ok: true }` |
 | `GET /api/characters` | bearer token | `{ characters: [CharacterSummary] }` |
 | `POST /api/characters` | bearer token, `{ name, look, once? }` | `{ character: CharacterSummary }`. Name: 3 to 20 letters and single spaces, unique. Everyone starts as a level 1 human (vocation `none`); the Oracle gives a class from level 8 (`class` below). At most 10 per account (`full`) |
-| `DELETE /api/characters/:id` | bearer token, `{ password }` | `{ ok: true }`. Refused with `in_use` while the character is in the world |
+| `DELETE /api/characters/:id` | bearer token, `{ password }` or `{ proof }` | `{ ok: true }`. Refused with `in_use` while the character is in the world |
+| `POST /api/steam/start` | `{ serverPassword? }`, or bearer token and `{ confirm: true }` | `{ url }`: send the browser there, the whole page. Sets a cookie. `steam_address`: the page is open at another address than Steam sends people back to |
+| `GET /api/steam/back` | from Steam | 303 to `/#steam`, always. The page then asks `finish` what came of it |
+| `POST /api/steam/finish` | the cookie, and `{}`, `{ account }` or `{ account, password }` | as `/api/login`. With `account` (its name) and `hasPassword`. Or `{ new: true }`: this Steam account has none here yet. Ask again within the ten minutes, with a name to make one, or with the name and password of the one to link. After `confirm`: `{ proof }` |
+| `GET /api/steam` | bearer token | `{ linked, hasPassword }` |
+| `POST /api/steam/unlink` | bearer token, `{ password }` | `{ ok: true }`. `steam_only`: the account has no password, so it needs one first |
 | `GET /` and game files | – | the game folder (`games/looting-legends-playtest/`), so players can open the server's address in a browser |
 
 `CharacterSummary` = `{ id, name, vocation, level, area, lastSeen }`.
+
+Sign in through Steam (M53, only when `/api/info` has `steam`): an account made that way has no password. What asks for one (deleting a character, `/api/password`)
+takes a `proof` instead: start with `{ confirm: true }`, go to Steam, and `finish` gives it. It is good once, for five minutes, for that account only.
+More errors: `steam_no` (not a right answer), `steam_cancelled`, `steam_expired`, `steam_down` (Steam can't be reached), `steam_other`, `steam_linked`.
 
 `serverPassword` is the server's join password, needed for both when `/api/info` says `passwordRequired: true`.
 

@@ -6,6 +6,7 @@
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import { addressKey, Limiter } from './limiter.mjs';
+import { useProof } from './steam.mjs';
 
 const scrypt = promisify(crypto.scrypt);
 
@@ -15,7 +16,7 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,180}\.[^\s@.]{2,}$/;
 
 export { addressKey, Limiter };
 export const fail = (status, code, message) => Object.assign(new Error(message), { status, code });
-const badRequest = (message) => fail(400, 'bad_request', message);
+export const badRequest = (message) => fail(400, 'bad_request', message);
 
 // ---------- passwords
 // About 32 MB and a tenth of a second or two each. The numbers are kept in the hash, so they can go up later.
@@ -46,11 +47,11 @@ export async function checkPassword(password, passHash) {
 }
 // checked when the account doesn't exist, so the answer takes as long and doesn't give away which names are real
 let dummy = null;
-const dummyHash = () => (dummy ||= hashPassword(crypto.randomBytes(16).toString('hex')));
+export const dummyHash = () => (dummy ||= hashPassword(crypto.randomBytes(16).toString('hex')));
 
 // ---------- limits
 const limits = new WeakMap();   // ctx -> its limiters
-function limitsFor(ctx) {
+export function limitsFor(ctx) {
   let l = limits.get(ctx);
   if (!l) limits.set(ctx, l = { login: new Limiter(5, 60_000), register: new Limiter(10, 3600_000), confirm: new Limiter(5, 60_000), names: new Limiter(30, 3600_000), told: new Limiter(1, 60_000) });
   return l;
@@ -73,11 +74,12 @@ export function rememberMade(ctx, kind, who, once, made) {
 
 const tooMany = (message) => fail(429, 'too_many_tries', message);
 
-/** The account's own password again, for something that can't be undone. Wrong tries count per account. */
-export async function confirmPassword(account, password, ctx) {
+/** The account's own password again, for something that can't be undone. Wrong tries count per account.
+ *  proof: instead of it, that Steam has just said who this is (steam.mjs): an account made through Steam has no password. */
+export async function confirmPassword(account, password, ctx, proof) {
   const { confirm } = limitsFor(ctx);
   if (!confirm.take(account.id)) throw tooMany('Too many wrong passwords. Wait a minute and try again.');
-  if (!isPassword(password) || !await checkPassword(password, account.passHash)) throw fail(403, 'bad_login', 'That password is not right.');
+  if (proof !== undefined) { if (!useProof(ctx, account.id, proof)) throw fail(403, 'bad_login', 'Steam\'s answer has run out. Confirm through Steam once more.'); } else if (!isPassword(password) || !await checkPassword(password, account.passHash)) throw fail(403, 'bad_login', 'That password is not right.');
   confirm.giveBack(account.id);
 }
 
@@ -85,7 +87,7 @@ export async function confirmPassword(account, password, ctx) {
 export const isPassword = (p) => typeof p === 'string' && p.length >= 8 && p.length <= 72;
 const isObject = (b) => b && typeof b === 'object' && !Array.isArray(b);
 
-function checkServerPassword(body, ctx, ip) {
+export function checkServerPassword(body, ctx, ip) {
   const want = String(ctx.config?.server?.password ?? '');
   if (!want) return;
   const sum = (s) => crypto.createHash('sha256').update(s).digest();
@@ -159,7 +161,7 @@ async function changePassword(req, body, ctx) {
   if (!isObject(body) || !isPassword(body.newPassword)) throw badRequest('A password is 8 to 72 characters.');
   if (body.newPassword.toLowerCase() === account.name.toLowerCase()) throw badRequest('The password can\'t be the account name.');
   if (body.newPassword === body.password) throw badRequest('That is the password you have now.');
-  await confirmPassword(account, body.password, ctx);
+  await confirmPassword(account, body.password, ctx, body.proof);
   const passHash = await hashPassword(body.newPassword);
   if (requireAccount(req, ctx).passHash !== account.passHash) throw fail(401, 'bad_token', 'Your login has run out. Please log in again.');   // changed or banned meanwhile
   let token;
@@ -189,13 +191,18 @@ async function login(req, body, ctx) {
   const account = ctx.db.accounts.byId(known.id), banned = banMessage(account);   // read again: it may have changed meanwhile
   if (account.passHash !== known.passHash) throw fail(401, 'bad_login', 'Account name or password is not right. Check both and try again.');   // changed while this one was checked
   if (banned) throw fail(403, 'banned', banned);
+  return { status: 200, json: logIn(account, req, ctx) };
+}
+/** Somebody has shown who they are: what the page gets. kind: how, for the log of logins */
+export function logIn(account, req, ctx, kind = 'login') {
+  const banned = banMessage(account); if (banned) throw fail(403, 'banned', banned);
   let token;
   ctx.db.transaction(() => {
     token = newToken(account.id, req.ip, ctx);
     ctx.db.accounts.touchLogin(account.id);
-    ctx.db.audit.add('login', { accountId: account.id, detail: { ip: req.ip } });
+    ctx.db.audit.add(kind, { accountId: account.id, detail: { ip: req.ip } });
   });
-  return { status: 200, json: { token, characters: ctx.db.characters.listForAccount(account.id) } };
+  return { token, characters: ctx.db.characters.listForAccount(account.id) };
 }
 
 function logout(req, body, ctx) {
