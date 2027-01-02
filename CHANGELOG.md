@@ -1,3 +1,14 @@
+## 2027-01-01 20:30 ET · Claude · GCA V1 v1.0.295: every car modelled anew in one style
+CM: "they just need to look a little less cheap. I want all of the cars to look better and have a simlar art style."
+- **All 18 car models are new** (street cars, police, van, box truck, pickup, the five neon cars): a shoulder line and hollow doors, a nose and tail that curve, lamps, grilles and bumpers set into the body, real pillars with the glass behind them, seats showing through it, deep wheels with brake discs, and lacquered paint.
+- **The jeep, Ironhide pickup, green pickup, both monster trucks and the cement mixer** were uploads in a style of their own. They are now built the same way as the rest, in their own colors and with their flames, roof lamps, springs, drum and bull bar. The uploaded files stay in `assets/vehicles`, unused.
+- **Far away cars** (about 40 m) draw a simpler shape, so all cars together cost a little less to draw than before (684k triangles against 773k in the same spot). Phones get a lighter version.
+- Unchanged: the tank, the motorcycles, the fire truck, bulldozer, excavator and forklift, how cars look when damaged, and how they drive.
+- How: `gcaCarKit` (SHAPES, `solid`, `paintCar`, `CarMesh`). `userData.far` holds the simple shape's triangles; `gcaWheels` and `gcaCarDoor` know about it.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: wheels and both front doors found on all 18, five of them driven, repainting, a police car with its lights, night, phone settings, no page errors. Not tested: a real phone, online, by hand.
+- Rollback revision: `42a25d6` (v1.0.294). Branch `claude/gca-v1.0.295-cars`.
+
 ## 2027-01-01 18:18 ET · Claude · GCA V1 v1.0.294: Versus in God Mode, 2 to 4 teams
 CM: "the "god mode" should have a verses game where the city is half blue people and half red people. (up to 4 teams, will split city between each team evenly)"
 - **New option on God Mode, Game:** Together (as before) or Versus with 2, 3 or 4 teams: blue, red, green, yellow.
