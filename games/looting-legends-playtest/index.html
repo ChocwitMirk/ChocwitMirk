@@ -32678,7 +32678,7 @@ class Hud {
     if (this._kitKey !== key) {
       this._kitKey = key;
       const fill = (el, sp, k) => {
-        const nm = el.querySelector('.sp-name'); nm.textContent = sp.name; nm.classList.toggle('long', !!sp.long || sp.name.split(' ').some((w) => w.length > 11)); el.querySelector('em').textContent = low(sp) ? 'Needs level ' + sp.lvl : sp.sub || sp.mana + ' mana'; el.classList.toggle('toolow', low(sp));   // v0.7.159: a rune on RB shows its charges
+        const nm = el.querySelector('.sp-name'); nm.textContent = sp.name; nm.classList.toggle('long', !!sp.long || sp.name.split(' ').some((w) => w.length > 8)); el.querySelector('em').textContent = low(sp) ? 'Needs level ' + sp.lvl : sp.sub || sp.mana + ' mana'; el.classList.toggle('toolow', low(sp));   // v0.7.159: a rune on RB shows its charges
         el.querySelector('.sp-btn').innerHTML = k;
       };
       fill(this.slotA, spells[atk], (m.keys || '').split('|')[0] || '');
@@ -50398,7 +50398,7 @@ class Npcs {
       <div class="npc-log">${this.log.slice(-7).map((l) => `<p class="${l.who === 'You' ? 'me' : 'them'}"><b>${esc(l.who)}:</b> ${esc(l.text)}</p>`).join('')}</div>
       ${ch.includes('yes') ? `<div class="npc-yn${n.node && n.node.children.some((k) => k.keywords[0] === 'yes') ? ' ask' : ''}">${['yes', 'no'].map((c) => `<button data-c="${c}" class="${c}${ch[this.sel] === c ? ' sel' : ''}">${c === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div>` : ''}
       <div class="npc-choices">${ch.map((c, i) => (n.focused && (c === 'yes' || c === 'no')) ? '' : `<button data-c="${esc(c)}" class="${i === this.sel ? 'sel' : ''}${c === 'shop' ? ' shop' : ''}">${c === 'shop' ? '🛒 Shop' : esc(c)}</button>`).join('')}</div>
-      <form class="npc-type"><input id="npc-in" autocomplete="off" placeholder="${this.onPad?.() ? 'X: write something' : 'Type to talk (Enter)…'}"><button type="submit">Say</button></form>`;
+      <form class="npc-type"><input id="npc-in" autocomplete="off" placeholder="${this.onPad?.() ? 'X: write something' : document.body.classList.contains('touch') ? 'Type to talk…' : 'Type to talk (Enter)…'}"><button type="submit">Say</button></form>`;
     this.el.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { const c = b.dataset.c; if (c === '__close') { this.playerSay('bye'); } else this.playerSay(c); }; });
     const f = this.el.querySelector('form'), inp = this.el.querySelector('#npc-in');
     inp.onkeydown = (e) => { e.stopPropagation(); if (e.code === 'Escape') { inp.blur(); } };
@@ -69346,7 +69346,7 @@ function inTrouble(P) {
 function plotNote(P) {
   const why = inTrouble(P);
   if (!why || !farmContext(P)) return '';
-  return why === 'enemies' ? 'No farming with enemies near' : 'Too badly hurt to farm. Heal to half your health first';
+  return why === 'enemies' ? 'No farming with enemies near' + (heldTool.it ? `. To fight, use the ${heldTool.it.name} again: that puts it away` : '') : 'Too badly hurt to farm. Heal to half your health first';
 }
 function interaction() {
   const P = ctrl.pos;
