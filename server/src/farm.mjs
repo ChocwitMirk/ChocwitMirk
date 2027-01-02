@@ -156,7 +156,8 @@ function harvest(ctx, session, inv, { id }) {
     if (!inv.give(got.give.id, got.give.n)) throw new Refuse('Make room in your backpack first.');
     return got;
   });
-  session.send({ t: 'sys', kind: 'loot', text: `Harvested ${r.give.n} ${r.name}.${r.regrows ? ` It will grow more ${r.name}. Keep it watered.` : ''}` });
+  const { countName } = ctx.game['app/game/inventory.js'];   // M41: "Harvested 1 grapes", "3 carrot"
+  session.send({ t: 'sys', kind: 'loot', text: `Harvested ${countName(r.give.n, r.name)}.${r.regrows ? ` It will grow more ${countName(2, r.name).slice(2)}. Keep it watered.` : ''}` });
 }
 function clear(ctx, session, inv, { id }) {
   needTool(ctx, inv, 'pick', 'pick');
@@ -188,7 +189,7 @@ function reap(ctx, session, inv, { yaw, swing }) {
   const grass = swing ? 0 : cutPlants(ctx, session, inArc);
   if (!crop && !grass) throw new Refuse(full ? 'Make room in your backpack first.' : 'Nothing ripe or grassy within reach.');
   if (crop + grass > 1) note(session, `You cut ${[crop && `${crop} crop${crop > 1 ? 's' : ''}`, grass && `${grass} plant${grass > 1 ? 's' : ''}`].filter(Boolean).join(' and ')}.`);
-  if (crop) session.send({ t: 'sys', kind: 'loot', text: `Harvested ${Object.entries(got).map(([name, n]) => `${n} ${name}`).join(', ')}.` });
+  if (crop) session.send({ t: 'sys', kind: 'loot', text: `Harvested ${Object.entries(got).map(([name, n]) => ctx.game['app/game/inventory.js'].countName(n, name)).join(', ')}.` });
 }
 
 const dig = (ctx, session, inv, msg) => ctx.tools.dig(session, msg);   // tools.mjs
@@ -239,6 +240,22 @@ function clearAbandoned(ctx, area) {
   if (!gone.length) return;
   ctx.db.transaction(() => { for (const r of gone) ctx.db.worldObjects.remove(r.id); });
   for (const { data: { id } } of gone) { delete crops.plots(area)[id]; rows.delete(id + area); }
+  remember(ctx, area, gone);
+}
+/** M46: nobody was told that a field they had left for 30 days was plain ground again. Kept for its owner until they come in */
+const GONE = 'farm.gone';
+function remember(ctx, area, rows) {
+  const list = ctx.db.kv.get(GONE, {}); let n = 0;
+  for (const r of rows) if (r.ownerId != null) { const mine = list[r.ownerId] ||= {}; mine[area] = (mine[area] || 0) + 1; n++; }
+  if (!n) return;
+  ctx.db.kv.set(GONE, list); for (const s of ctx.players.values()) tellGone(ctx, s);
+}
+function tellGone(ctx, session) {
+  const list = ctx.db.kv.get(GONE, {}), mine = list[session.character?.id]; if (!mine) return;
+  delete list[session.character.id]; ctx.db.kv.set(GONE, list);
+  const all = Object.entries(mine).map(([area, n]) => `${n} of your farm plots on ${ctx.world.get(area)?.name ?? 'an island'}`);
+  const many = all.length > 1 || Object.values(mine)[0] > 1;
+  session.send({ t: 'sys', kind: 'note', text: `Nobody has worked on ${all.join(' and ')} for 30 days, so ${many ? 'they are' : 'it is'} plain ground again. Dig and plant whenever you like.` });
 }
 
 export function start(ctx) {
@@ -246,14 +263,17 @@ export function start(ctx) {
   states.set(ctx, { crops, rows });
   ctx.crops = { list: (area) => crops.list(area, Date.now()) };   // every plot in an area, grown to now (hq.mjs counts a player's crops)
   for (const area of ctx.world.areas.keys()) {
+    const gone = [];
     for (const r of ctx.db.worldObjects.forArea(area)) {
       if (r.kind !== ROW) continue;
-      if (abandoned(r)) { ctx.db.worldObjects.remove(r.id); continue; }
+      if (abandoned(r)) { ctx.db.worldObjects.remove(r.id); gone.push(r); continue; }
       if (r.data.crop && !CROPS[r.data.crop]) Object.assign(r.data, { crop: 0, stage: 0, grownMs: 0 });   // a crop an update took away
       crops.plots(area)[r.data.id] = { ...r.data, owner: r.ownerId };
       rows.set(r.data.id + area, r.id);
     }
+    if (gone.length) remember(ctx, area, gone);
   }
+  ctx.on?.('player:enter', (session) => tellGone(ctx, session));
   if (rows.size) ctx.log.info(`farming: ${rows.size} plots`);
 }
 

@@ -253,12 +253,12 @@ function judge(ctx, session, to, now) {
   const riding = () => {
     const ride = ctx.world.ride(area, from, to), dist = Math.hypot(len, to.y - from.y);
     if (!ride || dist > Math.min(ride.speed * 1.5, m.budget + dt * ride.speed)) return false;
-    land(); m.budget = Math.max(3, budget); m.rideAt = now; return true;
+    land(); m.budget = Math.max(3, budget); m.rideAt = now; if (ride.name === 'turtle') aboard(ctx, session, to); return true;
   };
   if (why || m.rideAt !== undefined) {
     // riding a turtle or a mine cart, or just off one with its speed
     if (riding()) return accept();
-    if (now - m.rideAt > 2000) m.rideAt = undefined;
+    if (now - m.rideAt > 2000) m.rideAt = m.ferry = undefined;
     if (why === 'speed' && m.rideAt !== undefined && len <= m.budget + dt * FLING && !ctx.world.step(area, from, to)) { land(); m.budget = Math.max(3, budget); return accept(); }
   }
   if (why && fellOut(ctx, area, from, to)) { land(); m.budget = Math.max(3, budget); return accept(); }
@@ -404,6 +404,16 @@ function travel(session, msg, ctx) {
 
 // ---------- coming in and leaving
 
+/** M46: on a turtle's back: where it is taking them. Whoever loses the line on the way is at that pier when they come back, as on the ship, and not at the
+ *  nearer one while their friends swim on. Between two piers others may lie, so only the two of this ride count once it has begun */
+function aboard(ctx, { area, motion: m }, p) {
+  const pier = ctx.world.pierAt(area, p), w = ctx.world.get(area).world;
+  if (pier && (!m.ferry || [m.ferry.from, m.ferry.to].includes(pier.at))) { m.ferry = { area, from: pier.at, to: pier.to, off: true }; return; }
+  if (m.ferry) m.ferry.off = !(p.y > (w.waterAt(p.x, p.z, p.y) ?? Infinity) + 0.3);   // dived off: they swim
+}
+/** the pier a turtle is taking this player to right now, or null (characters.mjs saves it with the place) */
+export const ferryOf = ({ area, pos, motion: m }) => (m?.ferry && !m.ferry.off && m.ferry.area === area && m.rideAt !== undefined ? { area, x: m.ferry.to.x, z: m.ferry.to.z, at: [pos.x, pos.z] } : null);
+
 /** where a character starts: where they logged out if someone can stand there, or the area's spawn */
 export function arrival(ctx, c) {
   const W = ctx.world;
@@ -416,6 +426,7 @@ export function arrival(ctx, c) {
   const deep = w.isDeepWater(c.x, c.z, c.y) && !(w.isUnder && w.isUnder(c.x, c.z, c.y + 0.5));
   // L214: they stood on air beside a rock, or over the sea, when the walls of rocks were wider than the rocks. The nearest clear ground, not the island's start
   const air = h !== null && c.y - h > 0.2 && c.y - h < 30 && (deep ? c.y > (w.waterAt(c.x, c.z, c.y) ?? Infinity) + 0.2 : W.blocked(c.area, c.x, h, c.z, { soft: false, r: 0.15 })?.rock);
+  const ferry = c.data?.ferry; if (ferry && ferry.area === c.area && ferry.at?.[0] === c.x && ferry.at[1] === c.z) { const q = W.offRide(c.area, c, ferry); if (q) return { area: c.area, ...q, ferried: true }; }
   if (air && !W.offRide(c.area, c)) {
     const inCave = !!(w.caves?.inBox(c.x, c.z, 0.5) && w.caves.under(c.x, c.y + 0.6, c.z)), s = W.standSpot(c.area, c.x, c.z, { y: h + 0.2, keepY: inCave, inCave, maxR: 12 });
     if (Math.hypot(s.x - c.x, s.z - c.z) <= 12.1 && s.y - c.y < 3 && s.y - h > -5 && !W.blocked(c.area, s.x, s.y, s.z, { soft: false, r: 0.15 }) && !w.isDeepWater(s.x, s.z, s.y)) return { area: c.area, ...s, yaw };
@@ -466,7 +477,7 @@ async function enter(session, msg, ctx) {
   // someone may have come in with the same character or account while this one was loading
   for (const s of ctx.players.values()) if (s.character.id === r.character.id || s.character.accountId === r.character.accountId) { const u = inUse(s); return refuse(u.code, u.message, u.playing); }
 
-  let { area, ...at } = arrival(ctx, r.character);
+  let { area, ferried, ...at } = arrival(ctx, r.character);
   const start = ctx.world.spawnPoint(area);
   if (Math.hypot(at.x - start.x, at.z - start.z) < 0.05) at = roomFor(ctx, session, area, at);   // friends who begin together stood inside each other (L216)
   session.account = r.account;
@@ -489,6 +500,7 @@ async function enter(session, msg, ctx) {
     players: [...session.sees].map((s) => ctx.characters.playerLook(s)), ...(ctx.config?.world?.pvp === false && { pvpOff: true }),
   });
   if (other) session.send({ t: 'sys', kind: 'warn', text: `This server has game version ${newest} and your page has ${msg.gameVersion}, so some things may not work. Reload the page if it has been open for long.` });
+  if (ferried) session.send({ t: 'sys', kind: 'note', text: 'While your line was gone the turtle swam on and set you down at the other side.' });
   ctx.log.info(`${r.character.name} entered (${ctx.players.size} online)`);
   ctx.emit('player:enter', session);
 }

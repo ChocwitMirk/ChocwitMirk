@@ -205,7 +205,7 @@ test('what a tool did is said, as the game says it (L26)', async (t) => {
   a.farm('plant', { id, item: PEAS }); assert.deepEqual(said(), [`note: Planted ${CROPS[PEAS].name}: about ${CROPS[PEAS].grow} hours while watered.`]);
   a.farm('water', { yaw: 0 }); assert.deepEqual(said(), ['note: Watered 1 plot for 6 hours · can 39/40']);
   s.clock.now += 5.9 * HOUR; a.farm('water', { yaw: 0 }); s.clock.now += 5.9 * HOUR;
-  a.farm('harvest', { id }); assert.match(said().join(), /^loot: Harvested \d+ .*\. It will grow more .*\. Keep it watered\.$/);
+  a.farm('harvest', { id }); assert.match(said().join(), /^loot: Harvested (an? |\d+ )?\S.*\. It will grow more .*s\. Keep it watered\.$/);
   const b = s.player('Bertil', { x: FIELD.x + 12, z: FIELD.z });
   b.farm('till', { yaw: 0 }); const [bid] = b.plots().find((p) => p[8]); b.farm('clear', { id: bid });
   assert.deepEqual(b.got.filter((m) => m.t === 'sys').map((m) => m.text), ['You break up the farm plot.']);
@@ -236,6 +236,20 @@ test('a plot nobody touches for 30 days goes while the server runs, not only at 
   assert.deepEqual(s.ctx.crops.list('rookgaard').map((p) => p.id), [fresh]);
   assert.deepEqual(a.got.filter((m) => m.t === 'plots').flatMap((m) => m.gone), [old], 'whoever sees it is told');
   a.pos = { ...a.pos, x: a.pos.x - 4 }; assert.equal(a.farm('till', { yaw: 0 }), undefined, 'and it can be dug again'); assert.equal(s.rows().length, 2);
+});
+
+test('a field nobody touched for 30 days: its owner is told once, when they come in or at once if they are there (M46)', async (t) => {
+  const s = await server(t), a = s.player('Anna'), b = s.player('Bertil', { x: FIELD.x + 12, z: FIELD.z }), said = (p) => p.got.filter((m) => m.t === 'sys' && /30 days/.test(m.text)).map((m) => `${m.kind}: ${m.text}`);
+  const minute = () => { do { s.ctx.tick.n++; } while (s.ctx.tick.n % 1200 !== 100); farm.tick(s.ctx); };
+  a.farm('till', { yaw: 0 }); a.pos = { ...a.pos, x: a.pos.x + 4 }; a.farm('till', { yaw: 0 }); b.farm('till', { yaw: 0 }); assert.equal(s.rows().length, 3);
+  s.ctx.players.delete(a.character.id);
+  s.clock.now += 31 * DAY; a.got.length = b.got.length = 0; minute(); assert.equal(s.rows().length, 0);
+  assert.deepEqual(said(a), []); assert.equal(said(b).length, 1); assert.match(said(b)[0], /^note: Nobody has worked on 1 of your farm plots on .+ for 30 days, so it is plain ground again\./);
+  s.ctx.players.set(a.character.id, a); s.ctx.emit('player:enter', a); s.ctx.emit('player:enter', a); s.ctx.emit('player:enter', b);
+  assert.equal(said(a).length, 1, 'once'); assert.match(said(a)[0], /^note: Nobody has worked on 2 of your farm plots on .+ so they are plain ground again\./); assert.equal(said(b).length, 1);
+  // and a field that went while the server was off
+  a.pos = { ...a.pos, x: a.pos.x + 4 }; a.farm('till', { yaw: 0 }); assert.equal(s.rows().length, 1); s.clock.now += 31 * DAY;
+  farm.start(s.ctx); assert.equal(s.rows().length, 0); assert.equal(said(a).length, 1);
 });
 
 test('the scythe takes the grass and ferns along, but not as a weapon (L26)', async (t) => {

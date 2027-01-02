@@ -23,7 +23,7 @@ export const mayLeave = (game, character) => {
   return Object.keys(all).some((k) => LEAVE_CLASSES.has(k) && levelFor(all[k]?.exp || 0) >= LEAVE_LEVEL);
 };
 const CART_SPEED = 21, CART_SEAT = 0.45;
-const PIER = 14;                  // metres round a pier where you climb on or off the turtle
+export const PIER = 14;                  // metres round a pier where you climb on or off the turtle
 
 /** L241: where a cave goes on past its stairs to right under its mouth, as the dragons' does, you come out there too (updateCaveWays in the page):
  *  the highest floor within 5 m of the mouth and 1.8 to 4.2 m below it. Most mouths have only rock there: null */
