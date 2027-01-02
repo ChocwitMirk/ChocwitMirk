@@ -18,3 +18,14 @@ test('bitten in the field with the hoe in hand: the line says how to fight', () 
   assert.equal(note('enemies', { name: 'hoe' }), 'No farming with enemies near. To fight, use the hoe again: that puts it away');
   assert.equal(note('enemies', null), 'No farming with enemies near'); assert.match(note('hurt', { name: 'hoe' }), /Heal to half/); assert.equal(note('', null), '');
 });
+
+test('M49: an animal you can ride takes the button from no plot you can work, and gets it everywhere else', () => {
+  const at = page.indexOf('\nfunction interaction() {'), line = page.slice(at, page.indexOf('\n}\n', at)).match(/if \(!mount\) \{ const fc = farmContext\(P\);.*?return fc; \}/)[0];
+  const first = (label, { mount = null, trouble = '' } = {}) => new Function('mount', 'farmContext', 'inTrouble', 'P', `${line}\nreturn 'ride';`)(mount, () => label && { label }, () => trouble, {})?.label ?? 'ride';
+  for (const l of ['Harvest the carrot', 'Plant a carrot', 'Water the carrot · 1 h to go']) { assert.equal(first(l), l); assert.equal(first(l, { mount: {} }), 'ride', 'getting off goes first'); assert.equal(first(l, { trouble: 'enemies' }), 'ride'); }
+  assert.equal(first('carrot · 1 h to go · needs water'), 'ride'); assert.equal(first(null), 'ride');
+});
+
+test('M49: on a phone the window for a pet\'s name keeps clear of the keyboard', () => {
+  assert.match(page, /body\.touch #petname \{ place-items: start center !important;/); assert.match(page, /TOUCH \? 'Tap a name, or the box to write one/);
+});
