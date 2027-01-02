@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync, backup as sqliteBackup } from 'node:sqlite';
 import { applyRestore, checkCopy, damage, isDamage, listBackups, newBackupPath, placesFor, planRestore, pruneBackups, sweepParts } from './backups.mjs';
-import { MIGRATIONS } from './migrations.mjs';
+import { BESIDE, MIGRATIONS } from './migrations.mjs';
 
 export const LATEST = MIGRATIONS[MIGRATIONS.length - 1].version;
 
@@ -76,6 +76,7 @@ function migrate(sql, log, copyFirst) {
     at = m.version;
     if (log) log.info(`database is now version ${at}`);
   }
+  sql.exec(BESIDE);
 }
 
 /** Open (or create) a database file. ':memory:' gives a throwaway one for tests. opts: { log, backupsToKeep } */

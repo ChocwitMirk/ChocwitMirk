@@ -78,16 +78,16 @@ CREATE INDEX audit_log_at ON audit_log(at);
 INSERT INTO schema_version VALUES (1);
 `,
   },
-  {
-    // M53: sign in through Steam. One Steam account, one account here
-    version: 2,
-    sql: `
-CREATE TABLE steam_links (
+];
+
+/** Tables that came later and stand beside the others. An older server doesn't know them and leaves them alone, so they need no new version, and the way
+ *  back to it stays open (M51). Only for a table that nothing older has to read; a change to an old table is a migration.
+ *  M53: sign in through Steam. One Steam account, one account here */
+export const BESIDE = `
+CREATE TABLE IF NOT EXISTS steam_links (
   steam_id      TEXT PRIMARY KEY CHECK (typeof(steam_id) = 'text'),
   account_id    INTEGER NOT NULL UNIQUE REFERENCES accounts(id) ON DELETE CASCADE,
   has_password  INTEGER NOT NULL DEFAULT 1,
   linked_at     INTEGER NOT NULL
 );
-`,
-  },
-];
+`;
