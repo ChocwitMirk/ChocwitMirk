@@ -1,3 +1,16 @@
+## 2027-01-02 00:24 ET · Claude · GCA V1 v1.0.305: a better view in the helicopter
+3: "the view in the helicopter is really bad, it needs to be able to zoom out more away from it"
+- **Zoom, from 10 m to 75 m behind it** (it was fixed at 13 to 19 m): mouse wheel, D-pad up / down, or a pinch. V, R3 and the phone's Camera button step through near, middle, far, max and the cockpit. The distance is remembered.
+- The camera starts behind the helicopter and looks out ahead, with the helicopter in the middle. Before, it started at the nose, looked steeply down and sat off to one side.
+- Look around and it stays there for a second before it swings back behind you.
+- The haze moves back as you zoom out and climb, so you see further.
+- Cockpit view from the right-hand seat. Before, you looked at the backs of the two pilots.
+- LT only sinks now. It also zoomed the view in, as if you were aiming. The wheel and D-pad up / down no longer switch guns while you fly.
+- How: `gcaChopper.cam`, `zoom`, `cycle`. Planes are unchanged.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: every zoom step with keyboard, a simulated controller and a phone-sized touch screen, flying, low beside buildings, looking up from under it, jumping out, crashing, the walking camera back as it was. Not tested: a real controller or phone, pinching, matches, night, online.
+- Rollback revision: `000bdb2` (v1.0.304). Branch `claude/gca-v1.0.304-helicopter-view`.
+
 ## 2027-01-01 23:45 ET · Claude · It's Just a Dream: new furniture all through Marigold House
 Author: "go ahead and post the game live to the site" (1 January 11:43 pm).
 
