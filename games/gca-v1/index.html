@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.315</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.316</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -5887,7 +5887,7 @@ class Appearance {
     this.u = {
       uFat: { value: 0 },
       uSkin: { value: new THREE.Color(APPEARANCE_DEFAULTS.skin) },
-      uSkinOn: { value: 0 },
+      uSkinOn: { value: 1 },   // v1.0.316: also for the skin you start with, or it is the only one without the new skin
       uUnder: { value: new THREE.Color('#ffffff') },
       uUnder2: { value: new THREE.Color('#5a3420') },
       uInk: { value: null }, uInkOn: { value: 0 },   // v1.0.140: tattoos (gcaInk)
@@ -5989,7 +5989,7 @@ class Appearance {
     // model-space push; the model is scaled by height so this stays the same in metres
     this.u.uFat.value = (v.build >= 0 ? v.build * FAT_MAX : v.build * THIN_MAX) / v.height;
     this.u.uSkin.value.set(v.skin);
-    this.u.uSkinOn.value = v.skin.toLowerCase() === APPEARANCE_DEFAULTS.skin ? 0 : 1;
+    this.u.uSkinOn.value = 1;
     if (model) { model.scale.setScalar(v.height); }
     return v;
   }
@@ -6401,7 +6401,7 @@ const side = (n) => n.replace(/(?:[._])?[LR]$/, '');
 const NECKLINE = 0.85;        // v0.7.89: the shirt comes up to where the skin is mostly the head's
 // v1.0.302: a crew neck: low enough in front to show its collar, up to the crease under the head at the sides
 // (v1.0.313: lower beside the neck, where the cloth stood up round it, and over the top of the shoulders, which rise when he runs)
-const neckTop = x => { const t = Math.min(1, Math.max(0, (Math.abs(x) - .12) / .035)); return 1.032 + .032 * t * t * (3 - 2 * t); }, crew = (x, y, z) => { const a = 0.992 + 0.022 * Math.min(1, Math.max(0, 0.5 - z * 12)) - y, r = (Math.hypot(x / 0.116, (z + 0.012) / 0.118) - 1) * 0.116; return Math.min(1.085 - y, 0.5 * (a + r + Math.sqrt((a - r) * (a - r) + 0.0001))); };   // v1.0.NEXT: a ring round the neck (it was a wide scoop that ended in two points on the shoulders)
+const neckTop = x => { const t = Math.min(1, Math.max(0, (Math.abs(x) - .12) / .035)); return 1.032 + .032 * t * t * (3 - 2 * t); }, crew = (x, y, z) => { const a = 0.992 + 0.022 * Math.min(1, Math.max(0, 0.5 - z * 12)) - y, r = (Math.hypot(x / 0.116, (z + 0.012) / 0.118) - 1) * 0.116; return Math.min(1.085 - y, 0.5 * (a + r + Math.sqrt((a - r) * (a - r) + 0.0001))); };   // v1.0.316: a ring round the neck (it was a wide scoop that ended in two points on the shoulders)
 const SHOE_TOP = HEM + 0.01;  // v0.7.81 (owner's sketch): low shoes; the trousers come down over them
 function field(part, x, y, head, foot, z = 0) {
   x = Math.abs(x);
@@ -6410,7 +6410,7 @@ function field(part, x, y, head, foot, z = 0) {
     // v0.7.89 (owner's paint-over): a round neckline that meets the head, not a square notch over the neck
     return Math.min(y - WAIST, SLEEVE - x, crew(x, y, z));   // v1.0.302: a smooth round neckline (by the head's bone weights it was ragged)
   }
-  if (part === 'pants') return Math.min(BELT - y, EXTRA_PARTS['dd-pants'].field(x, y, z, head, foot));   // v1.0.NEXT: cut like the wardrobe's trousers
+  if (part === 'pants') return Math.min(BELT - y, EXTRA_PARTS['dd-pants'].field(x, y, z, head, foot));   // v1.0.316: cut like the wardrobe's trousers
   if (part === 'shoes') return 0.158 - y;   // the foot, tucked a little under the trouser hem
   return -1;
 }
@@ -6488,7 +6488,7 @@ function snapCut(P, F, idx, moved) {
 
 /** cut one piece of clothing out of the body mesh. Returns a geometry in the body's bind space, or null. */
 function cutPiece(body, part, fullIndex) {
-  if (partLike(part) === 'shoes') return sneaker(body);   // v1.0.NEXT
+  if (partLike(part) === 'shoes') return sneaker(body);   // v1.0.316
   const g = body.geometry, P = g.attributes.position, N = g.attributes.normal, J = g.attributes.skinIndex, W = g.attributes.skinWeight;
   if (!P || !J || !W) return null;
   const n = P.count, F = vertexField(body, part);
@@ -6555,8 +6555,8 @@ function cutPiece(body, part, fullIndex) {
     // v1.0.137 (owner: "Fix the arms"): a short sleeve ends above the elbow, so it stays on the upper arm whole; the bend used to tear it
     if (part === 'shirt') for (const s of ['L', 'R']) { const bn = body.skeleton.bones, up = bn.findIndex((b) => b.name === 'upper_arm' + s), fo = bn.findIndex((b) => b.name === 'forearm' + s); if (up >= 0) for (const q of pts) q.j = q.j.map((j) => (j === fo ? up : j)); } }
   if (partLike(part) === 'pants') easeGroin(pts, tris);   // v1.0.214
-  if (part === 'dd-briefs') for (const q of pts) { const [x, y, z] = q.p; if (y > 0.6) continue; const k = Math.min(1, (0.6 - y) / 0.14), c = (x < 0 ? -1 : 1) * 0.11; if (Math.abs(x) > 0.11) q.p[0] = c + (x - c) * (1 - 0.045 * k * k); }   // v1.0.NEXT: the legs of the briefs lie on the thigh (they stood out like a skirt)
-  if (part === 'dd-pants' || part === 'pants') {   // v1.0.NEXT: straight legs that fall from the knee over the shoe (they were as tight as tights round the calf, and flared over the foot)
+  if (part === 'dd-briefs') for (const q of pts) { const [x, y, z] = q.p; if (y > 0.6) continue; const k = Math.min(1, (0.6 - y) / 0.14), c = (x < 0 ? -1 : 1) * 0.11; if (Math.abs(x) > 0.11) q.p[0] = c + (x - c) * (1 - 0.045 * k * k); }   // v1.0.316: the legs of the briefs lie on the thigh (they stood out like a skirt)
+  if (part === 'dd-pants' || part === 'pants') {   // v1.0.316: straight legs that fall from the knee over the shoe (they were as tight as tights round the calf, and flared over the foot)
     const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
     for (const q of pts) { const [x, y, z] = q.p; if (y > 0.37) continue; const sd = x < 0 ? -1 : 1, cx = sd * Math.min(0.179, 0.0924 + 0.1 * Math.min(1, (0.545 - y) / 0.417)), cz = -0.012, dx = x - cx, dz = z - cz, l = Math.hypot(dx, dz) || 1, k = ss(0.37, 0.25, y), low = ss(0.17, 0.08, y), A = 0.079 + 0.006 * low, B = (dz > 0 ? 0.084 + 0.022 * ss(0.22, 0.15, y) : 0.090) + 0.005 * low, R = 1 / Math.hypot(dx / l / A, dz / l / B), t = l + (R - l) * (l < R ? k : Math.max(k * 0.55, ss(0.24, 0.17, y))); q.p = [cx + dx / l * t, y, cz + dz / l * t]; }
   }
@@ -6639,7 +6639,7 @@ function cutPiece(body, part, fullIndex) {
   return geo;
 }
 
-// v1.0.NEXT (owner: "the characters still need to look significantly better"): a real sneaker in place of a layer over the foot: a rubber
+// v1.0.316 (owner: "the characters still need to look significantly better"): a real sneaker in place of a layer over the foot: a rubber
 // sole, a leather upper with a toe cap, side panels and a padded collar, a tongue and laces that lie on top. Made once, on this skeleton.
 // clShoe = [which piece, across, along] tells the cloth shader where it is: 1 sole, 2 upper, 3 tongue, 4 laces, 5 lining
 let SNEAKER = null;
@@ -7458,7 +7458,7 @@ function printImage(file) {
 }
 /** v1.0.302: what a shirt has on the chest, for gcaTrim: { tex, w, h, y } in metres on GCA's body */
 function chestPrint(top) {
-  if (top.print) { const { tex, aspect } = printTexture(top.print, 'print'); const w = Math.min(0.19, 0.2 * Math.max(aspect, 0.9)); return { tex, w, h: w / aspect, y: 0.862 }; }   // v1.0.NEXT: as wide as a real shirt print; of a tall picture the lower part shows (they were thin strips)
+  if (top.print) { const { tex, aspect } = printTexture(top.print, 'print'); const w = Math.min(0.19, 0.2 * Math.max(aspect, 0.9)); return { tex, w, h: w / aspect, y: 0.862 }; }   // v1.0.316: as wide as a real shirt print; of a tall picture the lower part shows (they were thin strips)
   if (top.logo === 'dd') return { tex: ddLogoTexture(), w: 0.19, h: 0.1095, y: 0.845, cut: true };
   if (top.skull) return { tex: skullTexture(top.color), w: 0.19, h: 0.19, y: 0.825, cut: true };
   return null;
@@ -36498,7 +36498,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.315';   // v1.0.315: the world looks better: real trees and street lamps, greener lawns, siding and shingles on houses, windows that mirror the sky, heaped clouds, deep blue water. v1.0.314: your own helicopter sound, on every helicopter. v1.0.313: characters shaped after the owner's picture: a short thick neck that runs into the shoulders, a smaller head, broad shoulders, a narrow waist, muscles, folds in the clothes, taller shoes; people in town too. v1.0.312: buy a house on the island: its garage keeps two or four of your cars, paint and upgrades and all. v1.0.311: a car garage in the city: custom paint, faster engines, bigger tanks and the fusion core; cars you pay for are yours to keep. v1.0.310: every kind of vehicle has its own engine sound that follows the revs, and the engine start only plays when you turn one on. v1.0.309: every house on the island can be entered and searched for guns, and there are weapon crates inside the buildings downtown. v1.0.308: a new settings menu in the home screen's look, and the cheats only show after you type "cheats" in it. v1.0.307: swimming in first person no longer shows your own back. v1.0.306: walls and roofs no longer flash, in the city and on the match maps. v1.0.305: a new view in the helicopter: further back, and you can zoom from close up to very far. v1.0.304: riding mowers are a rare find and have no door to open. v1.0.303: a pier, a bait shop that sells rods, worms and fishing licenses, and a fish market that buys your catch. v1.0.302: smaller heads, a waist and slimmer legs, clean collars, belts, hems and prints; new dogs, cats and farm animals. v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.301: new planes, and boats on the island that drive like boats. // v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.295: all the cars modelled anew in one style: pillars and glass, lamps and grilles in the bodywork, deep wheels, lacquer. v1.0.294: God Mode has a Versus game, 2 to 4 teams. // v1.0.293: the lobby and the pictures of the modes. // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
+const VERSION = '1.0.316';   // v1.0.316: characters much closer to the owner's picture: warm skin that lets light in, hands with separate fingers, real sneakers with laces, hair made of hairs with a fade, new eyes, noses, mouths and brows, clearer muscles and knees, round collars, straight jeans, bigger shirt prints. v1.0.315: the world looks better: real trees and street lamps, greener lawns, siding and shingles on houses, windows that mirror the sky, heaped clouds, deep blue water. v1.0.314: your own helicopter sound, on every helicopter. v1.0.313: characters shaped after the owner's picture: a short thick neck that runs into the shoulders, a smaller head, broad shoulders, a narrow waist, muscles, folds in the clothes, taller shoes; people in town too. v1.0.312: buy a house on the island: its garage keeps two or four of your cars, paint and upgrades and all. v1.0.311: a car garage in the city: custom paint, faster engines, bigger tanks and the fusion core; cars you pay for are yours to keep. v1.0.310: every kind of vehicle has its own engine sound that follows the revs, and the engine start only plays when you turn one on. v1.0.309: every house on the island can be entered and searched for guns, and there are weapon crates inside the buildings downtown. v1.0.308: a new settings menu in the home screen's look, and the cheats only show after you type "cheats" in it. v1.0.307: swimming in first person no longer shows your own back. v1.0.306: walls and roofs no longer flash, in the city and on the match maps. v1.0.305: a new view in the helicopter: further back, and you can zoom from close up to very far. v1.0.304: riding mowers are a rare find and have no door to open. v1.0.303: a pier, a bait shop that sells rods, worms and fishing licenses, and a fish market that buys your catch. v1.0.302: smaller heads, a waist and slimmer legs, clean collars, belts, hems and prints; new dogs, cats and farm animals. v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.301: new planes, and boats on the island that drive like boats. // v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.295: all the cars modelled anew in one style: pillars and glass, lamps and grilles in the bodywork, deep wheels, lacquer. v1.0.294: God Mode has a Versus game, 2 to 4 teams. // v1.0.293: the lobby and the pictures of the modes. // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -43460,7 +43460,7 @@ const gcaBody = (() => {
   // pose = [the fingers and palm, how they are turned, the middle of the palm the wrist runs into]
   function shapes() {
     const S = gcaGun.handShapes, k = 1.15 / K, own = (L, n) => L.filter((_, i) => i !== n);   // the first-person shapes without their own wrist
-    // v1.0.NEXT: three joints a finger, each curled a little more than the one before it, with air between them
+    // v1.0.316: three joints a finger, each curled a little more than the one before it, with air between them
     const open = [], y = [.0285, .0098, -.0092, -.0272], len = [.84, .92, .86, .70], r = [.0099, .0102, .0099, .0088];
     for (let i = 0; i < 4; i++) {
       const z = [.002, .006, .003, -.005][i], fan = [.10, .02, -.05, -.13][i]; let a = [.20, .28, .36, .46][i], p = [-.001, y[i], z]; open.push([.0135, [.001, y[i] * .55, -.036], [0, y[i] * .94, z - .010], .0118, .0085]);
@@ -43750,7 +43750,7 @@ float bdRelief( vec3 p ) {
   return h;
 }
 `;
-  // v1.0.NEXT: skin lets the light a little way in, so the edge of a shadow is soft and warm; and it is never one even colour: a little redder
+  // v1.0.316: skin lets the light a little way in, so the edge of a shadow is soft and warm; and it is never one even colour: a little redder
   // here and there, with pores and (on forearms and shins) fine hairs, seen from close by
   const SKIN = `
 float skH( vec3 p ) { p = fract( p * .3183099 + vec3( .71, .113, .419 ) ); p *= 17.; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
@@ -43766,7 +43766,12 @@ void skTone( inout vec3 c, vec3 p, float red, float k ) {   // p in metres; red 
   // for the hands and the face: their own space, `size` times as big as life
   function live(mat, size, red = 0) {
     mat.onBeforeCompile = sh => { sh.vertexShader = 'varying vec3 vSk;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvSk = position * ' + size.toFixed(3) + ';'); SOFT(sh);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSk;\n' + SKIN).replace('#include <color_fragment>', '#include <color_fragment>\n\tskTone( diffuseColor.rgb, vSk, ' + red.toFixed(2) + ', 1. );').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + BUMP('skPore', 'vSk', '1.')); };
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSk;\n' + SKIN).replace('#include <color_fragment>', '#include <color_fragment>\n\tskTone( diffuseColor.rgb, vSk, ' + red.toFixed(2) + ', 1. );').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + BUMP('skPore', 'vSk', '1.') + `
+	{ vec3 skV = normalize( vViewPosition ); if ( ! ( dot( normal, normal ) > .2 ) ) normal = skV; float skF = dot( normal, skV ); if ( skF < .12 ) normal = normalize( normal + skV * ( .12 - skF ) );
+	#ifdef USE_COLOR
+	roughnessFactor = mix( 1., roughnessFactor, smoothstep( .6, .95, vColor.g ) );
+	#endif
+	}`); };   // (where two fingers touch, the light glittered)
     mat.gcaLive = mat.onBeforeCompile; mat.customProgramCacheKey = () => 'gca-skin' + size + red; mat.clone = function () { return live(THREE.Material.prototype.clone.call(this), size, red); }; return mat;   // (a copy forgets all this by itself)
   }
   // leans the normal with a height drawn in a shader; px = the size on the skin of one pixel, past which it fades
@@ -43877,7 +43882,7 @@ const gcaFace = (() => {
     for (const [i, lon, lat, r] of list) { const x = P.getX(i), y = P.getY(i); if (P.getZ(i) < .1) continue;
       if (Math.hypot((Math.abs(x) - .1) / .06, (y - 1.343) / .1) < 1) UV.setXY(i, uv[0], uv[1]);
       const k = sunk(x, y) * .034 / r; if (k > 0) P.setXYZ(i, x - (x - C[0]) * k, y - (y - C[1]) * k, P.getZ(i) * (1 - k)); }
-    // v1.0.NEXT: the head's light is as even as the face's that lies on it, so the edge of the face can't be seen
+    // v1.0.316: the head's light is as even as the face's that lies on it, so the edge of the face can't be seen
     const N = g.attributes.normal; for (const [i, lon, lat, r] of list) { if (Math.abs(r - radius(lon, lat)) > .012 || lat > 78 || lat < (Math.abs(lon) < 70 ? -48 : -34)) continue; const n = plain(lon, lat), k = (Math.abs(lon) < 70 ? ss(-48, -38, lat) : ss(-34, -20, lat)) * ss(78, 66, lat), x = N.getX(i), y = N.getY(i), z = N.getZ(i); if (n[0] * x + n[1] * y + n[2] * z < .7) continue; N.setXYZ(i, x + (n[0] - x) * k, y + (n[1] - y) * k, z + (n[2] - z) * k); } N.needsUpdate = true;
     P.needsUpdate = UV.needsUpdate = true;
     const h = bones.findIndex(b => b.name === 'spine005'); toBone = new THREE.Matrix4().multiplyMatrices(body.skeleton.boneInverses[h], body.bindMatrix);
@@ -44003,7 +44008,7 @@ const gcaFace = (() => {
     const b = BROWS[f.brows];
     if (b) for (const s of [1, -1]) {
       const x0 = p.ex - .064, x1 = p.ex + .072, mid = t => { const y = 1.424 + (p.es - 1) * .05 + b[1] * (t < b[2] ? ss(0, 1, t / b[2]) : 1 - 1.15 * ss(0, 1, (t - b[2]) / (1 - b[2])) ** 1.3) + (f.brows === 'angry' ? .034 * t - .014 : f.lashes === 'long' ? 0 : .014 * t - .006); return [x0 + (x1 - x0) * t, y]; };
-      const wide = t => b[0] * (t < .22 ? .72 + .28 * Math.sin(t / .22 * Math.PI / 2) : 1 - .93 * ((t - .22) / .78) ** 1.5), M = fine ? 130 : 52, K = 6, id = o.p.length / 3, hairs = fine ? 62 : 26, nz = a => { const i = Math.floor(a), f = a - i; return noise(i, 3) + (noise(i + 1, 3) - noise(i, 3)) * f * f * (3 - 2 * f); };   // v1.0.NEXT: hairs that lean outwards, of uneven length and shade (it was a smooth strip)
+      const wide = t => b[0] * (t < .22 ? .72 + .28 * Math.sin(t / .22 * Math.PI / 2) : 1 - .93 * ((t - .22) / .78) ** 1.5), M = fine ? 130 : 52, K = 6, id = o.p.length / 3, hairs = fine ? 62 : 26, nz = a => { const i = Math.floor(a), f = a - i; return noise(i, 3) + (noise(i + 1, 3) - noise(i, 3)) * f * f * (3 - 2 * f); };   // v1.0.316: hairs that lean outwards, of uneven length and shade (it was a smooth strip)
       for (let i = 0; i <= M; i++) for (let k = 0; k <= K; k++) { const t = i / M, v = k / K * 2 - 1, [x, y] = mid(t), ln = (t - v * .035 * (1 - t * .6)) * hairs + 40, yy = y + v * wide(t) * (.9 + .22 * nz(ln * 1.0 + (v > 0 ? 50 : 0)) * Math.abs(v)), q = p.skin(x, yy), st = nz(ln * 1.0), end = Math.min(1, t * 9 + .1, (1 - t) * 9); o.p.push(...on(s * x, yy, q - .003 + (.0032 + .0048 * Math.sqrt(1 - v * v * .98) + .0034 * (st - .4) * (1 - v * v * .7)) * end)); o.c.push(...tint(.55 + 2.0 * st * st)); }
       for (let i = 0; i < M; i++) for (let k = 0; k < K; k++) { const a = id + i * (K + 1) + k, c = a + K + 1; s > 0 ? o.i.push(a, c, c + 1, a, c + 1, a + 1) : o.i.push(a, c + 1, c, a, a + 1, c + 1); }
     }
@@ -44063,7 +44068,7 @@ const gcaFace = (() => {
   class Lids extends THREE.Mesh {
     onBeforeRender() {
       const now = performance.now(), m = this.morphTargetInfluences, g = this.parent; if (!m || !g) return;
-      if (this.who === undefined) { let o = g; while (o.parent && o.parent.isObject3D && !o.parent.isScene && !(o.children.some(c => c.isSkinnedMesh))) o = o.parent; this.who = o.children.find(c => c.isSkinnedMesh) || null; }   // v1.0.NEXT: the face takes shadows only if the head it lies on does, or its edge shows
+      if (this.who === undefined) { let o = g; while (o.parent && o.parent.isObject3D && !o.parent.isScene && !(o.children.some(c => c.isSkinnedMesh))) o = o.parent; this.who = o.children.find(c => c.isSkinnedMesh) || null; }   // v1.0.316: the face takes shadows only if the head it lies on does, or its edge shows
       if (this.who && g.children[0].receiveShadow !== this.who.receiveShadow) for (const c of g.children) if (c.userData.gcaSkin) c.receiveShadow = this.who.receiveShadow;
       if (this.next == null) { this.next = now + 400 + Math.random() * 4500; this.look = now; this.gx = this.gy = this.tx = this.ty = 0; this.was = now; }
       let b = 0; const t = now - this.next;
@@ -44192,7 +44197,7 @@ const gcaHair = (() => {
       layer(o, () => 21, () => 90, (lon, lat) => { const e = Math.min(1, ss(-.5, 5, lat - 21)); return -.01 + e * (.052 + .004 * comb(lon, lat, 40, 0)) * (.75 + .25 * ss(66, 50, Math.abs(lon))) * (1 - .45 * ss(62, 86, lat)); }, (lon, lat) => (1 + .22 * comb(lon, lat, 40, 0)) * (.7 + .3 * ss(21, 28, lat)), 2, -66, 66);
     },
     long(o) { drape(o, 47, .8, { flare: .012, thick: .045, part: true }); },
-    buzz(o) {   // v1.0.NEXT: short hair with some body on top, shaved shorter and shorter down the sides and the back
+    buzz(o) {   // v1.0.316: short hair with some body on top, shaved shorter and shorter down the sides and the back
       const st = lon => { const a = Math.abs(lon); return 32.5 + 1.5 * ss(18, 40, a) - 24 * ss(50, 68, a) - 9 * ss(68, 84, a) - 30 * ss(100, 130, a); }, tall = (lon, lat) => ss(14, 46, lat + 10 * ss(60, 20, Math.abs(lon))), wide = lon => 2.4 + 25 * ss(50, 72, Math.abs(lon));
       const tuft = (lon, lat) => { const d = dirOf(lon, lat), u = d[0] * 21, v = d[2] * 15; return Math.sin(u + Math.sin(v * .8) * 1.3 + 2) * Math.sin(v + Math.sin(u * .7) * 1.2) * .5 + Math.sin(u * 2.3 + v * .9) * .3; };
       o.cover = []; o.shell = []; const nx = Math.round(360 / 1.8), ny = Math.round(100 / 1.8);
@@ -44270,7 +44275,7 @@ const gcaHair = (() => {
     for (const q of at.values()) if (q.length > 4) { const l = Math.hypot(q[0], q[1], q[2]) || 1; for (let j = 3; j < q.length; j++) { N[q[j]] = q[0] / l; N[q[j] + 1] = q[1] / l; N[q[j] + 2] = q[2] / l; } }
     return g;
   }
-  // v1.0.NEXT: hair is made of strands: fine lines along the way it is combed, seen in its colour, its light and (on a short cut) its edge,
+  // v1.0.316: hair is made of strands: fine lines along the way it is combed, seen in its colour, its light and (on a short cut) its edge,
   // where it thins out to the skin. uv.x = how thick it grows there
   const STRAND = `
 varying vec3 vHr; varying float vHt; float hrH = 0.;

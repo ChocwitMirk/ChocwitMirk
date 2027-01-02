@@ -1,3 +1,19 @@
+## 2027-01-02 02:20 ET · Claude · GCA V1 v1.0.316: characters much closer to your picture
+3: "youre getting there but the characters still need to look significantly better"
+3: "get the models as close to that picture i sent as possible"
+- **Skin:** warmer colour, pores, small differences in tone, fine hairs on arms and shins from close by, and soft edges where light turns to shade (`gcaBody.SKIN`, `SOFT`, `live`). The skin you start with gets it too; the game used to leave that one colour out.
+- **Hands** have four separate fingers and a thumb with joints, nails and creases, also in first person (`fingers()`).
+- **Bodies:** thicker arms, bigger chest, clearer stomach muscles, kneecaps and thighs, slimmer ankles.
+- **Faces:** rounder eyes closer together with lids and a glint, angled brows made of hairs, a slimmer nose, neater lips, smaller and lower ears. The edge of the face no longer shows.
+- **Hair** is made of strands on most styles. The buzz cut is short fur that fades out down the sides (`strands`, `hairShell`, `hairCover`).
+- **Shoes are real sneakers:** a textured sole, panels, stitching, metal eyelets, crossed laces and a tongue (`sneaker()`). Everybody's, also your starting pair.
+- **Clothes:** round knitted collars, sleeves that don't flare, straight jeans that fall over the shoe, softer folds, boxers with a striped waistband, and shirt pictures as big as a real print.
+- Fixed on the way: the torn vest of the police, and glitter where two fingers touch.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: side by side with the picture, 10 outfits front and back, 12 runners, 11 costumes, guns, a motorbike, police, a soldier, people in town, your own character in town and in first person, no page errors. After that the starting skin and the finger glitter were fixed, and only the picture, close-ups, own character and first person were looked at again. Not tested: a real phone, online, by hand, speed on a real graphics card.
+- Still different from the picture: eyes and mouth sit a little lower on the head, and hair and cloth are less fine.
+- Rollback revision: `e04c3c7f` (v1.0.315). Branch `claude/gca-v1.0.316-better-characters`.
+
 ## 2027-01-02 02:12 ET · Claude · GCA V1 v1.0.315: the world looks better
 3: "work on the overall graphics more [...] please clean up everything as much as possible"
 - **Trees and street lamps are new models.** The box and lollipop trees are leafy trees and firs that sway a little, and the big orange lanterns are slim lamp posts. Same places, same size to bump into. A tree that comes between the camera and you opens up, so it doesn't hide you.
