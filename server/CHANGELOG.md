@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.256 (2027-01-02)
+
+- Sign in through Steam, off by default: `[steam]` in `server.ini`, `/api/steam/*`, the table `steam_links` ([1603](https://github.com/ChocwitMirk/ChocwitMirk/pull/1603), [1605](https://github.com/ChocwitMirk/ChocwitMirk/pull/1605)). `/api/info` says `steam` when it is on.
+- That table stands beside the migrations: the database keeps version 1, and an older server still opens it ([1606](https://github.com/ChocwitMirk/ChocwitMirk/pull/1606)).
+- `UPDATE-DAY.md` for the step from 0.0.252 ([1606](https://github.com/ChocwitMirk/ChocwitMirk/pull/1606)). The page's libraries and fonts from its own folder ([1604](https://github.com/ChocwitMirk/ChocwitMirk/pull/1604)).
+- With game v0.7.565. The page and the server should go out together.
+
 ## 0.0.255 (2027-01-02)
 
 - With game v0.7.564 ([1601](https://github.com/ChocwitMirk/ChocwitMirk/pull/1601), [1602](https://github.com/ChocwitMirk/ChocwitMirk/pull/1602), [1599](https://github.com/ChocwitMirk/ChocwitMirk/pull/1599)): the page only. Nothing in the server's rules changed.
