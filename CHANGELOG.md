@@ -1,3 +1,13 @@
+## 2027-01-01 21:05 ET · Claude · GCA V1 v1.0.304: riding mowers are a rare find, and have no door
+CM: "there needs to be less lawn mowers on the free map, they need to be a somehwat rare vehcile to find. [...] there is also a door animation thats happening on lawn mowers that doesnt need to happen because the lawn mowers dont have doors"
+- **Two riding mowers on the whole island** instead of nine. They stand by two different houses every day, never downtown, and far from each other. Everybody online gets the same two.
+- **They are no longer marked on the map**, so you have to find them. A wrecked one comes back after 10 minutes instead of 30 seconds.
+- **No door:** you get on and off a mower at once, without the door animation and the door sounds.
+- How: `gcaMower.build`, `gcaCarDoor` (`NO`), `Vehicles.enter` and `exit`. The Mowed Down mode and the Mow the lawn job are unchanged.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: where the mowers stand on 13 different dates (always two), getting on and off both, cars still have their doors, no page errors. Not tested: online, by hand.
+- Built on v1.0.303. Rollback revision: `04756c8` (v1.0.303). Branch `claude/gca-v1.0.304-rare-mowers`.
+
 ## 2027-01-01 20:50 ET · Claude · GCA V1 v1.0.303: a pier, a bait shop and a fish market
 CM: "There needs to be a fishing / bait shop where you can buy fishing rod and fishing license so you can fish. The fish can be sold to the fish market. the fishing should already be in here because this is all based off of an early verision of looting legends"
 - **The fishing was still in the game**, but nothing in the new city sold a rod. Casting, bites and reeling are the same as in Looting Legends.

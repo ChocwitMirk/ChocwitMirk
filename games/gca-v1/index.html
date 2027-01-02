@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.303</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.304</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30625,7 +30625,7 @@ class Vehicles {
     const { hero, ctrl, hud } = this.ctx;
     if(c.ambient && this.ctx.startTakeover){this.ctx.startTakeover(c);return;}
     if(!c.ambient && this.ctx.startTakeover && this.ctx.copInside && this.ctx.copInside(c)){this.ctx.startTakeover(c,true);return;}   // GCA v1.0.68: an officer sits in every police car
-    if(!seated)this.ctx.audio?.play('372469',.35);if(/utility|bus|monster|tank/.test(c.family||''))this.ctx.audio?.play('490819',.2);else this.ctx.audio?.play('99317',c.family==='sport'?.14:.08);   // v1.0.55: the diesel start only for trucks and buses
+    if(!seated&&!c.isMower)this.ctx.audio?.play('372469',.35);if(/utility|bus|monster|tank/.test(c.family||''))this.ctx.audio?.play('490819',.2);else this.ctx.audio?.play('99317',c.family==='sport'?.14:.08);   // v1.0.55: the diesel start only for trucks and buses
     this.driving = c;c._from=null;c._to=null;c._vis=null;c.lookBack=false;this.lookT=0;
     if(c.ambient){c.ambient=false;c.traffic=false;}
     if(!c.coasting){c.vx=Math.sin(c.heading)*c.speed;c.vz=Math.cos(c.heading)*c.speed;}
@@ -30652,7 +30652,7 @@ class Vehicles {
       if (clearExit(x,z)) { out = { x, z }; break; }
     }
     if (!out) {const x=c.x-fx*(c.len/2+1),z=c.z-fz*(c.len/2+1);if(clearExit(x,z)||quiet)out={x,z};else return;}
-    this.ctx.audio?.stopEngine();if(!quiet)this.ctx.audio?.play('297266',.37);
+    this.ctx.audio?.stopEngine();if(!quiet&&!c?.isMower)this.ctx.audio?.play('297266',.37);
     this.driving=null; this.exitLock=.75;
     if(this.ctx.rig && this.oldDist!=null)this.ctx.rig.distTarget=this.oldDist;
     ctrl.pos.x = out.x; ctrl.pos.z = out.z;
@@ -36406,7 +36406,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.303';   // v1.0.303: a pier, a bait shop that sells rods, worms and fishing licenses, and a fish market that buys your catch. v1.0.302: smaller heads, a waist and slimmer legs, clean collars, belts, hems and prints; new dogs, cats and farm animals. v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.301: new planes, and boats on the island that drive like boats. // v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.295: all the cars modelled anew in one style: pillars and glass, lamps and grilles in the bodywork, deep wheels, lacquer. v1.0.294: God Mode has a Versus game, 2 to 4 teams. // v1.0.293: the lobby and the pictures of the modes. // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
+const VERSION = '1.0.304';   // v1.0.304: riding mowers are a rare find and have no door to open. v1.0.303: a pier, a bait shop that sells rods, worms and fishing licenses, and a fish market that buys your catch. v1.0.302: smaller heads, a waist and slimmer legs, clean collars, belts, hems and prints; new dogs, cats and farm animals. v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.301: new planes, and boats on the island that drive like boats. // v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.295: all the cars modelled anew in one style: pillars and glass, lamps and grilles in the bodywork, deep wheels, lacquer. v1.0.294: God Mode has a Versus game, 2 to 4 teams. // v1.0.293: the lobby and the pictures of the modes. // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -53676,7 +53676,7 @@ const gcaCarSolid = (() => {
 // gcaCarDoor cuts a real door out of the car's own model (cut once per model and side, put back when the door shuts).
 const gcaCarDoor=(()=>{
   const cache=new Map(),GET=['getX','getY','getZ','getW'];   // interleaved buffers have no getComponent
-  const NO=/^(moto|dirt|tank|dozer|digger|forklift)$/;
+  const NO=/^(moto|dirt|tank|dozer|digger|forklift|mower)$/;   // v1.0.304: the riding mower has no doors either
   const can=c=>!!(c&&c.obj&&!c.moto&&!c.crushed&&!c.wrecked&&!NO.test(c.family||'')&&c.vclass!=='tank');
   // the triangles of every body mesh in metres: (a = outward on this side, y up, l = along the nose)
   function read(c,side){
@@ -65267,13 +65267,14 @@ window.gcaMoto=gcaMoto;
 // ===================== v1.0.289: the riding mower (gcaMower) =====================
 // (CM: "there needs to be a riding lawn mower that you can run people over and mow them down with causing them to shoot out the side in a
 // bloody mess")
-// It used to be a prize for the Mow the lawn job and stood by the police booth. Now ride-on mowers wait on lawns all over the island, free
-// for anybody (the 🚜 on the map). It cuts the blades of gcaGrass, and whoever it catches goes under the deck and comes out of the chute
+// It used to be a prize for the Mow the lawn job and stood by the police booth. Now ride-on mowers wait on lawns, free for anybody.
+// v1.0.304 (owner: "there needs to be less lawn mowers on the free map, they need to be a somehwat rare vehcile to find"): two on the whole
+// island instead of nine, by other houses every day, none downtown and none on the map. It cuts the blades of gcaGrass, and whoever it catches goes under the deck and comes out of the chute
 // on its right in pieces. The back yard match (gcaYard, gcaBR's 'mow') uses the same model, seat, sound and chute, twelve times the size.
 //  · make() = one mower, facing +z, its right is -x. sit(view, mower) puts a character on the seat. feed(src, look) = the chute for a second.
 const gcaMower = (() => {
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), now = () => performance.now() / 1000;
-  const WIDE = .74, CUT = .68, MAXN = 9;   // half the deck; how wide it cuts; how many stand about
+  const WIDE = .74, CUT = .68, MAXN = 2, AGAIN = 600;   // half the deck; how wide it cuts; how many stand about; seconds until a wrecked one is replaced
   const LINES = ['MOWED!', 'Trimmed!', 'Lawn care!', 'Weed whacked!', 'Mulched!'];
   // ---------- the model ----------
   const mats = {}, mat = (k, c, r = .5, m = .1) => mats[k] || (mats[k] = new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, name: 'gca mower ' + k }));
@@ -65392,8 +65393,12 @@ const gcaMower = (() => {
   }
   function build() {
     T.world = world; T.built = true; T.list = []; if (!gcaDowntown.on) { const s = gcaJail.stationSpot(); if (s) { const a = (s.facing || 0) + 1.2; T.list.push({ home: { x: s.x + Math.sin(a) * 3.2, y: s.y, z: s.z + Math.cos(a) * 3.2, h: a }, c: null }); } return; }
-    const P = [[-24.5, 14], [-52, -62], [30, -30]], H = gcaIsle.HOUSES, step = Math.max(1, Math.floor(H.length / (MAXN - 3))); for (let i = Math.floor(step / 2); i < H.length && P.length < MAXN; i += step) { const h = H[i], d = h.D / 2 + 3.5; P.push([h.u + Math.sin(h.f) * d, h.v + Math.cos(h.f) * d]); }
-    P.forEach(([u, v], i) => { const s = lawn(u, v, i < 3 ? 34 : 26); if (s && !T.list.some(e => Math.hypot(e.home.x - s.x, e.home.z - s.z) < 20)) T.list.push({ home: { ...s, h: i * 1.9 }, c: null }); });
+    // two houses picked by the date, so everybody online finds the same ones; well away from downtown and from each other
+    const H = gcaIsle.HOUSES; let seed = Math.floor(Date.now() / 864e5) * 7919 + 17; const next = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    for (let n = 0; n < 60 && T.list.length < MAXN; n++) {
+      const h = H[Math.floor(next() * H.length)], turn = next() * 6.283, d = h.D / 2 + 3.5, u = h.u + Math.sin(h.f) * d, v = h.v + Math.cos(h.f) * d; if (Math.hypot(u, v) < 200) continue;
+      const s = lawn(u, v, 26); if (s && !T.list.some(e => Math.hypot(e.home.x - s.x, e.home.z - s.z) < 300)) T.list.push({ home: { ...s, h: turn }, c: null });
+    }
   }
   const PAINT = [0xd3201f, 0x2e8b32, 0xe8861a];
   function put(e, i) {
@@ -65403,7 +65408,7 @@ const gcaMower = (() => {
   function town(dt) {
     if (!hud.started || !world || !world.gcaRoads || !world.gcaRoads.length || areaKey !== 'island') return; if (!T.built || T.world !== world) { if (!gcaWallsReady()) return; build(); }
     if ((T.wait -= dt) > 0) return; T.wait = 1; T.list.forEach((e, i) => {
-      const c = e.c, in_ = c && vehicles.list.includes(c); if (in_ && !c.wrecked && !(c.flooded && vehicles.driving !== c)) { e.gone = 0; return; } if (c) { e.gone = (e.gone || 0) + 1; if (e.gone < 30 || Math.hypot(ctrl.pos.x - e.home.x, ctrl.pos.z - e.home.z) < 30) return; if (in_) { c.obj.removeFromParent(); vehicles.list.splice(vehicles.list.indexOf(c), 1); } } put(e, i); e.gone = 0; });
+      const c = e.c, in_ = c && vehicles.list.includes(c); if (in_ && !c.wrecked && !(c.flooded && vehicles.driving !== c)) { e.gone = 0; return; } if (c) { e.gone = (e.gone || 0) + 1; if (e.gone < AGAIN || Math.hypot(ctrl.pos.x - e.home.x, ctrl.pos.z - e.home.z) < 60) return; if (in_) { c.obj.removeFromParent(); vehicles.list.splice(vehicles.list.indexOf(c), 1); } } put(e, i); e.gone = 0; });
   }
   const riding = () => { const c = vehicles.driving; return c && c.mow ? c : null; };
   // after hero.update: you on the seat
@@ -65417,7 +65422,7 @@ const gcaMower = (() => {
     }
     hush(); jet(dt); fly(dt);
   }
-  return { make, spin, stain, sit, feed, clip, grind, hum, mow, lookOf, bit, tick, pose, LINES, T, places: () => T.list.filter(e => e.c && vehicles.list.includes(e.c)).map(e => ({ n: 'Riding mower', x: e.c.x, z: e.c.z })), get riding() { return !!riding(); } };
+  return { make, spin, stain, sit, feed, clip, grind, hum, mow, lookOf, bit, tick, pose, LINES, T, get riding() { return !!riding(); } };
 })();
 window.gcaMower = gcaMower;
 
@@ -67243,7 +67248,6 @@ const gcaMap=(()=>{
     for(const s of q(()=>gcaPlanes.spots())||[])add(P(s.n+' (plane)',s.x,s.z,'place','✈'));
     {const u=gcaUfo.spot;if(u)add(P('Your UFO',u.x,u.z,'fun','👽'));}   // v1.0.212: flying the UFO
     for(const s of q(()=>gcaMoto.places())||[])add(P(s.n,s.x,s.z,'place','🏍'));
-    for(const s of q(()=>gcaMower.places())||[])add(P(s.n,s.x,s.z,'place','🚜'));   // v1.0.289
     for(const s of q(()=>gcaMeshy.places())||[])add(P(s.n,s.x,s.z,'place','🚗'));   // v1.0.89
     for(const s of q(()=>gcaFood.places())||[])add(P(s.n,s.x,s.z,'shop','🌭'));   // v1.0.92
     for(const s of q(()=>gcaSnow.places())||[])add(P(s.n,s.x,s.z,s.cat,s.icon));   // v1.0.94: Glitch Peak
