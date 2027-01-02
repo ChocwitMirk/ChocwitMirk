@@ -8,6 +8,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 - Sign in through Steam, off by default: `[steam]` in `server.ini`, `/api/steam/*`, the table `steam_links` ([1603](https://github.com/ChocwitMirk/ChocwitMirk/pull/1603), [1605](https://github.com/ChocwitMirk/ChocwitMirk/pull/1605)). `/api/info` says `steam` when it is on.
 - That table stands beside the migrations: the database keeps version 1, and an older server still opens it ([1606](https://github.com/ChocwitMirk/ChocwitMirk/pull/1606)).
 - `UPDATE-DAY.md` for the step from 0.0.252 ([1606](https://github.com/ChocwitMirk/ChocwitMirk/pull/1606)). The page's libraries and fonts from its own folder ([1604](https://github.com/ChocwitMirk/ChocwitMirk/pull/1604)).
+- New tool `one-of-each.mjs`: each model and each shared picture once ([1610](https://github.com/ChocwitMirk/ChocwitMirk/pull/1610)).
 - With game v0.7.565. The page and the server should go out together.
 
 ## 0.0.255 (2027-01-02)

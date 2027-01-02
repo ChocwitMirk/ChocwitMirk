@@ -45,7 +45,7 @@ Give the jobs out again, or drop them, as you like.
 
 **What I would do next, in this order:**
 
-1. Nothing handed in is waiting: M37 to M44, M46, M48, M49, M51 to M55 and M57 are live with v0.7.565. Close what is left over, if CM agrees: 1264, 1275 and 1278 are in `main` already, 304 and 317 are not to be merged.
+1. Nothing handed in is waiting: M37 to M44, M46, M48, M49, M51 to M55, M57, M60 and M64 are live with v0.7.565. Close what is left over, if CM agrees: 1264, 1275 and 1278 are in `main` already, 304 and 317 are not to be merged.
 2. Get answers to the first five of CM's questions.
 3. Let real people play. Nearly everything of the last days was tried by scripts and pretend phones. Nobody has yet tried a real phone or iPad, Safari on a Mac, a real controller, a real graphics card, or listened to the sound since v0.7.551.
 4. When CM asks for it, build the newest version for CM's server and go through `server/UPDATE-DAY.md`.
