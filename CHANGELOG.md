@@ -1,3 +1,15 @@
+## 2027-01-02 11:59 ET · Tim · Looting Legends v0.7.564, server 0.0.255: Settler's Isle, pets and the farm by thumb
+Three jobs, from playing it all on a phone-sized page and with a controller. No new rules, prices or balance.
+- **In your field** the button plants, waters and harvests first, and no longer offers "Ride" because a wolf stands near (M49, [1602](https://github.com/ChocwitMirk/ChocwitMirk/pull/1602)).
+- **On a phone** the window for your pet's name stands at the top, clear of the keyboard, with names big enough to tap (M49).
+- **"No farming with enemies near"** says how to put the hoe away and fight. Long spell names such as "Wound Cleansing" keep their last letter (M44, [1601](https://github.com/ChocwitMirk/ChocwitMirk/pull/1601)).
+- **The help** says how to keep a fallen pet, and that online nobody builds within 12 metres of somebody else's building. [What is new since Christmas](server/handoff/whats-new-since-christmas.md) goes up to v0.7.563 (M52, [1599](https://github.com/ChocwitMirk/ChocwitMirk/pull/1599)).
+- Every chapter of Settler's Isle can be finished by thumb. One thing waits for CM: on a phone, Slash misses what stands beside or behind you (see `server/handoff/M44.md`).
+- Files: `games/looting-legends-playtest/index.html`, `server/test/`, `server/handoff/M44.md`, `M49.md`, `M52.md`, versions, `TASKS.md`, `HANDOVER.md`.
+- Checked: @@CHECKED@@
+- Not checked: a real phone or controller, a real graphics card.
+- Rollback revision: `e2efbd52`. Branch `claude/looting-legends-v0.7.564`.
+
 ## 2027-01-02 10:30 ET · Tim · Looting Legends v0.7.563, server 0.0.254: the controller, caves, new players, and saving in Safari
 3: "Yes always merge everything and make them live when I have you working this way"
 Nine jobs in one release. No new rules, prices or balance.
