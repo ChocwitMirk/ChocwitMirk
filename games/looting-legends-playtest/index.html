@@ -833,6 +833,9 @@ body.touch #mp { display: none; }
 body:has(#inv:not([hidden])) #hints { left: calc((100vw - min(400px, 100vw - 24px) - 12px) / 2); max-width: calc(100vw - 440px); }   /* beside the backpack, not under it */
 body:not(.touch):has(#inv:not([hidden])) #netchat:not(.open) { bottom: 146px; }   /* F171: above the controller's hints, not over them */
 body.building:not(.touch) #netchat:not(.open) { width: max(180px, calc(50vw - 336px)); }   /* beside the building panel, not under it */
+#hints.side { left: auto; right: 14px; transform: none; box-sizing: border-box; width: 232px; max-width: none; justify-content: flex-start; gap: 3px 12px; padding: 7px 11px; border-radius: 14px; font-size: 11.5px; } #hints.side .hint { gap: 5px; } #hints.side .glyphs { min-width: 0; } #hints.side .hint-title { flex: 1 0 100%; }   /* M37: in a low window it stands in the column of the building panel */
+#hints.side.left { left: 16px; right: auto; }
+body.building:not(.touch):has(#hints.side.left:not([hidden])) #netchat:not(.open) { bottom: 14px; }   /* the corner below it, beside health and mana */
 #lock-hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 66px); }
 #loading { bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
 body.touch #loading { left: calc(env(safe-area-inset-left, 0px) + 14px); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); transform: none; max-width: 150px; font-size: 13px; pointer-events: none; }   /* L107: not under the buttons */
@@ -77816,13 +77819,22 @@ function updateWorldSystems(dt, wdt, vis, facing) {
 let buildPlaced = false;
 function placeBuildPanel() {
   const bar = build.el, hints = document.getElementById('hints'), on = build.active && !TOUCH;
-  if (!on) { if (buildPlaced) { buildPlaced = false; bar.style.bottom = ''; if (hints) hints.style.bottom = ''; } return; }
+  if (!on) { if (buildPlaced) { buildPlaced = false; bar.style.bottom = ''; if (hints) { hints.style.bottom = ''; hints.classList.remove('side', 'left'); } } return; }
   buildPlaced = true;
   const aside = innerHeight <= 800 && innerWidth >= 900;   // L239: at the right edge, see #build-bar
   const pad = input.device === 'gamepad', help = bar.querySelector('.help'); if (help.hidden !== pad) help.hidden = pad;
   const v = document.getElementById('vitals'), top = v && !v.hidden ? v.getBoundingClientRect().top : 0;
   const b = Math.round(top > 0 ? innerHeight - top + 8 : 14) + 'px', low = aside ? '14px' : b; if (bar.style.bottom !== low) bar.style.bottom = low;
-  if (hints && !hints.hidden) { const h = aside ? `calc(${b} + 38px)` : Math.round(innerHeight - bar.getBoundingClientRect().top + 8) + 'px'; if (hints.style.bottom !== h) hints.style.bottom = h; }
+  if (!hints || hints.hidden) return;
+  // M37: with a controller its list of buttons lay over your own figure and what you were placing. It stands on top of the panel now, or at the left, below the spells, when what to do next leaves no room there
+  hints.classList.toggle('side', aside && pad);
+  let h = innerHeight - bar.getBoundingClientRect().top + 8;
+  if (aside && pad) {
+    const end = (id) => { const e = document.getElementById(id); return e && !e.hidden ? e.getBoundingClientRect().bottom : 0; };
+    const left = h + hints.offsetHeight > innerHeight - end('quest-hud') - 8; hints.classList.toggle('left', left);
+    if (left) h = Math.max(14, innerHeight - end('mp') - 8 - hints.offsetHeight);
+  }
+  const at = aside && !pad ? `calc(${b} + 38px)` : Math.round(h) + 'px'; if (hints.style.bottom !== at) hints.style.bottom = at;
 }
 let homeTask = '', homeTaskT = 0;
 function renderFrame(dt) {
