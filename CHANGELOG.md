@@ -1,3 +1,18 @@
+## 2027-01-02 13:10 ET · Tim · Looting Legends v0.7.565, server 0.0.256: nothing from other websites, and the way to Steam
+Seven jobs. No new rules, prices or balance.
+- **The page loads nothing from other websites any more.** Three.js, PeerJS and the fonts come from our own folder, in the same versions, with their licences. Single player now works when those websites don't (M57, [1604](https://github.com/ChocwitMirk/ChocwitMirk/pull/1604)).
+- **97 MB less in the game's folder** (412 to 315 MB), and nothing looks or sounds different: models and pictures that lay there many times lie there once (M60, [1610](https://github.com/ChocwitMirk/ChocwitMirk/pull/1610)).
+- **Inside a hat:** when the camera gets into somebody's hat or helmet, that is left out of the picture (M64, [1610](https://github.com/ChocwitMirk/ChocwitMirk/pull/1610)).
+- **Credits:** the horse and the rabbit have theirs on the Info page. It was missing.
+- **Sign in through Steam,** for whoever runs a server and wants it: off until `server.ini` says so (M53, [1603](https://github.com/ChocwitMirk/ChocwitMirk/pull/1603)). The login box then has a button. The first time you pick an account name or link the account you have; all characters stay (M54, [1605](https://github.com/ChocwitMirk/ChocwitMirk/pull/1605)). No Steamworks account is needed for this.
+- **Update day** fits the small step from v0.7.561 now. Practised there, back and there again: nothing lost. The table for Steam leaves the database's version alone, so the easy way back to the old server stays open (M51, [1606](https://github.com/ChocwitMirk/ChocwitMirk/pull/1606)).
+- **A first Windows app** to try, source only, in `tools/looting-legends-app`: single player, or a server's address. 318 MB to download. Nothing is published (M55, [1609](https://github.com/ChocwitMirk/ChocwitMirk/pull/1609)).
+- CM's server still has 0.0.252 and was not touched.
+- Files: `games/looting-legends-playtest/index.html`, `games/looting-legends-playtest/lib/`, `server/src/`, `server/test/`, `server/*.md`, `server/handoff/M51.md`, `M53.md` to `M55.md`, `M57.md`, `M60.md`, `M64.md`, `server/tools/one-of-each.mjs`, `games/looting-legends-playtest/assets/`, `tools/looting-legends-app/`, versions, `TASKS.md`, `HANDOVER.md`.
+- Checked: 1658 of 1658 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Each job was also tried by itself, see its note.
+- Not checked: real Steam (only a pretend one), the app on Windows, CM's server.
+- Rollback revision: `a8a60333`. Branch `claude/looting-legends-v0.7.565`.
+
 ## 2027-01-02 11:59 ET · Tim · Looting Legends v0.7.564, server 0.0.255: Settler's Isle, pets and the farm by thumb
 Three jobs, from playing it all on a phone-sized page and with a controller. No new rules, prices or balance.
 - **In your field** the button plants, waters and harvests first, and no longer offers "Ride" because a wolf stands near (M49, [1602](https://github.com/ChocwitMirk/ChocwitMirk/pull/1602)).

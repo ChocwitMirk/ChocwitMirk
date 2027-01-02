@@ -1,0 +1,12 @@
+{
+  "name": "looting-legends-app",
+  "productName": "Looting Legends",
+  "version": "0.1.0",
+  "description": "Looting Legends in a window of its own",
+  "author": "Chocwit Mirk Studios",
+  "private": true,
+  "type": "module",
+  "main": "src/main.mjs",
+  "scripts": { "start": "electron .", "test": "node --test", "build": "node build.mjs" },
+  "devDependencies": { "@electron/fuses": "^2.1.3", "@electron/packager": "^20.3.1", "electron": "45.8.3" }
+}

@@ -90,6 +90,23 @@ CREATE INDEX audit_log_at ON audit_log(at);
 INSERT INTO schema_version VALUES (1);
 ```
 
+## Beside the migrations
+
+A table that came later and that nothing older has to read stands in `BESIDE` (`migrations.mjs`) and is made at the start when it isn't there. The version stays, so an older
+server still opens the database and leaves the table alone.
+
+Sign in through Steam (M53). One Steam account belongs to one account here. A SteamID is text, because it is too large for a JavaScript number.
+`has_password` is 0 for an account made through Steam until it gets a password: its `pass_hash` is that of a long random word nobody knows.
+
+```sql
+CREATE TABLE IF NOT EXISTS steam_links (
+  steam_id      TEXT PRIMARY KEY CHECK (typeof(steam_id) = 'text'),
+  account_id    INTEGER NOT NULL UNIQUE REFERENCES accounts(id) ON DELETE CASCADE,
+  has_password  INTEGER NOT NULL DEFAULT 1,
+  linked_at     INTEGER NOT NULL
+);
+```
+
 ## Rules the database layer adds
 
 - **Saving a character** only works if its `rev` still matches the row, so an old copy can't overwrite a newer one.

@@ -25,13 +25,12 @@ CM's server is open to friends since December 25.
 
 ## Where it stands on December 30, 2026
 
-**On the website:** game v0.7.564 and server 0.0.255 hold every pull request that was handed in as ready before the stop on December 30. The top of [CHANGELOG.md](CHANGELOG.md) says whether one more came after it.
+**On the website:** game v0.7.565 and server 0.0.256 hold every pull request that was handed in as ready before the stop on December 30. The top of [CHANGELOG.md](CHANGELOG.md) says whether one more came after it.
 
-**On CM's server:** still 0.0.204 with v0.7.513, installed on December 27, 1:24 AM Eastern. Everything since then reaches friends there only with the next build. **The page and the server have to go there together.**
-A build of v0.7.561 was asked for on December 30 and handed over, with a file that installs it. Whether it is installed says "What runs where" in TASKS.md. The update has been practised on a copy three times, to v0.7.532, v0.7.544 and v0.7.557, with nothing lost (`server/handoff/L190.md`,
-`L225.md` and `L259.md`). Windows itself and the real tunnel were not part of that. The day is written down step by step in [server/UPDATE-DAY.md](server/UPDATE-DAY.md).
+**On CM's server:** 0.0.252 with v0.7.561, since January 1. Everything since then reaches friends there only with the next build. **The page and the server have to go there together.**
+The next step, from there to v0.7.565 and back, has been practised on a copy with nothing lost (`server/handoff/M51.md`). Windows itself and the real tunnel were not part of that. The day is written down step by step in [server/UPDATE-DAY.md](server/UPDATE-DAY.md).
 
-**Asked by CM on December 30, nothing begun:** a version for Steam. Tim's answer: wrap the page as it is in a Windows app (Electron, with steamworks.js for what Steam offers), opening CM's server, while browser players can still join. After that, logging in with Steam. A first Windows app to try was offered, and CM hasn't said yes to it. Rebuilding in Unreal would mean starting over.
+**Steam, in work since January 2:** CM wants people to sign in through Steam, and later the game on Steam. The jobs are M53 to M57 in TASKS.md. The sign-in is done, with a button in the login box, and off by default (M53 and M54, `server/src/steam.mjs`, `HOSTING.md`); real Steam was not tried yet. A first Windows app is in `tools/looting-legends-app`, never started on Windows yet (M55). How a version for Steam would be made: Tim's answer: wrap the page as it is in a Windows app (Electron, later with steamworks-ffi-node for what Steam offers, see `server/handoff/M55.md`), opening CM's server, while browser players can still join. After that, logging in with Steam. CM said yes to a first Windows app to try (M55). Rebuilding in Unreal would mean starting over.
 
 **The jobs are frozen.** "Right now" on top of [TASKS.md](TASKS.md) says where each helper stands, what is still under way, and what was planned but never started. Nobody has been given anything new since December 30, 10:13 AM.
 Give the jobs out again, or drop them, as you like.
@@ -46,10 +45,10 @@ Give the jobs out again, or drop them, as you like.
 
 **What I would do next, in this order:**
 
-1. Nothing handed in is waiting: M37 to M44, M46, M48, M49 and M52 are live with v0.7.564. Close what is left over, if CM agrees: 1264, 1275 and 1278 are in `main` already, 304 and 317 are not to be merged.
+1. Nothing handed in is waiting: M37 to M44, M46, M48, M49, M51 to M55, M57, M60 and M64 are live with v0.7.565. Close what is left over, if CM agrees: 1264, 1275 and 1278 are in `main` already, 304 and 317 are not to be merged.
 2. Get answers to the first five of CM's questions.
 3. Let real people play. Nearly everything of the last days was tried by scripts and pretend phones. Nobody has yet tried a real phone or iPad, Safari on a Mac, a real controller, a real graphics card, or listened to the sound since v0.7.551.
-4. Install the finished build on CM's server, if "What runs where" doesn't say yet that it is done. Both files lie on that PC, beside the server's folder. A double-click on the install file does it. It is v0.7.561; v0.7.562 changed only graphics settings, so it needs no new build for that.
+4. When CM asks for it, build the newest version for CM's server and go through `server/UPDATE-DAY.md`.
 5. Send the friends [What is new since Christmas](server/handoff/whats-new-since-christmas.md). It is a draft and was sent to nobody. If CM's server has been updated by then, its line about v0.7.513 has to go.
 6. Tell CM what has to be changed in the original maps, or the next export brings old traps back: two rocks and 40 heights (`server/handoff/L211.md`, `L214.md`, `L239.md`).
 
