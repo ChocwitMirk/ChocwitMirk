@@ -8,6 +8,18 @@ CM: "clean up all the character models to make them look better and a little mor
 - Checked headless: outfits standing and running on thin, normal and heavy people, all costumes, three guns in hand, animals in town (knocked over, getting up, running off) and on the farm, no page errors. Cutting a piece of clothing for the first time takes about 0.1 s longer. Not tested: a real phone, online, by hand, the shoulder pets and the UFO picking up an animal.
 - Rollback revision: `f98364a4` (v1.0.295). Branch `claude/gca-v1.0.299-characters`.
 
+## 2027-01-01 20:34 ET · Claude · GCA V1 v1.0.301: new planes, and boats on the island
+CM: "I want the planes to look better, the boats to work better"
+- **Skylark and Dart are new models:** smooth bodies, real wing shapes, painted stripes and panel lines, a cabin and a canopy you can see into, with your character sitting at the controls. The propeller blurs, flaps and rudder follow the stick, lamps blink, and the Dart's wheels fold away after takeoff.
+- **Prismatic (the owner's jet model):** it stands on wheels instead of lying on its belly. The flames that were part of the model and burned even when parked are gone; both engines now burn with the throttle.
+- **Boats are on the island:** before, they were only in the old city. Three wooden piers (east of downtown, Pebble Beach, South Beach) each rent two speedboats ($40) and a fishing boat ($30). They are on the map.
+- **Boats drive like a car:** W / S or RT / LT for go, brake and reverse, A / D or the left stick to steer, Shift or X for full speed. The bow lifts, the hull leans and slides a little, there is a wake and spray, and the camera follows. Boats push each other, and shallow water turns you away instead of trapping you.
+- **Hop off anywhere**, also from a jet ski: onto a pier or beach if it is close, otherwise into the water, and you can climb back on. A boat stays where you left it until you are 260 m away.
+- How: new module `gcaHull` (shapes and paint), the models in `gcaPlanes` and `gcaIsland`, `buildPiers`, `boatStep`, `bump`, `wake` in `gcaIsland`. Online, the fishing boat is ride kind 5.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: all three planes taking off and banking, the Skylark landing, the Dart crashing; the speedboat and the fishing boat driving, turning, reversing, beaching and bumping; hopping off at sea, at the beach and climbing back on; jet ski; a match started from the cockpit; night; the old city; two connected players seeing each other's boat and jet. No page errors. Not tested: a real controller, a phone, or two computers over the internet.
+- Rollback revision: `9b104bf` (v1.0.300). Branch `claude/gca-v1.0.298-planes-boats`.
+
 ## 2027-01-01 20:05 ET · Claude · GCA V1 v1.0.300: cars and buildings look right when damaged or destroyed
 3: "they just need to look a little less cheap", "I want all of the cars and buildings to look better when damaged or destroyed"
 - **Cars that are hit:** the metal bends where it was hit, with scraped paint. Windows crack and then break, and you see seats and a steering wheel inside. Bullets leave holes. A badly damaged car is sooty at the front. A repair or new paint makes it clean again.
