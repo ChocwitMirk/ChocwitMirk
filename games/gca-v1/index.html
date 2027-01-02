@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.316</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.317</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4043,9 +4043,10 @@ class Sfx {
   }
   // ---- NPC voice lines (assets/voice/<key>.mp3): loaded the first time they're needed, one at a time per speaker
   setVoiceVolume(v) { this.voiceVolume = v; if (this.voiceBus) this.voiceBus.gain.value = v; }
+  voiceOut() { if (!this.voiceBus) { this.voiceBus = this.ctx.createGain(); this.voiceBus.gain.value = this.voiceVolume != null ? this.voiceVolume : 1; this.voiceBus.connect(this.ctx.destination); } return this.voiceBus; }
   async voice(key, opts = {}) {
     if (!this.ctx || !key) return;
-    if (!this.voiceBus) { this.voiceBus = this.ctx.createGain(); this.voiceBus.gain.value = this.voiceVolume != null ? this.voiceVolume : 1; this.voiceBus.connect(this.ctx.destination); }
+    this.voiceOut();
     if ((this.voiceVolume ?? 1) <= 0) return;
     this.voices = this.voices || {};
     const get = (k) => {
@@ -6041,7 +6042,7 @@ return { get BODY_VERTS() { return BODY_VERTS; }, get PANTS_CAP() { return PANTS
 //   cloth(mat)            readies a clothes material; set(mat, detail) says what it is: { kind, trim, belly }
 //   parts(look, table)    the shapes for a look, as geometries with a bone for every point (see DDWardrobe.build)
 const gcaTrim = (() => {
-  const KIND = { tee: 1, tank: 2, long: 3, flannel: 4, hoodie: 5, vest: 6, leather: 7, bomber: 8, pants: 9, shorts: 10, briefs: 11, shoes: 12, shirt: 13, plain: 14 };
+  const KIND = { tee: 1, polo: 1.25, tank: 2, long: 3, flannel: 4, hoodie: 5, vest: 6, leather: 7, bomber: 8, pants: 9, shorts: 10, briefs: 11, shoes: 12, shirt: 13, plain: 14 };
   const OF = { shirt: 'shirt', pants: 'pants', shoes: 'shoes' };   // the sewn clothes
   const GLSL = `
 varying vec3 vCl; varying vec3 vSh; uniform sampler2D uPt; uniform vec4 uPb; uniform float uPx; uniform sampler2D uPj; uniform vec4 uPk; uniform float uCk; uniform vec3 uCt; uniform float uCb; float clH; float clMetal; float clIn1;
@@ -6084,6 +6085,11 @@ void clPaint( inout vec3 c ) {
     float lo = uCk > 12.5 ? .655 : .70;
     float d = arm ? .37 - x : y - lo; float l = max( clLine( d - .017, .0011 ), clLine( d - .021, .0011 ) );
     s -= .28 * l; clH -= .0014 * l; if ( arm ) { float e = clIn( .017 - d ); clH += .0012 * e; }
+    if ( uCk > 1.1 && uCk < 1.4 ) {             // v1.0.317: a polo: knitted cuffs, a strip with three buttons down the front
+      if ( arm ) { float e = clIn( .021 - d ); s *= 1. - e * ( .12 - .14 * clRib( aa, 46. ) ); }
+      else if ( front ) { float f = clBox( vec2( p.x, y - .936 ), vec2( .0165, .066 ), .003 ), by = mod( y - .8885, .031 ) - .0155, b = length( vec2( p.x, by ) ), bt = ( 1. - smoothstep( .0052, .0062, b ) ) * step( .886, y ) * step( y, .98 );
+        clH += .0016 * clIn( f ); s -= .34 * clLine( f, .0011 ) + .16 * clLine( f - .004, .0007 ); c = mix( c, vec3( .97, .96, .94 ) * ( .8 + .2 * smoothstep( .0008, .0016, abs( b - .003 ) ) ), bt ); clH += .0016 * bt; s = mix( s, 1., bt ); }
+    }
   } else if ( uCk < 2.5 ) {                    // tank: piping
     float l = clLine( y - .717, .0012 ); s -= .3 * l; clH -= .0012 * l;
   } else if ( uCk < 5.5 ) {
@@ -6245,6 +6251,16 @@ ${gcaBody.BUMP('clFo', 'vCl', '1.')}`);
       return [Math.sin(th) * R * (o.wide || 1.06), y, CZ + Math.cos(th) * R];
     }, chest);
   }
+  // v1.0.317: a polo's collar: it stands up round the neck, folds over and lies on the shirt, longest at the two points in front
+  function collar(T) {
+    const g0 = .17, m = 64, L = [], mean = (x, z, y) => { let n = [0, 0, 0], h = 0, c = 0; for (const [a, b] of [[0, 0], [.011, 0], [-.011, 0], [0, .011], [0, -.011]]) { const q = T.nearest([1], x + a, y, z + b); if (q < 0) continue; const nx = T.N.getX(q), ny = T.N.getY(q), nz = T.N.getZ(q); n[0] += nx; n[1] += ny; n[2] += nz; h += T.P.getY(q) - (nx * (x - T.P.getX(q)) + nz * (z - T.P.getZ(q))) / Math.max(.35, ny); c++; } const l = Math.hypot(...n) || 1; return { n: n.map(v => v / l), y: h / (c || 1) }; };
+    // the height of the shoulders and the chest under (x, z), and a point of the collar d away from the neckline
+    const lay = (th, d, off) => { const x = Math.sin(th) * (.119 + d), z = -.012 + Math.cos(th) * (.121 + d); let M, y = 1.02; for (let k = 0; k < 4; k++) { M = mean(x, z, y); y = Math.min(1.07, Math.max(.9, M.y)); } return [x, y, z].map((v, k) => v + M.n[k] * off); };
+    for (let i = 0; i <= m; i++) { const th = g0 + (TAU - 2 * g0) * i / m, k = (1 - Math.cos(th)) / 2, e = Math.min(i, m - i) / m, long = .021 + .017 * Math.sin(th) ** 2 + .018 * Math.exp(-((e / .055) ** 2)), o1 = lay(th, .009, .034), o2 = lay(th, long * .55, .033), o3 = lay(th, long, .029), y = o1[1] + .004 + .006 * k, a = [Math.sin(th) * .113, y - .03, -.012 + Math.cos(th) * .115], top = [Math.sin(th) * .1145, y + .007, -.012 + Math.cos(th) * .1165];
+      L.push([a, top, top.map((v, j) => v + [Math.sin(th) * .006, .0015, Math.cos(th) * .006][j]), o1, o2, o3, o3.map((v, j) => v - [0, .006, 0][j])]); }
+    for (let n = 0; n < 4; n++) { const was = L.map(q => q.map(v => v.slice())); for (let i = 1; i < m; i++) for (let j = 0; j < 7; j++) for (let k = 0; k < 3; k++) L[i][j][k] = (was[i - 1][j][k] + 2 * was[i][j][k] + was[i + 1][j][k]) / 4; }
+    return grid(m, 6, (u, v) => L[Math.round(u * m)][Math.round(v * 6)], (x, y, z) => ({ at: [x, Math.min(y, 1.0), z], up: true }));
+  }
   const ROLLS = {
     hood: () => roll({ r: k => .014 + .03 * ss(.2, .9, k), h: k => .018 + .036 * ss(.2, .8, k) + .03 * k ** 14, R: k => .115 + .066 * ss(.1, .55, k), y: k => .957 + .03 * ss(0, .45, k) - .03 * ss(.5, .95, k) - .022 * k ** 14, tilt: k => .45 * ss(.2, .9, k), crease: .3 }),
   };
@@ -6281,7 +6297,7 @@ ${gcaBody.BUMP('clFo', 'vCl', '1.')}`);
   const made = new Map();
   function geometry(id, make, body, T) {
     let G = made.get(id); if (!G) { made.set(id, G = make(T)); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(G.pos, 3)); g.setIndex(G.idx); g.computeVertexNormals();
-      const N = g.attributes.normal, n = G.n, rows = N.count / (n + 1); for (let i = 0; i < rows; i++) { const a = i * (n + 1), b = a + n, v = new THREE.Vector3().fromBufferAttribute(N, a).add(new THREE.Vector3().fromBufferAttribute(N, b)).normalize(); N.setXYZ(a, ...v); N.setXYZ(b, ...v); }
+      const N = g.attributes.normal, n = G.n, rows = id === 'polo' ? 0 : N.count / (n + 1); for (let i = 0; i < rows; i++) { const a = i * (n + 1), b = a + n, v = new THREE.Vector3().fromBufferAttribute(N, a).add(new THREE.Vector3().fromBufferAttribute(N, b)).normalize(); N.setXYZ(a, ...v); N.setXYZ(b, ...v); }
       G.nor = N.array; }
     const g = new THREE.BufferGeometry(), n = G.pos.length / 3, J = new Uint16Array(n * 4), W = new Float32Array(n * 4), fm = new Float32Array(n), fd = new Float32Array(n * 3), names = body.skeleton.bones.map(b => b.name);
     const BM = body.geometry.attributes.fatMask, BD = body.geometry.attributes.fatDir;
@@ -6301,6 +6317,7 @@ ${gcaBody.BUMP('clFo', 'vCl', '1.')}`);
     const shell = jk.kind === 'leather' || jk.kind === 'bomber'; waist(look, out); if (X.bands && !/panda|grumble|unicorn|reaper/.test(c3 || '')) { const o = shell ? .04 : /hoodie|longsleeve/.test(top.kind || '') ? .02 : .001; out.push(['band' + o, T => cuffs(T, o), { color: jk.kind === 'vest' ? jk.color : 0x1c1c22, rough: .55 }], ['stud' + o, T => studs(T, o), { color: 0xd2d6dc, rough: .25, metal: .85 }]); }
     const suit = /panda|grumble|unicorn|reaper/.test(c3 || '');
     if (c3 === 'reaper') out.push(['robe', robe, { color: 0x0e0e12, rough: .9, two: true }], ['bell1', () => bell(1), { color: 0x0e0e12, rough: .9, two: true }], ['bell-1', () => bell(-1), { color: 0x0e0e12, rough: .9, two: true }]);
+    if (!suit && !shell && top.kind === 'polo') out.push(['polo', collar, { ...P('cotton', top.color), part: 'shirt', two: true }]);
     if (!suit && !shell && top.kind === 'hoodie') out.push(['hood', ROLLS.hood, { ...P('cotton', top.color), part: 'shirt' }]);
     if (X.goldchain) { const o = shell ? .05 : jk.kind === 'vest' ? .044 : top.kind && !/none/.test(top.kind) ? top.kind === 'hoodie' ? .034 : .031 : .012, s = { color: 0xffc21a, rough: .25, metal: .8 }; out.push(['chain' + o, T => chain(T, o), s], ['medal' + o, T => medal(T, o + .004), s]); }
     if (c3 === 'panda') out.push(['puff', () => puff(0, .61, -.28, .06), { color: 0xf7f6f1, rough: .95 }]);
@@ -7088,6 +7105,7 @@ const ITEMS = [
   { id: 'hair-spiky-orange', slot: 'hair', name: 'Spiky', price: 150, value: { style: 'spiky', color: 0xff7a1a }, color: 0xff7a1a },
   { id: 'hair-afro-purple', slot: 'hair', name: 'Afro', price: 200, value: { style: 'afro', color: 0x2a1c14 }, color: 0x2a1c14 },
   { id: 'hair-horseshoe', slot: 'hair', name: 'The Horseshoe', price: 160, value: { style: 'horseshoe', color: 0x8a8a86 }, color: 0x8a8a86 },
+  { id: 'hair-ring', slot: 'hair', name: 'Bald on Top', price: 160, value: { style: 'ring', color: 0x74757a }, color: 0x74757a },
   { id: 'hair-bald', slot: 'hair', name: 'Shiny Dome', price: 0, value: { style: 'bald', color: 0xfdc896 }, color: 0xfdc896 },
   { id: 'hair-buzz', slot: 'hair', name: 'Buzz Cut', price: 80, value: { style: 'buzz', color: 0x3b2a1e }, color: 0x3b2a1e },
   { id: 'hair-curtains', slot: 'hair', name: '90s Curtains', price: 140, value: { style: 'curtains', color: 0xe8c36a }, color: 0xe8c36a },
@@ -7102,6 +7120,8 @@ const ITEMS = [
   { id: 'top-none', slot: 'top', name: 'No Shirt', price: 40, value: { kind: 'none' }, color: 0xfdc896 },
   { id: 'top-lime', slot: 'top', name: 'Lime Tee', price: 90, value: { kind: 'tee', color: 0x9dff4a, skull: false }, color: 0x9dff4a },
   { id: 'top-stripe', slot: 'top', name: 'Red Tee', price: 90, value: { kind: 'tee', color: 0xe0343c, skull: false }, color: 0xe0343c },
+  { id: 'top-polo-pink', slot: 'top', name: 'Pink Polo', price: 140, value: { kind: 'polo', color: 0xf58fb4 }, color: 0xf58fb4 },
+  { id: 'top-polo-black', slot: 'top', name: 'Black Polo', price: 140, value: { kind: 'polo', color: 0x17171c }, color: 0x17171c },
   { id: 'top-tank-black', slot: 'top', name: 'Black Tank Top', price: 80, value: { kind: 'tank', color: 0x1c1c22 }, color: 0x1c1c22 },
   { id: 'top-tank-white', slot: 'top', name: 'White Tank Top', price: 80, value: { kind: 'tank', color: 0xf2f2ee }, color: 0xf2f2ee },
   { id: 'top-skull', slot: 'top', name: 'Skull Tee', price: 150, value: { kind: 'tee', color: 0xeeeae2, skull: true }, color: 0xeeeae2 },
@@ -9147,8 +9167,8 @@ class DDWardrobe {
     const out = {}, P = DD.patternTexture;
     const top = look.top || { kind: 'gca-none' }, jk = look.jacket || { kind: 'none' }, bt = look.bottoms || { kind: 'gca-none' }, sh = look.shoes || { kind: 'gca-none' };
     const hex = (c) => '#' + (c >>> 0).toString(16).padStart(6, '0').slice(-6);
-    if (top.kind === 'tee' || top.kind === 'tank' || top.kind === 'longsleeve' || top.kind === 'hoodie') {
-      const part = top.kind === 'tee' ? 'dd-tee' : top.kind === 'tank' ? 'dd-tank' : top.kind === 'hoodie' ? 'dd-hoodie' : 'dd-long';
+    if (top.kind === 'tee' || top.kind === 'polo' || top.kind === 'tank' || top.kind === 'longsleeve' || top.kind === 'hoodie') {
+      const part = top.kind === 'tee' || top.kind === 'polo' ? 'dd-tee' : top.kind === 'tank' ? 'dd-tank' : top.kind === 'hoodie' ? 'dd-hoodie' : 'dd-long';
       out[part] = { color: hex(top.color), map: P(top.pattern || 'cotton'), rough: 0.85, detail: { kind: top.kind === 'longsleeve' ? (look.costume3d ? 'plain' : top.pattern === 'plaid' ? 'flannel' : 'long') : look.costume3d === 'reaper' ? 'plain' : top.kind, belly: look.costume3d === 'panda', print: look.costume3d ? null : DD.chestPrint(top) } };
     }
     if (jk.kind === 'vest') out['dd-vest'] = { color: hex(jk.color), rough: 0.75, map: jk.pattern ? P(jk.pattern) : null, detail: { kind: 'vest', studs: look.hat !== 'cop' } };
@@ -36498,7 +36518,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.316';   // v1.0.316: characters much closer to the owner's picture: warm skin that lets light in, hands with separate fingers, real sneakers with laces, hair made of hairs with a fade, new eyes, noses, mouths and brows, clearer muscles and knees, round collars, straight jeans, bigger shirt prints. v1.0.315: the world looks better: real trees and street lamps, greener lawns, siding and shingles on houses, windows that mirror the sky, heaped clouds, deep blue water. v1.0.314: your own helicopter sound, on every helicopter. v1.0.313: characters shaped after the owner's picture: a short thick neck that runs into the shoulders, a smaller head, broad shoulders, a narrow waist, muscles, folds in the clothes, taller shoes; people in town too. v1.0.312: buy a house on the island: its garage keeps two or four of your cars, paint and upgrades and all. v1.0.311: a car garage in the city: custom paint, faster engines, bigger tanks and the fusion core; cars you pay for are yours to keep. v1.0.310: every kind of vehicle has its own engine sound that follows the revs, and the engine start only plays when you turn one on. v1.0.309: every house on the island can be entered and searched for guns, and there are weapon crates inside the buildings downtown. v1.0.308: a new settings menu in the home screen's look, and the cheats only show after you type "cheats" in it. v1.0.307: swimming in first person no longer shows your own back. v1.0.306: walls and roofs no longer flash, in the city and on the match maps. v1.0.305: a new view in the helicopter: further back, and you can zoom from close up to very far. v1.0.304: riding mowers are a rare find and have no door to open. v1.0.303: a pier, a bait shop that sells rods, worms and fishing licenses, and a fish market that buys your catch. v1.0.302: smaller heads, a waist and slimmer legs, clean collars, belts, hems and prints; new dogs, cats and farm animals. v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.301: new planes, and boats on the island that drive like boats. // v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.295: all the cars modelled anew in one style: pillars and glass, lamps and grilles in the bodywork, deep wheels, lacquer. v1.0.294: God Mode has a Versus game, 2 to 4 teams. // v1.0.293: the lobby and the pictures of the modes. // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
+const VERSION = '1.0.317';   // v1.0.317: six people with their own voices walk up and talk to you (the Flood Guy and his little white dog, Gerald, Mildred, Tiffany, Randy and Big Tony), and a Story choice where the Flood Guy finds you first. v1.0.316: characters much closer to the owner's picture: warm skin that lets light in, hands with separate fingers, real sneakers with laces, hair made of hairs with a fade, new eyes, noses, mouths and brows, clearer muscles and knees, round collars, straight jeans, bigger shirt prints. v1.0.315: the world looks better: real trees and street lamps, greener lawns, siding and shingles on houses, windows that mirror the sky, heaped clouds, deep blue water. v1.0.314: your own helicopter sound, on every helicopter. v1.0.313: characters shaped after the owner's picture: a short thick neck that runs into the shoulders, a smaller head, broad shoulders, a narrow waist, muscles, folds in the clothes, taller shoes; people in town too. v1.0.312: buy a house on the island: its garage keeps two or four of your cars, paint and upgrades and all. v1.0.311: a car garage in the city: custom paint, faster engines, bigger tanks and the fusion core; cars you pay for are yours to keep. v1.0.310: every kind of vehicle has its own engine sound that follows the revs, and the engine start only plays when you turn one on. v1.0.309: every house on the island can be entered and searched for guns, and there are weapon crates inside the buildings downtown. v1.0.308: a new settings menu in the home screen's look, and the cheats only show after you type "cheats" in it. v1.0.307: swimming in first person no longer shows your own back. v1.0.306: walls and roofs no longer flash, in the city and on the match maps. v1.0.305: a new view in the helicopter: further back, and you can zoom from close up to very far. v1.0.304: riding mowers are a rare find and have no door to open. v1.0.303: a pier, a bait shop that sells rods, worms and fishing licenses, and a fish market that buys your catch. v1.0.302: smaller heads, a waist and slimmer legs, clean collars, belts, hems and prints; new dogs, cats and farm animals. v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.301: new planes, and boats on the island that drive like boats. // v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.295: all the cars modelled anew in one style: pillars and glass, lamps and grilles in the bodywork, deep wheels, lacquer. v1.0.294: God Mode has a Versus game, 2 to 4 teams. // v1.0.293: the lobby and the pictures of the modes. // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -44296,6 +44316,11 @@ const gcaHair = (() => {
       cap(o, line(32, 8, -24), (lon, lat) => .022 + .004 * comb(lon, lat, 30), (lon, lat) => .85 + .2 * comb(lon, lat, 30)); const st = line(32, 8, -24);
       curls(150).forEach((q, i) => { const lat = Math.asin(q[1]) / D, lon = Math.atan2(q[0], q[2]) / D, a = Math.abs(lon); if (lat < st(lon) + 3) return; const top = ss(0, 55, lat), h = (.07 + .12 * top) * (.8 + .5 * rnd(i)), p = on(lon, lat, -.004), d = dirOf(lon, lat), up = [d[0] * .75, d[1] + .55 * top - .35 * (1 - top), d[2] * .75 + (a < 60 ? .15 : -.15)], l = Math.hypot(...up), e = up.map(v => v / l * h), j = (rnd(i + 3) - .5) * .05; lock(o, [p, [p[0] + d[0] * h * .5, p[1] + d[1] * h * .5, p[2] + d[2] * h * .5], [p[0] + d[0] * .02 + e[0] + j, p[1] + d[1] * .02 + e[1], p[2] + d[2] * .02 + e[2]]], t => .043 * (1 - t) ** .8 + .001, { seg: 9, round: 9, groove: .12, tone: t => .8 + .3 * t }); });
     },
+    // v1.0.317 (owner: "dark greyish hoarse shoe shape hair (bald on top but not on sides)"): fuller at the sides, and nothing at all on top
+    ring(o) {
+      const top = lon => 31 - 6 * ss(110, 170, Math.abs(lon)) - 13 * ss(88, 60, Math.abs(lon)), low = lon => 8 - 34 * ss(102, 128, Math.abs(lon)), fluff = (L, lat) => { const lon = Math.abs(L); return Math.sin(lat * .5 + Math.sin(lon * .1) * 1.5 + lon * .05) * .6 + Math.sin(lat * 1.2 + lon * .12) * .4; };
+      for (const [a, b] of [[54, 180], [-180, -54]]) layer(o, low, top, (lon, lat) => { const e = Math.min(lat - low(lon), top(lon) - lat, (Math.abs(lon) - 64) * .4); return -.012 + Math.sqrt(ss(-1, 15, e)) * (.056 + .004 * fluff(lon, lat)); }, (lon, lat) => 1.02 + .06 * fluff(lon, lat), 1.8, a, b);
+    },
     horseshoe(o) {
       const top = lon => 25 - 5 * ss(110, 170, Math.abs(lon)) - 13 * ss(92, 62, Math.abs(lon)), low = lon => 9 - 33 * ss(104, 130, Math.abs(lon)), fluff = (L, lat) => { const lon = Math.abs(L); return Math.sin(lat * .55 + Math.sin(lon * .11) * 1.5 + lon * .06) * .6 + Math.sin(lat * 1.3 + lon * .13) * .4; };
       for (const [a, b] of [[64, 180], [-180, -64]]) layer(o, low, top, (lon, lat) => { const e = Math.min(lat - low(lon), top(lon) - lat, (Math.abs(lon) - 77) * .4); return -.01 + ss(-.4, 7, e) * (.036 + .007 * fluff(lon, lat)); }, (lon, lat) => .88 + .17 * fluff(lon, lat), 1.8, a, b);
@@ -44338,7 +44363,7 @@ float hrS( float n, float across, float along ) { float w = ( hrN( vec2( across 
     const k = id(style); if (!k || !F() || !F().ready()) return null;
     const c = cache[k] || (cache[k] = (() => { const o = { p: [], c: [], uv: [], i: [] }; STYLES[k](o); const geo = weld(F().finishGeo(o)); if (o.cover) geo.setAttribute('hairCover', new THREE.Float32BufferAttribute(Array.from({ length: o.p.length / 3 }, (_, i) => o.cover[i] ?? 1), 1)); if (o.shell) geo.setAttribute('hairShell', new THREE.Float32BufferAttribute(Array.from({ length: o.p.length / 3 }, (_, i) => o.shell[i] ?? 0), 1)); return { geo, cuffs: o.cuffs || [], fade: !!o.cover }; })());
     const g = new THREE.Group(); g.name = 'gca-hair'; F().toBone.decompose(g.position, g.quaternion, g.scale);
-    const m = new THREE.Mesh(c.geo, (m => ['afro', 'coils', 'puffs', 'dreads', 'braids'].includes(k) ? m : strands(m, c.fade))(new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: ['afro', 'coils', 'puffs', 'buzz', 'dreads', 'braids', 'horseshoe'].includes(k) ? .82 : .5, side: THREE.DoubleSide }))); m.castShadow = m.receiveShadow = true; g.add(m);
+    const m = new THREE.Mesh(c.geo, (m => ['afro', 'coils', 'puffs', 'dreads', 'braids'].includes(k) ? m : strands(m, c.fade))(new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: ['afro', 'coils', 'puffs', 'buzz', 'dreads', 'braids', 'horseshoe', 'ring'].includes(k) ? .82 : .5, side: THREE.DoubleSide }))); m.castShadow = m.receiveShadow = true; g.add(m);
     if (c.cuffs.length) { gold = gold || { geo: new THREE.CylinderGeometry(.0225, .0225, .032, 14), mat: new THREE.MeshStandardMaterial({ color: 0xf0b93a, metalness: .75, roughness: .28 }) }; for (const p of c.cuffs) { const q = new THREE.Mesh(gold.geo, gold.mat); q.position.set(...p); q.castShadow = true; g.add(q); } }
     return g;
   }
@@ -53926,8 +53951,10 @@ float fuN( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3. - 2.
     g.updateMatrixWorld(true); const m = new THREE.SkinnedMesh(geo, material()); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; g.add(m); m.bind(new THREE.Skeleton(list), new THREE.Matrix4());
     const A = { g, m, b, spec: s, name, t: rnd(0, 9), ph: rnd(0, 1), sp: 0, sit: 0, sq: 0, gz: 0, lx: 0, ly: 0, tx: 0, ty: 0, lt: 1, blink: rnd(1, 4), ear: 0, legs: null, tail: [] }; for (let i = 1; b['Tail_' + i]; i++) A.tail.push(b['Tail_' + i]);
     if (s.feet) { const at = n => s.bones.find(q => q[0] === n); A.hip = at('Hips'); A.legs = [['BackUpperLeg_L', 'BackLowerLeg_L', 0], ['FrontUpperLeg_L', 'FrontLowerLeg_L', .25], ['BackUpperLeg_R', 'BackLowerLeg_R', .5], ['FrontUpperLeg_R', 'FrontLowerLeg_R', .75]].map(([u, l, ph], i) => { const U = at(u), K = at(l), F = s.feet[i % 2], a = Math.hypot(K[3] - U[3], K[4] - U[4]), c = Math.hypot(F[0] - K[3], F[1] - K[4]); return { u: b[u], l: b[l], kx: K[2] - U[2], ky: K[3] - U[3], kz: K[4] - U[4], side: i < 2 ? 1 : -1, front: i % 2, ph, run: [.0, .5, .12, .62][i], y: U[3], z: U[4], fy: F[0], fz: F[1], a, c, ang: Math.atan2(K[4] - U[4], U[3] - K[3]), low: Math.atan2(F[1] - K[4], K[3] - F[0]) }; }); A.tall = A.legs[1].y; A.reach = A.legs[1].z - A.hip[4]; }
-    return A;
+    g.userData.beast = A; return A;
   }
+  // the back of the collar, where a leash hooks on, in the world
+  function collarAt(A, out) { const s = A.spec; if (!s.ring) { const C = s.col, P = shape(A.name).attributes.position, n = s.bones.find(q => q[0] === 'Neck'); let b = -1; for (let i = 0; i < s.n; i++) if (C[i * 4] === 6 && C[i * 4 + 2] < 128 && (b < 0 || P.getY(i) > P.getY(b))) b = i; s.ring = b < 0 || !n ? [0, .05, 0] : [0, P.getY(b) - n[3], P.getZ(b) - n[4]]; } return (A.b.Neck || A.b.Head).localToWorld(out.set(...s.ring)); }
   function drop(A) { if (!A) return; A.g.removeFromParent(); A.m.skeleton.dispose(); A.m.geometry.deleteAttribute('position'); A.m.geometry.dispose(); }
 
   const O = {};
@@ -53960,9 +53987,36 @@ float fuN( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3. - 2.
     return A;
   }
   const skins = {}, skin = k => { if (skins[k]) return skins[k]; const s = shape(k), g = new THREE.BufferGeometry(); for (const a in s.attributes) g.setAttribute(a, s.attributes[a]); g.setIndex(s.index); g.boundingSphere = s.boundingSphere; g.setAttribute('color', paint(k)); return skins[k] = g; };   // one for everybody
-  return { load, make, drop, step, skin, material, names: k => Object.values(pack.H).filter(a => a.kind === k).map(a => a.name), spec: n => pack && pack.H[n], get ready() { return !!pack; } };
+  return { collarAt, load, make, drop, step, skin, material, names: k => Object.values(pack.H).filter(a => a.kind === k).map(a => a.name), spec: n => pack && pack.H[n], get ready() { return !!pack; } };
 })();
 window.gcaBeasts = gcaBeasts;
+// ===================== v1.0.317: a leash in the hand (owner, pinned on the Flood Guy's hand: "the leash isnt line up properly") =====================
+// A handle loop that the closed fist really holds, and a soft line that hangs from it to the back of the dog's collar.
+//   make(bone, color)   bone = the hand bone; the hand closes by itself round whatever hangs on it (gcaBody.set)
+//   put(L, dog, shown)  every frame, after the person and the dog have moved. dog = its beast, or a point. drop(L) takes it away
+const gcaLeash = (() => {
+  const N = 14, M = 6, LEN = 1.12, a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), mats = {}; let loop = null;
+  const mat = c => mats[c] || (mats[c] = new THREE.MeshStandardMaterial({ color: c, roughness: .6 }));
+  // the handle: an oval of strap, its near end is where the fist closes (the bone's own units)
+  function handle() { if (loop) return loop; const P = []; for (let i = 0; i < 26; i++) { const t = i / 26 * Math.PI * 2; P.push(new THREE.Vector3(0, .052 - .052 * Math.cos(t), .034 * Math.sin(t) * (1 - .25 * Math.cos(t)))); } return loop = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P, true), 44, .0095, 8, true); }
+  function make(bone, color) {
+    const h = new THREE.Mesh(handle(), mat(color)), g = new THREE.BufferGeometry(), I = []; h.name = 'gca-leash-handle'; h.castShadow = true; h.position.set(...gcaBody.sock('bar')); bone.add(h);
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const u = i * M + j, v = i * M + (j + 1) % M; I.push(u, u + M, v, v, u + M, v + M); } g.setIndex(I); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * M * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array((N + 1) * M * 3), 3));
+    const line = new THREE.Mesh(g, mat(color)); line.frustumCulled = false; line.castShadow = true; areaGroup.add(line); return { h, line, g, bone };
+  }
+  function put(L, dog, shown) {
+    L.line.visible = L.h.visible = !!shown; if (!shown) return; L.bone.updateWorldMatrix(true, false); if (dog.b) { dog.g.updateWorldMatrix(true, true); gcaBeasts.collarAt(dog, b); } else b.copy(dog);
+    // the handle swings towards the dog, as far as a fist lets it
+    L.h.parent.worldToLocal(d.copy(b)).sub(L.h.position).normalize(); d.x *= .8; d.y = Math.max(d.y, .35); d.normalize(); L.h.quaternion.setFromUnitVectors(UP, d); L.h.updateWorldMatrix(false, false); L.h.localToWorld(a.set(0, .104, 0));
+    const P = L.g.attributes.position.array, Q = L.g.attributes.normal.array, dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, flat = Math.hypot(dx, dz) || 1e-4, far = Math.hypot(flat, dy), sag = Math.min(.3, Math.sqrt(Math.max(0, LEN * LEN - far * far)) * .3), R = .0075, sx = -dz / flat, sz = dx / flat;
+    for (let i = 0; i <= N; i++) { const t = i / N, x = a.x + dx * t, y = a.y + dy * t - sag * 4 * t * (1 - t), z = a.z + dz * t, ty = dy - sag * 4 * (1 - 2 * t), l = Math.hypot(flat, ty), ux = -dx / flat * ty / l, uy = flat / l, uz = -dz / flat * ty / l;
+      for (let j = 0; j < M; j++) { const q = j / M * Math.PI * 2, c = Math.cos(q), s = Math.sin(q), k = (i * M + j) * 3, nx = sx * c + ux * s, ny = uy * s, nz = sz * c + uz * s; P[k] = x + nx * R; P[k + 1] = y + ny * R; P[k + 2] = z + nz * R; Q[k] = nx; Q[k + 1] = ny; Q[k + 2] = nz; } }
+    L.g.attributes.position.needsUpdate = L.g.attributes.normal.needsUpdate = true;
+  }
+  function drop(L) { if (!L) return; L.h.removeFromParent(); L.line.removeFromParent(); L.g.dispose(); }
+  return { make, put, drop };
+})();
+window.gcaLeash = gcaLeash;
 // ===================== v1.0.208: a raccoon or a possum on your shoulder =====================
 // (owner: "There should be little pets like little raccoons and little possums you can get that ride on your shoulder and also attack
 // people for you when you start attacking. They don't do a whole lot of damage, but they're cute."): pick one in Locker > Pets, or
@@ -54684,7 +54738,7 @@ const cityPedestrians = (() => {
     model.add(group);model.updateMatrixWorld(true);head.attach(group);
   }
   function remove(p){
-    if(p.dizzy)dizzy(p,false);
+    if(p.dizzy)dizzy(p,false);if(p.folk)gcaFolk.gone(p);   // v1.0.317
     if(p.civ){if(p.dog){dropDog(p.dog);p.dog=null;}p.mixer.stopAllAction();p.mixer.uncacheRoot(p.model);p.root.removeFromParent();gcaBots.give(p.civ);p.civ=null;return;}   // v1.0.145
     if(p.dog){dropDog(p.dog);p.dog=null;}   // v1.0.32
     p.mixer.stopAllAction();p.mixer.uncacheRoot(p.model);
@@ -54771,7 +54825,7 @@ const cityPedestrians = (() => {
     if(!loc)return;
     // v1.0.145 (owner: "this is what all the civilians need to look like as well"): the match bots' characters. While the first ones are
     // being dressed the street stays empty for a moment; only if they can't be made does it go back to the plain people.
-    const root=new THREE.Group(),civ=gcaBots.take({root},!!drive);if(!civ&&!drive&&++emptyT<60)return;if(civ){emptyT=0;civ.used={root};}
+    const root=new THREE.Group(),civ=loc&&loc.civ||gcaBots.take({root},!!drive);if(!civ&&!drive&&++emptyT<60)return;if(civ){emptyT=0;civ.used={root};}
     const model=civ?civ.model:cloneSkinned(template.model);root.add(model);
     const female=civ?civ.female:(serial++%2===0), h=civ?civ.height/template.height:(female?.90:.97)+Math.random()*.10, width=.90+Math.random()*.18;
     if(!civ)model.scale.set(width,h,width); const skin=pick(skins), shirt=pick(shirts), trouser=pick(pants);
@@ -54805,12 +54859,12 @@ const cityPedestrians = (() => {
     person.headBone=model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName('spine.005'))||model.getObjectByName('spine.005');
     moodOf(person);   // v1.0.32
     const hb=civ&&person.headBone;if(hb)gcaBody.full(hb);   // v1.0.145: the crew hats are fitted on a head at full size
-    let gang=null;try{gang=window.gcaGangs?gcaGangs.dress(person,model,template.height):null;}catch(e){console.warn('GCA gangs (dress):',e);}if(hb)gcaBody.head(hb);   // v1.0.63
+    let gang=null;try{gang=window.gcaGangs&&!person.folk?gcaGangs.dress(person,model,template.height):null;}catch(e){console.warn('GCA gangs (dress):',e);}if(hb)gcaBody.head(hb);   // v1.0.63
     if(gang)model.traverse(o=>{if(o.name==='gca-town-hair'||o.name==='gca-hair-anchor'||o.name==='gca-hair')o.visible=false;});   // the crew hats sit close to the head
-    else if(HOL.townHats())gcaFace.hat(model,HOL.townHat());
+    else if(HOL.townHats()&&!person.folk)gcaFace.hat(model,HOL.townHat());
     if(!civ)gcaBody.finish(model,{female,elder});   // v1.0.137: after the hair and hats
-    if(!gang&&Math.random()<.05&&dogs.filter(D=>!D.stray&&!D.gone).length<1)walkDog(person).catch(e=>console.warn('GCA dog:',e));   // v1.0.83 (owner: "less people walking their dogs"): 1 in 20 (was 1 in 9), one at a time (was two)
-    if(!gang)try{window.gcaMinds&&gcaMinds.assign(person);}catch(e){console.warn('GCA minds:',e);}   // v1.0.69
+    if(!gang&&!person.folk&&Math.random()<.05&&dogs.filter(D=>!D.stray&&!D.gone).length<1)walkDog(person).catch(e=>console.warn('GCA dog:',e));   // v1.0.83 (owner: "less people walking their dogs"): 1 in 20 (was 1 in 9), one at a time (was two)
+    if(!gang&&!person.folk)try{window.gcaMinds&&gcaMinds.assign(person);}catch(e){console.warn('GCA minds:',e);}   // v1.0.69
     try{gcaMoves.dress(person);}catch(e){console.warn('GCA moves (dress):',e);}   // v1.0.143
     if(elder)root.userData.caneOf=person;if(civ)civ.used=person;people.unshift(person);return person;
   }
@@ -55517,7 +55571,6 @@ const cityPedestrians = (() => {
   }
   // ---- dogs: about 1 walker in 9 has a dog on a leash; a stray now and then (rare) tags along behind you
   const dogs=[];let strayClock=90,strayToldOnce=false;
-  const leashMat=new THREE.MeshStandardMaterial({color:0xc0392b,roughness:.6}),leashGeo=new THREE.CylinderGeometry(.012,.012,1,5).translate(0,.5,0).rotateX(Math.PI/2);
   function woof(x,z){
     const ctx=sfx&&sfx.ctx;if(!ctx)return;const d=Math.hypot(x-ctrl.pos.x,z-ctrl.pos.z);
     const v=Math.max(0,Math.min(1,settings.data.sfxVolume??.8))*.32*Math.max(0,1-d/30);if(v<.01)return;
@@ -55536,9 +55589,9 @@ const cityPedestrians = (() => {
     D.r=r;r.friend=true;r.friendUntil=Infinity;r.gcaDog=true;r.aggro=false;
     if(D.gone){r.leashTo=()=>null;return;}
     r.leashTo=()=>{const o=D.owner;if(!o)return null;const s=o.yaw+1.4;return {x:o.x+Math.sin(s)*.25,y:o.y,z:o.z+Math.cos(s)*.25,near:1.05,far:12,look:o.rag||o.dead?o:null};};
-    const line=new THREE.Mesh(leashGeo,leashMat);line.frustumCulled=false;areaGroup.add(line);D.line=line;   // a red leash
+    const hand=bonesOf(p).hL||bonesOf(p).hR;if(hand)D.line=gcaLeash.make(hand,0xc0392b);   // a red leash
   }
-  function dropDog(D){D.gone=true;D.owner=null;if(D.line){D.line.removeFromParent();D.line=null;}if(D.r)D.r.leashTo=()=>null;}
+  function dropDog(D){D.gone=true;D.owner=null;if(D.line){gcaLeash.drop(D.line);D.line=null;}if(D.r)D.r.leashTo=()=>null;}
   async function strayDog(){
     const back=(typeof rig!=='undefined'?rig.yaw:ctrl.facing)+Math.PI;
     for(let i=0;i<10;i++){
@@ -55559,9 +55612,10 @@ const cityPedestrians = (() => {
       if(!creatures.list.includes(r)||r.dead){dropDog(D);dogs.splice(i,1);continue;}
       const far=Math.hypot(r.x-ctrl.pos.x,r.z-ctrl.pos.z);
       if((D.gone||far>(D.stray?85:50))&&!r.compiling){creatures.despawn(r);dropDog(D);dogs.splice(i,1);continue;}
-      if(D.line&&D.owner){const o=D.owner,h=bonesOf(o).hL||bonesOf(o).hR;if(h&&o.root.visible){h.getWorldPosition(_h);}else _h.set(o.x,o.y+o.height*.45,o.z);
-        const hh=(r.height||.55)*.62;_a.set(r.x+Math.sin(r.yaw)*.26,r.y+hh,r.z+Math.cos(r.yaw)*.26);
-        D.line.position.copy(_h);D.line.lookAt(_a);D.line.scale.set(1,1,Math.max(.05,_h.distanceTo(_a)));D.line.visible=!!r.root&&r.root.visible&&o.root.visible;}
+      if(D.line&&D.owner){const o=D.owner;if(D.beast===undefined&&r.root&&!r.compiling){D.beast=null;r.root.traverse(q=>{if(q.userData.beast)D.beast=q.userData.beast;});}
+        if(!D.beast)_a.set(r.x+Math.sin(r.yaw)*.1,r.y+(r.height||.55)*.62,r.z+Math.cos(r.yaw)*.1);
+        {const B=bonesOf(o),s=(r.x-o.x)*Math.cos(o.yaw)-(r.z-o.z)*Math.sin(o.yaw),h=s>.3?B.hL:s<-.3?B.hR:null;if(h&&h!==D.line.bone){D.line.bone=h;h.add(D.line.h);}}   // in the hand on the dog's side
+        gcaLeash.put(D.line,D.beast||_a,!!r.root&&r.root.visible&&o.root.visible&&!o.rag);}
       // stuck behind something (a post, a kerb, a bench) for a few seconds: it trots round out of sight and is beside you again
       {const L=r.leashTo&&r.leashTo(r,0);if(L&&!r.compiling){const dl=Math.hypot(L.x-r.x,L.z-r.z),moved=Math.hypot(r.x-(D.px??1e9),r.z-(D.pz??1e9));
         D.stuck=dl>(L.near||1.4)+1.5&&moved<.03?(D.stuck||0)+dt:0;D.px=r.x;D.pz=r.z;
@@ -55631,6 +55685,7 @@ const cityPedestrians = (() => {
   // chats, fights, people watching a fight; a passing remark now and then. true: this person is handled for this frame
   function socialTick(p,dt,d){
     if(p.charmT>0&&gcaRunes.pedTick(p,dt,GH))return true;   // v1.0.265: somebody you convinced
+    if(p.folk){try{if(gcaFolk.pedTick(p,dt,d,GH))return true;}catch(e){console.warn('GCA folk:',e);}}   // v1.0.317: the people who walk up and talk
     if(p.gang&&window.gcaGangs){try{if(gcaGangs.pedTick(p,dt,d,GH))return true;}catch(e){console.warn('GCA gangs:',e);}}   // v1.0.63
     if(p.mind&&window.gcaMinds){try{gcaMinds.setGH(GH);if(gcaMinds.pedTick(p,dt,d))return true;}catch(e){console.warn('GCA minds:',e);}}   // v1.0.69
     if(p.mode==='chat'){
@@ -55668,7 +55723,7 @@ const cityPedestrians = (() => {
     // Cap crowd size and animate only the nearby crowd. Expand gradually on faster machines.
     const limit=window.gcaBR&&gcaBR.quiet||gcaPaint.away?0:(TOUCH||((typeof fps==='number')&&fps>0&&fps<26))?4:8;   // v1.0.121: a match clears the streets
     // v1.0.22: cops (gcaPolice) share this list for hits, gunfire and car knocks, but the police add and remove them
-    {let civ=people.filter(q=>!q.cop&&!q.cuffed).length;for(let i=people.length-1;i>=0;i--){const q=people[i];if(q.cop||q.cuffed||(q.jobTarget||q.riding||q.charmT>0)&&Math.hypot(q.x-px,q.z-pz)<90)continue;civ--;if(Math.hypot(q.x-px,q.z-pz)>43||q.downFor>14||civ>=limit){remove(q);people.splice(i,1);}}}
+    {let civ=people.filter(q=>!q.cop&&!q.cuffed).length;for(let i=people.length-1;i>=0;i--){const q=people[i];if(q.cop||q.cuffed||(q.jobTarget||q.riding||q.charmT>0||q.folk&&!q.dead&&limit)&&Math.hypot(q.x-px,q.z-pz)<(q.folk?65:90))continue;civ--;if(Math.hypot(q.x-px,q.z-pz)>43||q.downFor>14||civ>=limit){remove(q);people.splice(i,1);}}}
     if(limit)gcaBots.work(dt);   // v1.0.145
     spawnClock-=dt;if(spawnClock<=0&&people.filter(q=>!q.cop&&!q.cuffed).length<limit){spawnClock=.75;spawn(px,pz);}
     const movingCars=captureCars();
@@ -55785,7 +55840,7 @@ const cityPedestrians = (() => {
     }
     partsTick(dt);   // v1.0.29: lost heads and limbs, bleeding, limbs on the ground
   }
-  return {tick(dt,x,z){try{tick(dt,x,z);}catch(e){failed=true;console.warn("GCA pedestrian system paused:",e);reset();}},reset,people,boardCar,spawnAt(x,z){const y=safe(x,z);if(y===null)return null;return spawn(x,z,{x,y,z})||null;},pickInteraction,brawlers,subdue,canArrest,arrest,startBrawl,startChat,strayDog,get dogs(){return dogs;},shotPart,lostPart,headless,get aimed(){return aimed;},offend,get hpRange(){return [PED_HP_MIN,PED_HP_MAX];},safe,startBody,throwBody,fleeSpeed,batHit,punchImpact,burst,PUNCH,melee(move,k){try{return melee(move,k);}catch(e){console.warn("GCA civilian melee:",e);return {count:0,dead:false};}},nearest,hit,takeCar,pullStep};
+  return {tick(dt,x,z){try{tick(dt,x,z);}catch(e){failed=true;console.warn("GCA pedestrian system paused:",e);reset();}},reset,people,boardCar,spawnAt(x,z){const y=safe(x,z);if(y===null)return null;return spawn(x,z,{x,y,z})||null;},spawn,zoneAt,woof,_walkDog:walkDog,pickInteraction,brawlers,subdue,canArrest,arrest,startBrawl,startChat,strayDog,get dogs(){return dogs;},shotPart,lostPart,headless,get aimed(){return aimed;},offend,get hpRange(){return [PED_HP_MIN,PED_HP_MAX];},safe,startBody,throwBody,fleeSpeed,batHit,punchImpact,burst,PUNCH,melee(move,k){try{return melee(move,k);}catch(e){console.warn("GCA civilian melee:",e);return {count:0,dead:false};}},nearest,hit,takeCar,pullStep};
 })();
 
 
@@ -61339,7 +61394,7 @@ const gcaVoices=(()=>{
     // townsfolk
     let idleCand=null,idleD=99;
     for(const p of cityPedestrians.people){
-      if(p.cop||p.figure||p.jailGuard||p.dead)continue;
+      if(p.cop||p.figure||p.jailGuard||p.dead||p.folk)continue;
       const d=Math.hypot(p.x-pp.x,p.z-pp.z);if(d>45){seen.delete(p);continue;}
       const s=seen.get(p),m=p.mode;
       if(s){
@@ -71217,6 +71272,7 @@ function renderFrame(dt) {
   try{gcaHear.tick();}catch(e){console.warn('GCA hear:',e);}   // v1.0.172
   try{gcaAmbience.tick(dt);}catch(e){console.warn('GCA ambience:',e);}   // v1.0.43
   try{gcaVoices.tick(dt);}catch(e){console.warn('GCA voices:',e);}   // v1.0.73
+  try{gcaFolk.tick(dt);}catch(e){console.warn('GCA folk:',e);}   // v1.0.317
   try{gcaIsland.tick(dt);}catch(e){console.warn('GCA island:',e);}   // v1.0.44
   try{gcaBalls.tick(dt);}catch(e){console.warn('GCA balls:',e);}   // v1.0.44
   gcaNet.tick(dt);   // v1.0.45
@@ -73448,7 +73504,7 @@ const gcaBots = (() => {
   const HAIR_F = ['studio-hair-bob', 'studio-hair-long_straight', 'studio-hair-top_bun', 'studio-hair-dutch_braid', 'hair-ponytail', 'hair-afro-purple', 'gca-hair-twin-puffs', 'gca-hair-coils', 'gca-hair-braids', 'studio-hair-side_quiff'];
   const HAIR_M = ['studio-hair-short_crop', 'studio-hair-side_quiff', 'studio-hair-pompadour', 'studio-hair-mohawk', 'hair-buzz', 'hair-bald', 'hair-curtains', 'hair-dreads', 'hair-afro-purple', 'hair-spiky-orange', 'hair-bowl', 'hair-bun', 'hair-horseshoe'];
   const DARK = ['#17110d', '#2a1c14', '#3b2a1e', '#312323'], FAIR = ['#5a3620', '#794832', '#ba5e35', '#d9aa62', '#e8c36a', '#8a8a86'], WILD = ['#7dff1f', '#29e0ff', '#ff4fb8', '#8a4fff', '#c0392b'];
-  const OFF = /none$|briefs$|hoodie/, slot = s => DDW.ITEMS.filter(i => i.slot === s && !OFF.test(i.id)).map(i => i.id);
+  const OFF = /none$|briefs$|hoodie|polo/, slot = s => DDW.ITEMS.filter(i => i.slot === s && !OFF.test(i.id)).map(i => i.id);
   // a tail or locks on an otherwise bald head: only with the rebuilt hairstyles (gcaHair), if this version has them
   const TAIL = /ponytail|dreads/, cuts = l => typeof gcaHair === 'undefined' ? l.filter(h => !TAIL.test(h)) : l;
   // a shuffled pack that is dealt to the end before anything comes up twice
@@ -73524,7 +73580,7 @@ const gcaBots = (() => {
   // down; give(c) puts everything back (a gang's colours, hats, canes, lost arms).
   const stock = [], TAG = { 'dd-tee': 'shirt', 'dd-tank': 'shirt', 'dd-long': 'shirt', 'dd-hoodie': 'shirt', 'dd-pants': 'pants', 'dd-shorts': 'pants', 'dd-briefs': 'pants', 'dd-shoes': 'shoes' };
   const GREY = ['#ececec', '#d6d6d2', '#b8b8b4', '#9c9c98'], OLD_F = /bob|short|bun|coils|bald/, WILD_CUT = /mohawk|spiky|liberty/, UNDER_HAT = /bob|long_straight|short_crop|buzz|bald|bowl|curtains|braids|horseshoe/, HEADGEAR = /headphones|cap|beanie|hat|horn|crown/;
-  let job = null, wait = 0, decks = null, made = 0;
+  let job = null, wait = 0, decks = null, made = 0; const orders = [];
   function citizen() {
     const D = decks || (decks = { skin: deck(SKINS), f: deck(cuts(HAIR_F)), m: deck(cuts(HAIR_M)), top: deck(slot('top')), bottoms: deck(slot('bottoms')), shoes: deck(slot('shoes')), extras: deck(slot('extras').filter(i => !/crown/.test(i))), build: deck([-1, -.6, -.2, .15, .5, .8, 1]), tall: deck([.92, .95, .98, 1.01, 1.04, 1.08]) });
     const female = made++ % 2 === 0, elder = made % 5 === 0, hats = HOL.townHats(), s = D.skin(), fits = h => !(elder && (female ? !OLD_F.test(h) : WILD_CUT.test(h))) && !(hats && !UNDER_HAT.test(h));
@@ -73532,15 +73588,16 @@ const gcaBots = (() => {
     return { female, elder, look: { skin: s, build: +Math.max(-1, Math.min(1, D.build() + rnd(-.12, .12))).toFixed(2), height: +(elder ? rnd(.88, .95) : D.tall() * (female ? .985 : 1)).toFixed(3) },
       dd: { hair, hairColor: elder ? any(GREY) : Math.random() < .08 ? any(WILD) : SKINS.indexOf(s) > 5 || Math.random() < .35 ? any(DARK) : any(FAIR), costume: 'costume-none', top: D.top(), jacket: 'jacket-none', bottoms: D.bottoms(), shoes: D.shoes(), extras: extra, face: { ...gcaFace.townFace({ female, elder }), hairColor: null } } };
   }
-  function* tailor() {
-    const C = citizen(), p = make(); p.root.removeFromParent(); yield; yield* dressing(p, C);
+  function* tailor(C = citizen(), own) {   // own = gets them, instead of the stock (gcaFolk)
+    const p = make(); p.root.removeFromParent(); yield; yield* dressing(p, C);
     Object.assign(p, { female: C.female, elder: C.elder, skinC: new THREE.Color(C.look.skin), spare: false, busy: false }); p.model.removeFromParent();
     for (const k in p.clothes.meshes) p.clothes.meshes[k].userData.clothes = TAG[k] || k;
-    p.model.traverse(o => { if (o.isMesh) o.receiveShadow = true; }); stock.push(p);
+    p.model.traverse(o => { if (o.isMesh) o.receiveShadow = true; }); if (own) own(p); else stock.push(p);
   }
   // one small part at a time; the whole stock is there after about ten seconds in town
   function work(dt) {
     if ((wait -= dt) > 0 || !cosmeticAnchor || cosmeticAnchor.parent !== hero.headBone || !prepare()) return; wait = .05;
+    if (!job && orders.length) job = tailor(...orders.shift());
     if (!job) { for (let i = stock.length - 1; i >= 0; i--) if (stock[i].busy && !stock[i].used.root.parent) { const u = stock[i].used; stock[i].gone = (stock[i].gone || 0) + 1; if (stock[i].gone > 200 && !cityPedestrians.people.includes(u)) stock.splice(i, 1); } else stock[i].gone = 0;
       const free = stock.reduce((n, p) => n + !p.busy, 0); if (stock.length >= (TOUCH ? 14 : 26) || free >= (TOUCH ? 3 : 6) && stock.length >= (TOUCH ? 8 : 16)) { wait = 1; return; } job = tailor(); }
     try { if (job.next().done) job = null; } catch (e) { job = null; wait = 20; console.warn('GCA people: dressing', e); }
@@ -73548,6 +73605,9 @@ const gcaBots = (() => {
   function take(who, now) {   // who = the person it is for; now: make one on the spot if there is none
     let l = stock.filter(p => !p.busy); if (!l.length && now && base && cosmeticAnchor) { for (const _ of tailor()); l = [stock[stock.length - 1]]; } if (!l.length) return null;
     const p = l[Math.floor(Math.random() * Math.min(l.length, 6))]; stock.splice(stock.indexOf(p), 1); stock.push(p);   // the longest unused come first
+    return wear(p, who);
+  }
+  function wear(p, who) {
     p.busy = true; p.used = who; const was = p.was = new Map(), hair = p.ddP;
     gcaBody.head(p.model.getObjectByName('spine005'));   // v1.0.313: people in town still had the head in its full size
     p.model.traverse(o => { const r = { v: o.visible }; if (o.isBone) { r.p = o.position.clone(); r.q = o.quaternion.clone(); r.s = o.scale.clone(); } if (o.isMesh) r.m = [].concat(o.material).map(m => [m, m.color && m.color.getHex(), m.map, m.metalness, m.roughness, m.emissive && m.emissive.getHex(), m.emissiveIntensity]); was.set(o, r); });
@@ -73572,9 +73632,128 @@ const gcaBots = (() => {
     if ((p.gunId || '') === (id || '')) return; drop(p); p.gunId = id || ''; if (!id || id === 'bat' || !GCA_GUN[id]) return;
     p.gunG = gcaMakeGun(id); p.gunG.visible = false; scene.add(p.gunG);
   }
-  return { deal, body, release, prepare, hold, drop, work, take, give, tint, get stock() { return stock; }, get ready() { return !!base; }, _dbg: () => ({ free: free.length, geos: Object.keys(geos), keeps: Object.keys(keeps) }) };
+  return { deal, body, release, prepare, hold, drop, work, take, give, tint, wear, order(C, done) { orders.push([C, done]); }, get stock() { return stock; }, get ready() { return !!base; }, _dbg: () => ({ free: free.length, geos: Object.keys(geos), keeps: Object.keys(keeps) }) };
 })();
 window.gcaBots = gcaBots;
+// ===================== v1.0.317: people with something to say, and the Story choice =====================
+// (owner, with twelve recordings: "here are some sounds for random people that walk by. the flood guy needs to have a pink polo on and
+// have little white dog with him. He needs to have dark greyish hoarse shoe shape hair (bald on top but not on sides) and he needs to be one
+// of the first people you run into if you choose story mode"): six people of their own, one in town at a time. They come up to you on foot,
+// talk while you stay near, stop at the next pause in the recording when you leave and go on from there when you are back.
+//   WHO            looks and recordings (two takes each: [file, seconds, [[pause from, to], ...]])
+//   start(story)   the city begins; story: the flood guy comes first, then the others, sooner after each other
+//   pedTick        moves the person who is talking (called by cityPedestrians); gone(p) when they leave the street
+const gcaFolk = (() => {
+  const any = a => a[Math.floor(Math.random() * a.length)], rnd = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
+  const look = (skin, build, height) => ({ skin, build, height }), dd = (hair, hairColor, top, bottoms, shoes, extras, face, jacket) => ({ hair, hairColor, costume: 'costume-none', top, jacket: jacket || 'jacket-none', bottoms, shoes, extras: extras || 'extras-none', face });
+  const WHO = {
+    flood: { name: 'The Flood Guy', dog: true, walk: 1.25, look: look('#f0bd90', .3, 1), dd: dd('hair-ring', '#74757a', 'top-polo-pink', 'bottoms-cargo', 'shoes-white', null, { eyes: 'wide', brows: 'thick', nose: 'wide', mouth: 'calm', beard: 'none', marks: 'blush', eyeSize: .3, noseSize: .4, eyeColor: '#3f7fae', hairColor: '#5d5e62' }), takes: [['flood-1', 34.6, [[2.14, 2.85], [4.79, 5.63], [8.36, 9.17], [12.33, 12.91], [16.61, 17.17], [19.35, 19.8], [22.86, 23.38], [26.58, 27.1], [30.05, 30.48]]], ['flood-2', 32.4, [[1.95, 2.51], [4.26, 4.81], [8.36, 8.81], [10.67, 11.14], [14.42, 15.02], [17.2, 17.62], [20.75, 21.25], [24.46, 24.91], [27.83, 28.27]]]] },
+    gerald: { name: 'Gerald', sub: 'The Batshit Crazy Old Man', elder: true, walk: .95, look: look('#f7cfa9', -.5, .95), dd: dd('hair-spiky-orange', '#ecebe6', 'top-flannel-blue', 'bottoms-pants', 'shoes-white', null, { eyes: 'wide', brows: 'angry', nose: 'hooked', mouth: 'frown', beard: 'full', marks: 'none', eyeSize: .8, noseSize: .6, eyeColor: '#7fb2cf', hairColor: '#ecebe6' }), takes: [['gerald-1', 49.8, [[5.88, 6.79], [11.49, 12.45], [17.46, 18.24], [20.92, 21.55], [26.59, 27.45], [29.64, 29.96], [32.25, 33.02], [35.43, 36.04], [37.95, 38.69], [42.71, 43.43], [46.97, 47.28]]], ['gerald-2', 51.7, [[5.78, 6.8], [11.74, 12.68], [17.7, 18.63], [21.31, 21.94], [26.78, 27.87], [30.29, 31.19], [33.4, 34.2], [36.66, 37.27], [39.16, 40.11], [43.92, 44.69], [48.18, 48.49], [50.79, 50.86]]]] },
+    mildred: { name: 'Mildred', sub: 'The Absolutely Ruthless Grandmother', elder: true, female: true, walk: .9, look: look('#ffe0c7', .35, .9), shirt: '#a98bd0', dd: dd('gca-hair-coils', '#dcdcd8', 'top-white', 'bottoms-pants', 'shoes-white', null, { eyes: 'down', brows: 'thin', nose: 'button', mouth: 'smirk', beard: 'none', marks: 'blush', lashes: 'long', eyeColor: '#7b8794', hairColor: '#cfcfca' }), takes: [['mildred-1', 45.8, [[2.77, 3.76], [6.5, 7.96], [10.29, 11.15], [14.47, 15.61], [17.23, 17.78], [20.72, 22.03], [25.48, 25.99], [27.6, 27.93], [31.02, 31.81], [34.02, 34.84], [37.58, 37.98], [40.47, 41.62]]], ['mildred-2', 46.4, [[2.89, 4], [6.83, 8.42], [10.78, 11.6], [15.12, 16.33], [18.08, 18.45], [21.57, 22.56], [26.01, 26.46], [28.1, 28.53], [31.62, 32.16], [34.4, 35.74], [38.48, 38.74], [41.27, 42.11]]]] },
+    tiffany: { name: 'Tiffany', sub: 'The Unhinged Influencer', female: true, phone: true, walk: 1.5, look: look('#efc39a', -.5, 1), shirt: '#38d3c8', dd: dd('studio-hair-long_straight', '#f0d27a', 'top-white', 'bottoms-jorts', 'shoes-white', null, { eyes: 'up', brows: 'arched', nose: 'small', mouth: 'full', beard: 'none', marks: 'mole', lashes: 'long', lashSize: .8, eyeSize: .5, eyeColor: '#4f7a3f', hairColor: '#a9803f' }), takes: [['tiffany-1', 53.5, [[1.5, 1.55], [6.71, 6.83], [9.79, 10.08], [13.78, 14.47], [17.05, 17.34], [19.99, 20.38], [23.97, 24.39], [27.77, 28.45], [32.72, 32.81], [37.05, 37.52], [41.84, 42], [43.93, 44.45]]], ['tiffany-2', 58.1, [[6.91, 7.15], [10.1, 10.6], [15.17, 15.5], [18.16, 18.32], [21.11, 21.68], [26.34, 26.53], [29.54, 30.07], [35.24, 35.7], [38.51, 38.59], [40.35, 40.6], [45.48, 45.61], [48.09, 48.27]]]] },
+    randy: { name: 'Randy', sub: 'The Trailer Park Philosopher', walk: 1.15, look: look('#e0a878', .85, 1.02), dd: dd('hair-curtains', '#8a5a30', 'top-tank-white', 'bottoms-jorts', 'shoes-red', null, { eyes: 'sleepy', brows: 'soft', nose: 'wide', mouth: 'smirk', beard: 'moustache', marks: 'none', noseSize: .3, eyeColor: '#8e6b2e', hairColor: '#7a4d28' }), takes: [['randy-1', 39.0, [[13, 13.55], [18.76, 19.43], [22.79, 23.19], [24.85, 25.6], [27.35, 27.65], [29.52, 30.12], [32.72, 33.12], [35.92, 36.47]]], ['randy-2', 38.7, [[3.15, 3.41], [7.25, 7.36], [12.44, 12.59], [17.72, 18.28], [22.08, 22.17], [24.24, 24.65], [28.94, 29.34], [32.19, 32.28], [35.41, 36.11]]]] },
+    tony: { name: 'Big Tony', sub: 'The Questionable Businessman', walk: 1.2, look: look('#d9a070', 1, 1.07), dd: dd('hair-pompadour', '#17110d', 'top-polo-black', 'bottoms-black-jeans', 'shoes-white', 'extras-shades-chain', { eyes: 'almond', brows: 'thick', nose: 'hooked', mouth: 'smirk', beard: 'stubble', marks: 'scar', noseSize: .5, eyeColor: '#3d2514', hairColor: '#17110d' }), takes: [['tony-1', 30.2, [[1.68, 2], [4.4, 4.9], [7.67, 8.1], [11.5, 11.91], [15.51, 15.96], [17.57, 17.78], [19.56, 19.94], [23.38, 23.69], [27.24, 27.66]]], ['tony-2', 30.2, [[1.84, 2.14], [4.59, 5.04], [7.89, 8.38], [11.56, 12.04], [15.64, 15.87], [19.39, 19.76], [23.11, 23.47], [27.02, 27.5]]]] },
+  };
+  const ORDER = ['flood', 'mildred', 'randy', 'tiffany', 'gerald', 'tony'];
+  const S = { story: false, t: 30, next: [], now: null, made: {}, asked: {}, saw: new Set(), take: {} };
+  const P = () => ctrl.pos, free = () => hud.started && !document.hidden && !health.dead && !!(world && world.gcaRoads && world.gcaRoads.length) && !(window.gcaBR && (gcaBR.on || gcaBR.quiet)) && window.gcaWantMode !== 'match' && !gcaPaint.away && !(window.gcaJail && gcaJail.inside);
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function start(story) { S.story = !!story; S.t = story ? 5 : rnd(25, 50); S.next = story ? ORDER.slice() : shuffle(ORDER); S.saw.clear(); if (S.now && story && S.now.folk !== 'flood') S.now.f.done = true; }
+  function dress(k) { if (S.asked[k]) return; S.asked[k] = true; const W = WHO[k]; gcaBots.order({ female: !!W.female, elder: !!W.elder, look: W.look, shirt: W.shirt, dd: { ...W.dd, face: gcaFace.clean(W.dd.face) } }, p => { S.made[k] = p; }); }
+
+  // ---------- the voice: one recording that can stop at any pause and go on there ----------
+  const bufs = {};
+  function load(k) { return bufs[k] || (bufs[k] = (async () => { for (const u of ['assets/voice/folk-' + k + '.mp3.wasm', 'assets/voice/folk-' + k + '.mp3']) { try { const r = await fetch(u); if (r.ok) return await sfx.ctx.decodeAudioData(await r.arrayBuffer()); } catch (_) { /* next */ } } return null; })()); }
+  class Voice {
+    constructor(take) { [this.key, this.len, this.cuts] = take; this.pos = 0; this.on = false; this.buf = null; this.end = null; if (sfx.ctx) load(this.key).then(b => { this.buf = b; this.bad = !b; }); }
+    get at() { return this.on ? this.pos + Math.max(0, sfx.ctx.currentTime - this.t0) : this.pos; }
+    play() {
+      if (this.on || !this.buf || !sfx.ctx) return false; const C = sfx.ctx, g = this.g = C.createGain(), src = this.src = C.createBufferSource(); g.gain.value = 0; src.buffer = this.buf; src.connect(g); let o = g;
+      if (C.createStereoPanner) { this.pan = C.createStereoPanner(); g.connect(this.pan); o = this.pan; } o.connect(sfx.voiceOut()); this.t0 = C.currentTime; src.start(0, this.pos); this.on = true; this.end = null; return true;
+    }
+    stop(to) { if (!this.on) return; this.pos = to !== undefined ? to : this.at; this.on = false; const g = this.g, src = this.src, t = sfx.ctx.currentTime; try { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + .05); src.stop(t + .07); } catch (_) { /* over */ } }
+    // ask for a stop at the next pause; cut short: the last whole sentence is said again next time
+    rest() { if (!this.on || this.end) return; const a = this.at, c = this.cuts.find(c => c[1] > a); this.end = c || [this.len, this.len]; }
+    cut() { if (!this.on) return; const a = this.at; let b = 0; for (const c of this.cuts) if (c[1] <= a) b = c[1]; this.stop(b); }
+    tick(p, dt) {
+      if (!this.on) return; const a = this.at; if (this.end && a >= this.end[0]) { this.stop(this.end[1]); return; } if (a >= this.len - .05) { this.stop(this.len); return; }
+      const dx = p.x - camera.position.x, dz = p.z - camera.position.z, d = Math.hypot(p.x - P().x, p.z - P().z), e = camera.matrixWorld.elements, n = Math.hypot(dx, dz) || 1, k = cl(1 - (d - 2.5) / 20, 0, 1), q = 1 - Math.exp(-dt * 12); this.g.gain.value += (Math.pow(k, 1.5) * 1.15 - this.g.gain.value) * q;
+      if (this.pan) this.pan.pan.value += (cl((dx * e[0] + dz * e[2]) / n * .6, -.6, .6) * cl(n / 3, 0, 1) - this.pan.pan.value) * q;
+    }
+  }
+
+  // ---------- the little white dog ----------
+  const v = new THREE.Vector3(), w = new THREE.Vector3(), SIZE = .6;
+  async function dogFor(p) {
+    await gcaBeasts.load(); if (!p.root.parent || p.f.gone) return; const beast = gcaBeasts.make('golden', ['#fbfaf7', '#f3f0ea', '#ffffff', '#efb9b0', '#17120f', '#2a1c14', '#2f78d0']), root = new THREE.Group(); beast.g.scale.setScalar(SIZE); root.add(beast.g); areaGroup.add(root);
+    const a = p.yaw - 1.6, hand = p.model.getObjectByName('handR'), line = hand && gcaLeash.make(hand, 0x2f78d0); p.f.dog = { beast, root, line, x: p.x + Math.sin(a) * .8, y: p.y, z: p.z + Math.cos(a) * .8, yaw: p.yaw, sp: 0, still: 0, bark: rnd(3, 8) };
+  }
+  function dropDog(f) { const D = f && f.dog; if (!D) return; f.dog = null; D.root.removeFromParent(); gcaLeash.drop(D.line); gcaBeasts.drop(D.beast); }
+  function dogTick(p, dt) {
+    const D = p.f.dog; if (!D) return; const down = p.dead || p.rag, s = p.yaw - 1.35, tx = p.x + Math.sin(s) * (down ? .9 : .72), tz = p.z + Math.cos(s) * (down ? .9 : .72), dx = tx - D.x, dz = tz - D.z, d = Math.hypot(dx, dz), go = d > (D.sp > .1 ? .12 : .5), want = go ? Math.min(6, .5 + d * 2.4) : 0;
+    if (d > 9) { D.x = tx; D.z = tz; D.y = p.y; } D.sp += (want - D.sp) * Math.min(1, dt * 7); const face = Math.atan2(P().x - D.x, P().z - D.z), to = go ? Math.atan2(dx, dz) : D.still > .6 ? p.yaw : D.yaw, t = Math.atan2(Math.sin(to - D.yaw), Math.cos(to - D.yaw)); D.yaw += cl(t, -dt * 6, dt * 6);
+    const m = Math.min(d, D.sp * dt); if (go && d > .01) { D.x += dx / d * m; D.z += dz / d * m; } const y = cityPedestrians.safe(D.x, D.z, D.y + .3); D.y += ((y === null || y === undefined || Math.abs(y - p.y) > .8 ? p.y : y) - D.y) * Math.min(1, dt * 12); D.still = go ? 0 : D.still + dt;
+    const pd = Math.hypot(P().x - D.x, P().z - D.z), turn = Math.atan2(Math.sin(face - D.yaw), Math.cos(face - D.yaw)), near = pd < 6 && !down; gcaBeasts.step(D.beast, dt, { sp: D.sp / SIZE, mode: D.still > 2.2 ? 'sit' : 'stand', look: near && !go && Math.abs(turn) < 1.7 ? [turn, .4] : null, wag: near ? 1 : down ? 0 : .5 });
+    D.root.position.set(D.x, D.y, D.z); D.root.rotation.y = D.yaw; D.root.visible = p.root.visible; if ((D.bark -= dt) <= 0) { D.bark = rnd(9, 20); if (pd < 16 && !(p.f.v && p.f.v.on)) cityPedestrians.woof(D.x, D.z); }
+    if (D.line) gcaLeash.put(D.line, D.beast, p.root.visible && !down);
+  }
+  function phone(p) { const h = p.model.getObjectByName('handR'); if (!h) return; const g = new THREE.Group(), a = new THREE.Mesh(new THREE.BoxGeometry(.075, .15, .009), new THREE.MeshStandardMaterial({ color: 0xff7ab8, roughness: .35 })), b = new THREE.Mesh(new THREE.PlaneGeometry(.066, .138), new THREE.MeshStandardMaterial({ color: 0x0c1018, emissive: 0x5fa8ff, emissiveIntensity: .7, roughness: .2 })); b.position.z = .0052; g.add(a, b); p.model.updateMatrixWorld(true); const s = h.getWorldScale(v); g.scale.set(1 / s.x, 1 / s.y, 1 / s.z); g.position.set(0, .1 / s.y, .035 / s.z); h.add(g); p.f.phone = g; }
+
+  // ---------- who comes next, and where from ----------
+  // can somebody walk from here to you, more or less straight? (a little to the left or right of a car or a lamp is fine)
+  function open(x, z, y) { const X = P().x, Z = P().z, l = Math.hypot(X - x, Z - z), n = Math.ceil(l / .45), ux = (X - x) / l, uz = (Z - z) / l; let s = 0; for (let i = 1; i < n - 3; i++) { let ok = false; for (const q of [s, s + .6, s - .6, s + 1.2, s - 1.2]) { if (Math.abs(q) > 3) continue; const h = cityPedestrians.safe(x + ux * l * i / n - uz * q, z + uz * l * i / n + ux * q, y); if (h !== null && Math.abs(h - y) <= .4) { s = q; y = h; ok = true; break; } } if (!ok) return false; s *= .85; } return true; }
+  const inView = (x, y, z) => { v.set(x, y + 1, z).project(camera); return v.z < 1 && Math.abs(v.x) < 1.15; };
+  function spot() {   // on a pavement or in a park near you that leads to you, out of your sight if there is such a place
+    const px = P().x, pz = P().z; let seen = null;
+    for (let i = 0; i < 46; i++) { const a = Math.random() * TAU, r = rnd(13, 25), x = px + Math.sin(a) * r, z = pz + Math.cos(a) * r, zn = cityPedestrians.zoneAt(x, z); if (zn === null ? cityTraffic.roadAt(x, z) : zn !== 'walk') continue; const y = cityPedestrians.safe(x, z); if (y === null || y === undefined || y < 1.15 || Math.abs(y - P().y) > 3) continue; if (cityPedestrians.people.some(q => Math.hypot(q.x - x, q.z - z) < 2) || vehicles.list.some(c => Math.hypot(c.x - x, c.z - z) < c.len * .55 + 1.2)) continue;
+      if (!open(x, z, y)) continue; if (inView(x, y, z)) { if (!seen || r > seen.r) seen = { x, y, z, r }; continue; } return { x, y, z }; }
+    return seen;
+  }
+  function send(k) {
+    const W = WHO[k], civ = S.made[k]; if (!civ) { dress(k); return null; } if (civ.busy) { if (cityPedestrians.people.some(q => q.civ === civ)) return null; gcaBots.give(civ); } const at = spot(); if (!at) return null;
+    gcaBots.wear(civ, {}); const p = cityPedestrians.spawn(at.x, at.z, { x: at.x, y: at.y, z: at.z, civ, folk: k }); if (!p) { gcaBots.give(civ); return null; }
+    const n = S.take[k] = S.take[k] === undefined ? (k === 'flood' ? 0 : Math.random() < .5 ? 0 : 1) : 1 - S.take[k]; p.f = { k, W, v: sfx.ctx ? new Voice(W.takes[n]) : null, n, life: 0, stuck: 0, side: 0, sideT: 0, follow: 9 }; p.mood = 'chill'; p.speed = W.walk * .75; p.personality = /tony|mildred|gerald/.test(k) ? 'fighter' : 'runner'; p.yaw = p.goal = Math.atan2(P().x - p.x, P().z - p.z); p.root.rotation.y = p.yaw; if (W.dog) dogFor(p).catch(e => console.warn('GCA folk, dog:', e)); if (W.phone) phone(p); S.now = p; S.saw.add(k); return p;
+  }
+  function gone(p) { const f = p.f; if (!f) return; f.gone = true; if (f.v) f.v.stop(); dropDog(f); if (S.now === p) S.now = null; }
+  let paused = false;
+  function tick(dt) {
+    const p = S.now, off = !free() || menu.open; if (p && p.f) { const f = p.f; if (off && !paused && f.v) f.v.cut(); if (!off) { if (f.v) f.v.tick(p, dt); if (f.v && f.v.on && (p.dead || p.rag || /flee|fight|brawl|holdup|cuffed|down|headless/.test(p.mode) || p.stun > 0)) hush(p); } } paused = off; if (off) return; for (const q of cityPedestrians.people) if (q.f && q.f.dog) dogTick(q, dt);
+    if (gcaBots.ready && S.next.length) dress(S.next[0]); if (S.next.length > 1 && S.made[S.next[0]]) dress(S.next[1]);
+    if (p && !(p.dead || p.f.done && Math.hypot(p.x - P().x, p.z - P().z) > (S.story ? 15 : 24))) { S.t = Math.max(S.t, S.story ? 14 : 30); return; } if (p && p.dead && p.downFor < 8) return;
+    if ((S.t -= dt) > 0) return; S.t = 1.5; if (vehicles.driving || vehicles.takeover || (window.gcaPolice && gcaPolice.level > 0) || !ctrl.grounded || (window.gcaSwim && gcaSwim.on) || P().y < 1) return;
+    if (!S.next.length) S.next = shuffle(ORDER).sort((a, b) => S.saw.has(a) - S.saw.has(b)); if (send(S.next[0])) { S.next.shift(); if (!S.next.length) S.saw.clear(); S.t = S.story ? rnd(25, 40) : rnd(45, 80); }
+  }
+  // hit, robbed or frightened: not another word for a while
+  function hush(p) { const f = p.f; if (f.v) f.v.cut(); f.cool = 15; f.hurt = (f.hurt || 0) + 1; if (f.hurt > 1) f.done = true; }
+
+  // ---------- walking up, talking, and off again ----------
+  // the free direction nearest to a: round walls, parked cars and other people, keeping to the side that was picked
+  function way(p, a) {
+    const f = p.f, k0 = f.hand2 || 1;
+    for (const w of [0, .45, .9, 1.35, 1.8, 2.3]) for (const k of w ? [k0, -k0] : [1]) { const b = a + w * k; let y = p.y, ok = true; for (const r of [.4, .8, 1.3]) { const x = p.x + Math.sin(b) * r, z = p.z + Math.cos(b) * r, h = cityPedestrians.safe(x, z, y); if (h === null || Math.abs(h - y) > .42 || vehicles.list.some(c => { const dx = x - c.x, dz = z - c.z, s = Math.sin(c.heading), q = Math.cos(c.heading); return Math.abs(c.y - p.y) < 2 && Math.abs(dx * s + dz * q) < c.len * .5 + .35 && Math.abs(dx * q - dz * s) < c.wid * .5 + .4; }) || cityPedestrians.people.some(q => q !== p && !q.dead && Math.hypot(q.x - x, q.z - z) < .55)) { ok = false; break; } y = h; } if (ok) { if (w > .5) f.hand2 = k; return b; } }
+    return a;
+  }
+  function pedTick(p, dt, d, GH) {
+    const f = p.f; if (!f || !free()) return false; f.life += dt; f.cool = Math.max(0, (f.cool || 0) - dt); const V = f.v;
+    if (p.mode !== 'wander' && p.mode !== 'chat') return false; if (p.escapeTime > 0) { if (p.mode === 'chat') p.mode = 'wander'; return false; }
+    const calm = () => { if (p.mode === 'chat') { p.mode = 'wander'; p.timer = 0; p.chatCd = 60; p.lineCd = 1e9; } return false; }; p.lineCd = 1e9; p.chatCd = 60; p.react = Math.max(0, p.react - dt); p.cooldown = Math.max(0, p.cooldown - dt);
+    if (f.done || f.cool > 0 || !V || V.bad || (sfx.voiceVolume ?? 1) <= 0) return calm();
+    if (V.pos >= V.len - .1 && !V.on) { f.done = true; if (f.W.dog) p.speed = .95; p.goal = p.yaw + Math.PI * rnd(.7, 1.3); return calm(); }
+    for (const c of vehicles.list) if (Math.hypot(c.x - p.x, c.z - p.z) < 7 && (Math.abs(c.speed || 0) > 3) && c !== vehicles.driving && cityTraffic.roadAt(p.x, p.z)) return calm();   // on the road with a car coming: the usual dodge
+    const car = !!vehicles.driving, here = !car && Math.abs(P().y - p.y) < 2.5; if (V.on) { if (!here || d > 13) V.rest(); else if (V.end && d < 9) V.end = null; }
+    if (!V.on && (!here || d > (V.pos > 0 ? 24 : 34))) { f.wait = (f.wait || 0) + dt; if (f.wait > 60) f.done = true; return calm(); } f.wait = 0;
+    if (!V.on && here && d < 7.5 && V.buf && V.play() && !f.named) { f.named = true; GH.say(p, f.W.name, '#ffe08a'); }
+    // to you, round what stands in the way, and along with you for a bit
+    p.mode = 'chat'; p.mate = null; const near = V.on ? 2.1 : 1.9, far = V.on ? 3.4 : 1.9; f.walk = f.walk ? d > near : d > far; if (V.on && f.walk) { f.follow -= dt; if (f.follow <= 0) f.walk = false; } if (V.on && !f.walk) f.follow = Math.min(9, f.follow + dt * .6);
+    let moved = false; const sp = f.W.walk * (V.on ? 1.1 : d > 12 ? 1.35 : 1.15);
+    if (f.walk) { f.sideT -= dt; if (f.sideT <= 0) f.side = 0; const a = way(p, Math.atan2(P().x - p.x, P().z - p.z) + f.side), x = p.x + Math.sin(a) * 3, z = p.z + Math.cos(a) * 3; moved = !cityPedestrians.people.some(q => q !== p && !q.dead && Math.hypot(q.x - p.x, q.z - p.z) < .8 && Math.sin(a) * (q.x - p.x) + Math.cos(a) * (q.z - p.z) > 0) && GH.stepTo(p, dt, x, z, sp, .1); const turn = Math.abs(Math.atan2(Math.sin(a - p.yaw), Math.cos(a - p.yaw)));
+      if (moved) f.stuck = Math.max(0, f.stuck - dt * .5); else if (turn < 1.1) { f.stuck += dt; f.side = (f.turn = -(f.turn || 1)) * rnd(.7, 2); f.sideT = rnd(.5, 1.3); if (f.stuck > 4 && !V.on) { const at = inView(p.x, p.y, p.z) ? null : spot(); f.stuck = 0; if (at) { p.x = at.x; p.y = at.y; p.z = at.z; } else f.cool = 8; return calm(); } } }
+    else GH.turnTo(p, Math.atan2(P().x - p.x, P().z - p.z), 3.5, dt);
+    GH.animP(p, dt, moved, sp, false, false); return true;
+  }
+  return { WHO, S, start, tick, pedTick, gone, send, dress, Voice, _spot: spot, get now() { return S.now; } };
+})();
+window.gcaFolk = gcaFolk;
 // ===================== v1.0.141: the vehicles of a match =====================
 // (owner: "Make sure players can drive all of the vehicles in all of the match types ... unless they turn off vehicles in the settings before
 // the game"): every match, in every mode and on every map, has the whole fleet parked around it: the neon sports cars, the motorbikes, the
@@ -77346,15 +77525,16 @@ window.gcaLoads = gcaLoads;
 const gcaHome = (() => {
   const $ = id => document.getElementById(id), el = $('home'), cover = $('hm-cover'), H = { on: true, tab: 'play', modes: false, spin: .25, drag: null, t: 0, back: null, lobby: null, msg: '', busy: false, coverT: 0 };
   const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  const MODES = ['roam', 'br', 'zombies', 'boss', 'tdm', 'slayer', 'oddball', 'ctf', 'griffball', 'gungame', 'gunfight', 'sticks', 'fiesta', 'race', 'mow', 'god'], CARDS = ['roam', 'br', 'god', 'race', 'mow', 'zombies', 'boss', 'tdm', 'slayer', 'obj', 'fun'], ROAM = { n: 'Free Roam', s: 'The whole city is yours. Drive, skate, rob, work, or just cause trouble.' };
-  const info = m => m === 'roam' ? ROAM : GCA_MODES[m];
+  const city = m => m === 'roam' || m === 'story';   // v1.0.317: both are played in the open city
+  const MODES = ['roam', 'story', 'br', 'zombies', 'boss', 'tdm', 'slayer', 'oddball', 'ctf', 'griffball', 'gungame', 'gunfight', 'sticks', 'fiesta', 'race', 'mow', 'god'], CARDS = ['roam', 'story', 'br', 'god', 'race', 'mow', 'zombies', 'boss', 'tdm', 'slayer', 'obj', 'fun'], ROAM = { n: 'Free Roam', s: 'The whole city is yours. Drive, skate, rob, work, or just cause trouble.' }, STORY = { n: 'Story', s: 'Walk around town and meet the people who live here. They come up to you and tell you what is on their mind, and the Flood Guy finds you first.' };
+  const info = m => m === 'story' ? STORY : city(m) ? ROAM : GCA_MODES[m];
   // several modes on one card: S[its id] = the one played last. v1.0.190: the second one
   const GROUPS = { obj: { n: 'Objective', s: 'Oddball, Flag, Griffball', of: ['oddball', 'ctf', 'griffball'] }, fun: { n: 'Arcade', s: 'Gun Game, Gunfight, Sticks and Stones, Fiesta', of: ['gungame', 'gunfight', 'sticks', 'fiesta'] } }, groupOf = m => Object.keys(GROUPS).find(g => GROUPS[g].of.includes(m)) || '';
   // v1.0.135: the modes' pictures are the game's own characters and city (assets/modes)
   const art = m => 'assets/modes/' + m + '.webp', setArt = (e, m) => { if (e.dataset.art !== m) { e.dataset.art = m; e.style.setProperty('--art', 'url("' + art(m) + '")'); } };
   const save = () => { const D = settings.data, S = D.gcaMatch && typeof D.gcaMatch === 'object' ? D.gcaMatch : (D.gcaMatch = {}); if (!MODES.includes(S.mode)) S.mode = 'roam'; for (const g in GROUPS) { const L = GROUPS[g].of; if (L.includes(S.mode)) S[g] = S.mode; else if (!L.includes(S[g])) S[g] = L[0]; } if (S.who !== 'online') S.who = 'bots'; if (!S.rules || typeof S.rules !== 'object') S.rules = {}; return S; };
   const alone = (m, C) => C.bots === 0 || m === 'god' && !C.gteams;   // v1.0.294: no bots
-  const rules = m => m === 'roam' ? null : { mode: m, ...GCA_MODES[m].d, ...(save().rules[m] || {}) };
+  const rules = m => city(m) ? null : { mode: m, ...GCA_MODES[m].d, ...(save().rules[m] || {}) };
   const client = () => net.on && !net.isHost, ready = () => !!world && !!(hero.loaded || hero.error);
   const keep = () => { try { settings.save(); } catch (_) {} };
 
@@ -77394,10 +77574,10 @@ const gcaHome = (() => {
   // ---------- the panels ----------
   const mapKey = m => m === 'race' ? 'rmap' : m === 'br' ? 'bmap' : m === 'boss' ? 'gmap' : m === 'zombies' ? 'zmap' : m === 'griffball' ? 'gbmap' : m === 'mow' ? 'ymap' : m === 'god' ? 'dmap' : 'map';
   const short = (m, C) => rulesLine(m, C) + (C && C.tod === 'night' ? ', at night' : C && C.tod === 'both' ? ', day and night' : '');
-  function rulesLine(m, C) { if (m === 'roam') return 'Explore the city your way'; const R = (k, v = C[k]) => GCA_RULES[k][2](v); if (m === 'zombies') return R('zmap') + ', ' + (C.zdiff === 1 ? '' : R('zdiff').toLowerCase() + ', ') + 'from round ' + C.zr + ', up to ' + R('size'); if (m === 'race') return (GCA_TRACKS[gcaRacing.pickCourse(C.rmap) || C.rmap] || {}).n + ', ' + R('laps') + ', ' + R('rcar').toLowerCase() + ', ' + R('racers'); if (m === 'br') return R('bmap') + ', ' + R('size') + ', ' + R('sq').toLowerCase(); if (m === 'god') return R('dmap') + ', ' + (C.gteams ? R('gteams').toLowerCase() : 'everyone together') + ', ' + R('gtime').toLowerCase() + ', up to ' + R('size'); if (m === 'mow') return R('ymap') + ', ' + R('time') + ', ' + R('size'); if (m === 'boss') return R('gmap') + ', ' + (C.bset === 'all' ? 'five bosses' : R('bset')) + ', ' + R('bsize') + (C.time ? ', ' + R('time') : '') + ', ' + R('size'); return R(mapKey(m)) + ', ' + (m === 'gungame' ? '17 weapons' + (C.ggk > 1 ? ', ' + R('ggk') + ' each' : '') : m === 'gunfight' ? R('side') + ', first to ' + R('rounds') : m === 'ctf' ? 'first to ' + R('flags') : m === 'griffball' ? 'first to ' + R('goals') : m === 'oddball' ? R('hold') + ' with the ball' : C.score ? 'first to ' + C.score + ' kills' : 'most kills wins') + (C.time ? ', ' + R('time') : '') + (m === 'gunfight' ? '' : ', ' + R('size')); }
+  function rulesLine(m, C) { if (city(m)) return m === 'story' ? 'Meet the people of Glitch City' : 'Explore the city your way'; const R = (k, v = C[k]) => GCA_RULES[k][2](v); if (m === 'zombies') return R('zmap') + ', ' + (C.zdiff === 1 ? '' : R('zdiff').toLowerCase() + ', ') + 'from round ' + C.zr + ', up to ' + R('size'); if (m === 'race') return (GCA_TRACKS[gcaRacing.pickCourse(C.rmap) || C.rmap] || {}).n + ', ' + R('laps') + ', ' + R('rcar').toLowerCase() + ', ' + R('racers'); if (m === 'br') return R('bmap') + ', ' + R('size') + ', ' + R('sq').toLowerCase(); if (m === 'god') return R('dmap') + ', ' + (C.gteams ? R('gteams').toLowerCase() : 'everyone together') + ', ' + R('gtime').toLowerCase() + ', up to ' + R('size'); if (m === 'mow') return R('ymap') + ', ' + R('time') + ', ' + R('size'); if (m === 'boss') return R('gmap') + ', ' + (C.bset === 'all' ? 'five bosses' : R('bset')) + ', ' + R('bsize') + (C.time ? ', ' + R('time') : '') + ', ' + R('size'); return R(mapKey(m)) + ', ' + (m === 'gungame' ? '17 weapons' + (C.ggk > 1 ? ', ' + R('ggk') + ' each' : '') : m === 'gunfight' ? R('side') + ', first to ' + R('rounds') : m === 'ctf' ? 'first to ' + R('flags') : m === 'griffball' ? 'first to ' + R('goals') : m === 'oddball' ? R('hold') + ' with the ball' : C.score ? 'first to ' + C.score + ' kills' : 'most kills wins') + (C.time ? ', ' + R('time') : '') + (m === 'gunfight' ? '' : ', ' + R('size')); }
   function refresh() {
     const S = save(), m = client() && H.lobby ? H.lobby.mode : S.mode, C = client() && H.lobby ? H.lobby.cfg : rules(m), I = info(m) || ROAM, pb = $('play-btn'), pub = S.who === 'online' && !net.on;
-    setArt($('hm-mode'), m); $('hm-mode-name').textContent = I.n; $('hm-mode-sub').textContent = client() ? H.live ? 'Your party is playing this now' : 'Your party leader picks the mode' : pub ? 'Online, with anyone who picks ' + I.n : (net.on ? '' : m === 'roam' || alone(m, C) ? 'On your own. ' : 'You and bots. ') + short(m, C); $('hm-mode').disabled = client(); $('hm-mode').querySelector('i').hidden = client();
+    setArt($('hm-mode'), m); $('hm-mode-name').textContent = I.n; $('hm-mode-sub').textContent = client() ? H.live ? 'Your party is playing this now' : 'Your party leader picks the mode' : pub ? 'Online, with anyone who picks ' + I.n : (net.on ? '' : city(m) || alone(m, C) ? 'On your own. ' : 'You and bots. ') + short(m, C); $('hm-mode').disabled = client(); $('hm-mode').querySelector('i').hidden = client();
     const ok = ready(); if (ok && H.want) { const w = H.want; H.want = null; H.msg = ''; act(w.a, w.code); return; } pb.disabled = !ok || H.busy || H.lost || client() && !H.live || net.mode === 'connecting'; if (ok && !early) { early = true; for (const id of MODES) new Image().src = art(id); } pb.textContent = !ok ? 'Loading the city…' : H.lost ? 'Reconnecting…' : client() ? H.live ? 'Rejoin' : 'Waiting for the leader' : H.busy ? 'Finding a match…' : 'Play'; $('hm-status').textContent = H.msg;
     $('hm-level').textContent = 'Level ' + gcaLevel.level; $('hm-level').title = gcaLevel.level >= gcaLevel.MAX ? 'The highest level' : gcaLevel.into + ' of ' + gcaLevel.need(gcaLevel.level) + ' XP to level ' + (gcaLevel.level + 1);
     $('hm-bucks').textContent = '$' + Number(inv.gold || 0).toLocaleString('en-US');
@@ -77428,7 +77608,7 @@ const gcaHome = (() => {
   const maps = (m, C) => { const k = mapKey(m), c = k === 'rmap' ? gcaRacing.pickCourse(C[k]) || C[k] : C[k], n = id => esc(GCA_RULES[k][2](id)); return '<h3 class="hm-maph">' + GCA_RULES[k][0] + ' <span>' + n(c) + '</span></h3><div class="hm-maps" role="group" aria-label="Map">' + [...GCA_RULES[k][1]].filter(id => m !== 'race' || gcaRacing.fits(id)).sort((a, b) => !!GCA_MAPS[b] - !!GCA_MAPS[a]).map(id => '<button type="button" data-f="map' + id + '" data-k="' + k + '" data-map="' + id + '" aria-pressed="' + (id === c) + '"><img src="assets/maps/' + (k === 'rmap' ? 'race-' : '') + id + '.webp" alt="" width="240" height="135" loading="lazy"><b>' + n(id) + '</b></button>').join('') + '</div>'; };
   let drawnM = '', early = false;
   function drawModes() {
-    const S = save(), m = S.mode, C = rules(m), pub = S.who === 'online' && !net.on, f = document.activeElement, M = $('hm-modes'), fk = f && f.dataset && f.closest('#hm-modes') ? f.dataset.f : '', roam = m === 'roam';
+    const S = save(), m = S.mode, C = rules(m), pub = S.who === 'online' && !net.on, f = document.activeElement, M = $('hm-modes'), fk = f && f.dataset && f.closest('#hm-modes') ? f.dataset.f : '', roam = city(m);
     const opt = k => { const v = C[k], L = GCA_RULES[k]; return '<div class="hm-opt"><span>' + L[0] + '</span><span><button type="button" data-f="' + k + '-" data-o="' + k + '" data-d="-1" aria-label="' + L[0] + ': previous">◀</button><output>' + L[2](v) + '</output><button type="button" data-f="' + k + '+" data-o="' + k + '" data-d="1" aria-label="' + L[0] + ': next">▶</button></span></div>'; };
     const SC = ['.hm-cards', '.hm-maps', '.hm-opts'], same = drawnM === m, at = [M, ...SC.map(q => M.querySelector(q))].map((e, i) => e && (same || i < 2) ? [e.scrollTop, e.scrollLeft] : [0, 0]); drawnM = m; setArt(M, m); M.classList.toggle('roam', roam);
     const hint = net.on ? 'Leave your party to play with people you don\'t know.' : pub ? roam ? 'You\'ll be in the city with people you don\'t know. They see your character\'s name.' : 'You\'ll play with people you don\'t know. They see your character\'s name.' : 'Make a party on the first screen to ' + (roam ? 'roam' : 'play') + ' with friends.';
@@ -77502,17 +77682,17 @@ const gcaHome = (() => {
   function coverOn(a, b) { cover.hidden = false; cover.querySelector('b').textContent = a; cover.querySelector('span').textContent = b; clearTimeout(H.coverT); H.coverT = setTimeout(coverOff, 45000); }
   function coverOff() { clearTimeout(H.coverT); cover.hidden = true; }
   function go(m, C) {
-    window.gcaWantMode = m === 'roam' ? 'freeroam' : 'match'; enter();
-    if (m === 'roam') { if (gcaBR.on) gcaBR.stop(false); if (net.on && net.isHost) gcaBR.send({ o: 'roam' }); return; }
+    window.gcaWantMode = city(m) ? 'freeroam' : 'match'; enter();
+    if (city(m)) { gcaFolk.start(m === 'story'); if (gcaBR.on) gcaBR.stop(false); if (net.on && net.isHost) gcaBR.send({ o: 'roam' }); return; }
     coverOn(GCA_MODES[m].n, GCA_MODES[m].s); setTimeout(() => { if (!gcaBR.start(C)) coverOff(); }, 60);
   }
   async function play() {
     if (H.busy || H.lost || !world || !hero.loaded || !nameReady()) return; const S = save(), m = S.mode; H.msg = '';
     if (client()) { if (H.live) { gcaBR.send({ o: 'back' }); H.msg = 'Getting you back in…'; refresh(); } return; }   // v1.0.164
     if (S.who !== 'online' || net.on) { go(m, rules(m)); return; }
-    H.busy = true; refresh(); let r = 'fail'; try { r = await net.joinPublic(m); } catch (e) { console.warn('GCA online:', e); }
+    H.busy = true; refresh(); let r = 'fail'; try { r = await net.joinPublic(city(m) ? 'roam' : m); } catch (e) { console.warn('GCA online:', e); }
     H.busy = false; if (!H.on) return;
-    if (r === 'host') { if (net.skipped) setTimeout(() => hud.toast('Couldn\'t connect to the match that was open, so this is a new one.', 5), 4000); go(m, { mode: m, ...GCA_MODES[m].d, [mapKey(m)]: rules(m)[mapKey(m)] }); } else if (r !== 'joined') H.msg = 'Couldn\'t reach other players. Check your internet, or play with bots.'; refresh();
+    if (r === 'host') { if (net.skipped) setTimeout(() => hud.toast('Couldn\'t connect to the match that was open, so this is a new one.', 5), 4000); go(m, city(m) ? null : { mode: m, ...GCA_MODES[m].d, [mapKey(m)]: rules(m)[mapKey(m)] }); } else if (r !== 'joined') H.msg = 'Couldn\'t reach other players. Check your internet, or play with bots.'; refresh();
   }
   function tellParty(id) { if (!net.on || !net.isHost || net.public || !H.on) return; const S = save(), m = { o: 'lobby', mode: S.mode, cfg: rules(S.mode) }; if (id) net._to(id, { t: 'gev', id: 'h', k: 'gm', ...m }); else gcaBR.send(m); }
   function live(mode, cfg) { H.live = true; H.msg = ''; H.lobby = { mode: MODES.includes(mode) ? mode : 'roam', cfg: GCA_MODES[mode] ? { ...GCA_MODES[mode].d, ...cfg } : null }; if (H.on) refresh(); }   // v1.0.164: the leader is in the city or a match
