@@ -61,3 +61,11 @@ test('storage switched off: the game says so when it opens', () => {
   const A = tab({ map: new Map(), room: 0 }, { off: true });
   assert.match(A.shown.get('ll-unsaved-off').text, /doesn't let the game save/); assert.equal(A.window.__LL_UNSAVED, 'off');
 });
+
+test('M48: Safari forgets a page after a week, and the page says so there and nowhere else', () => {
+  const line = page.slice(page.indexOf('const forgetful = '), page.indexOf('\n', page.indexOf('const forgetful = '))), say = (userAgent, online) => new Function('navigator', 'window', `${line}\nreturn WEEK_LINE;`)({ userAgent }, { __LL_ONLINE: online });
+  const safari = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15', phone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/140.0.0.0 Mobile/15E148 Safari/604.1';
+  for (const ua of [safari, phone]) { assert.match(say(ua, null), /week/); assert.equal(say(ua, { server: 'x' }), '', 'online the server keeps the character'); }
+  for (const ua of ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:145.0) Gecko/20100101 Firefox/145.0']) assert.equal(say(ua, null), '');
+  assert.equal(page.split('WEEK_LINE').length - 1, 4, 'under Access Account, after logging out and at Exit Game');
+});
