@@ -1,6 +1,6 @@
 # What is new since Christmas
 
-For everybody who plays Looting Legends with us. Two minutes to read. It covers v0.7.510 to v0.7.556 (December 25 to 30, 2026).
+For everybody who plays Looting Legends with us. Two minutes to read. It covers v0.7.510 to v0.7.563 (December 25, 2026 to January 2, 2027).
 
 *Draft by Tim. Not sent to anybody yet.*
 
@@ -18,6 +18,7 @@ For everybody who plays Looting Legends with us. Two minutes to read. It covers 
 - **New quests from level 16 to 60:** rotworms, scorpions and hyaenas, the turtle islands, tarantulas, cyclopes, scarabs, the pirates' ship, the graveyard, wyrms and dragons.
 - **Dive for real.** Buy the helmet of the deep from Captain Seahorse on Lootalulu for 100,000 gold, or earn it from level 30 with First Mate Gully.
 - **Make your own runes** (Sorcerers and Druids), and build **a furnace** from level 20 to melt ore into ingots.
+- **Keep a fallen pet.** A button by its body keeps its soul, or says what that needs.
 - **Light spells** for every class, from level 8. A friend's light brightens your screen too.
 
 ## Better with friends
@@ -26,6 +27,7 @@ For everybody who plays Looting Legends with us. Two minutes to read. It covers 
 - The party list shows which way your friends are, and how far.
 - Friends can ride the giant turtles at the same time.
 - In a shared house, everybody gets a bed of their own if one is free.
+- If your connection drops on a turtle's back, it swims on and sets you down at the other side.
 
 ## Nicer to play
 
@@ -36,11 +38,16 @@ For everybody who plays Looting Legends with us. Two minutes to read. It covers 
 - Leaves no longer fill the screen among trees, and big fights no longer crackle.
 - Phones and iPads: a double tap no longer buys something by mistake, and less lies in the way of your thumbs.
 - Wands and rods reach much farther than before.
+- The big map shows signs for the temple, the bank and the shops.
+- Every password has a "Show" button.
+- **With a controller:** everything works from the title screen on, also left-handed (Southpaw, under Controller in the settings).
+- If the game runs slowly, it offers you a simpler look by itself.
 
 ## Good to know
 
 - **The golden falcon isn't free any more.** It costs 1 million gold on Kyra. If you already have one, you keep it.
+- **Playing alone?** Your game is only in your browser. "Save to a file" under Access Account on the title screen keeps a copy, or takes it to another computer. On an iPhone or in Safari do that before a break of a week: such browsers clear old saves.
 - **Reload the page** if you don't see the new things. The title screen shows the version.
-- **Playing on our own server?** It still runs v0.7.513, so most of this comes there with its next update. The website has all of it that works alone.
+- **Playing on our own server?** It runs v0.7.561 since January 1, so nearly all of this is there. The turtle, the left-handed controller and a few small things come with its next update.
 
 Found something odd? Tell us what you did, what happened, and on which device.
