@@ -1,3 +1,16 @@
+## 2027-01-01 21:30 ET · Claude · GCA V1 v1.0.307: a cleaner settings menu, and hidden cheats
+CM: "the cheat menu needs to be hidden unless you type "cheats" inside the settings menu" and "also clean up the settings / pause menu, make it look better"
+- **Cheats are hidden.** With the settings open, type `cheats` and the page opens. It hides again when the settings close; cheats you turned on stay on. On a phone, type it in the Code box. The developer window hides the page the same way.
+- **New look**, matching the home screen: navy card, Lilita headings, yellow for what is chosen. The wood, parchment and grey styles are gone from this menu.
+- **Pages are listed down the left side**, so the row of tabs no longer needs a sideways scrollbar. On an upright phone they are a row you swipe, and it follows the page you are on.
+- Home screen and Resume no longer overlap; the version sits on one line next to the title. A page opens at its top.
+- **Controller:** up and down pick a page, right goes into it, left comes back. LB, RB and B work as before.
+- Names: "Camera" is "Camera & graphics", "Controls" is "List of controls".
+- How: `Menu` (`showCheats`, `tabList`, `padLoop`) and the style block `gca-menu-css`.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless (software graphics): every page at 1600x900, 844x390 and 390x844, typing the word, typing it with the menu closed, the phone's Code box, the developer window, and a simulated controller. Not tested: a real phone or controller.
+- Built on v1.0.304. Rollback revision: `539e91d` (v1.0.304). Branch `claude/gca-v1.0.307-settings-menu`.
+
 ## 2027-01-01 21:05 ET · Claude · GCA V1 v1.0.304: riding mowers are a rare find, and have no door
 CM: "there needs to be less lawn mowers on the free map, they need to be a somehwat rare vehcile to find. [...] there is also a door animation thats happening on lawn mowers that doesnt need to happen because the lawn mowers dont have doors"
 - **Two riding mowers on the whole island** instead of nine. They stand by two different houses every day, never downtown, and far from each other. Everybody online gets the same two.

@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.304</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.307</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -84,121 +84,16 @@ body { margin: 0; background: var(--plum); color: var(--cream); font: 600 14px/1
 #speed-gait { display: block; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: .1em; font-size: 11px; margin-top: 3px; }
 #state-lbl { display: block; min-height: 16px; font-size: 11.5px; color: var(--cream-dim); }
 
-/* v0.7.100 (owner's reference pictures): the Settings menu as a carved, dark-wood frame with gold trim, a gold
-   serif title, stone tab plates, a parchment page, gold-gem sliders and glowing switches. Scoped to #menu. */
-#menu { background: radial-gradient(ellipse at center, rgba(10, 6, 3, .35), rgba(10, 6, 3, .72)); }
-#menu .menu-card { width: min(800px, 100%); border-radius: 14px; padding: 10px; color: #f3e3c0; backdrop-filter: none;
-  background:
-    radial-gradient(circle at 15px 15px, #fff0b0 0 2px, #e0a640 3px 5px, #6b3d12 6px, transparent 7px),
-    radial-gradient(circle at calc(100% - 15px) 15px, #fff0b0 0 2px, #e0a640 3px 5px, #6b3d12 6px, transparent 7px),
-    radial-gradient(circle at 15px calc(100% - 15px), #fff0b0 0 2px, #e0a640 3px 5px, #6b3d12 6px, transparent 7px),
-    radial-gradient(circle at calc(100% - 15px) calc(100% - 15px), #fff0b0 0 2px, #e0a640 3px 5px, #6b3d12 6px, transparent 7px),
-    repeating-linear-gradient(91deg, rgba(255, 230, 180, .035) 0 2px, transparent 2px 9px),
-    repeating-linear-gradient(89deg, rgba(0, 0, 0, .2) 0 1px, transparent 1px 14px),
-    linear-gradient(180deg, #4d311d, #301e12 50%, #22150c);
-  border: 2px solid #110904;
-  box-shadow: inset 0 0 0 2px #7a5228, inset 0 0 0 5px #23150c, inset 0 0 0 6px rgba(240, 190, 90, .4), 0 26px 80px rgba(0, 0, 0, .7); }
-#menu .menu-card header { position: relative; justify-content: center; padding: 8px 140px 6px; min-height: 64px; }
-#menu .menu-card header > div:first-child { display: flex; flex-direction: column-reverse; align-items: center; text-align: center; }
-#menu .menu-card h2 { font: 700 46px/1 Georgia, "Palatino Linotype", "Book Antiqua", serif; letter-spacing: .02em;
-  background: linear-gradient(180deg, #fff6c4 0%, #f6cf5a 40%, #c47e1c 72%, #f8d778 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 2px 0 #2a1406) drop-shadow(0 0 12px rgba(255, 170, 60, .35)); }
-#menu .menu-card .eyebrow { font: 700 11px Georgia, serif; letter-spacing: .2em; text-transform: uppercase; color: #d8b26a; margin: 6px 0 0; }
-#menu #m-resume { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font: 700 21px Georgia, serif; color: #3a1d05; padding: 8px 24px; border-radius: 10px;
-  background: linear-gradient(180deg, #fff0a0, #f7bf3c 45%, #d9861a 100%); border: 2px solid #fff3b8;
-  box-shadow: 0 0 0 3px #6b3d12, 0 0 18px rgba(255, 180, 60, .55), inset 0 -3px 0 rgba(120, 60, 0, .35); text-shadow: 0 1px 0 rgba(255, 240, 190, .6); cursor: pointer; }
-#menu #m-resume:hover { filter: brightness(1.08); }
-/* GCA V1 1.0.71: the code box for the developer window, on touch screens only */
-#menu #m-devcode { display: none; position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 86px; font: 600 14px Georgia, serif; padding: 6px 8px; border-radius: 8px; border: 1px solid #7a5228; background: rgba(20, 12, 6, .6); color: #f4dfae; }
-body.touch #menu #m-devcode { display: block; }
-#menu #m-devoff { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); }
-#menu .tabs { justify-content: safe center; gap: 6px; padding: 8px 12px; margin: 2px 4px 0; border-bottom: 0; background: rgba(0, 0, 0, .28); border-radius: 8px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .6); }
-#menu .tabs button { font: 600 14.5px Georgia, serif; color: #e9d6ad; padding: 7px 13px; border-radius: 6px; border: 1.5px solid #6b4a26;
-  background: linear-gradient(180deg, #3e2b1d, #22160e); box-shadow: inset 0 1px 0 rgba(255, 220, 150, .15), 0 2px 0 #0d0703; }
-#menu .tabs button:hover { color: #fff1c8; border-color: #a8763a; }
-#menu .tabs button[aria-selected="true"] { color: #fff3cc; border-color: #ffb347; background: linear-gradient(180deg, #8a4516, #4f240a);
-  box-shadow: 0 0 12px rgba(255, 150, 40, .65), inset 0 0 8px rgba(255, 200, 100, .35); }
-/* the page: parchment (dark brown text; the menu's colour variables are swapped here so everything inside follows) */
-#menu .menu-body { --cream: #3a2614; --cream-dim: #6e5435; --line: rgba(110, 70, 30, .35); --gold: #9a5a12; --gold-deep: #8a6532;
-  margin: 8px 6px 4px; border-radius: 6px; padding: 12px 24px 18px; color: #3a2614; font-family: Georgia, "Palatino Linotype", serif;
-  background:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .24  0 0 0 0 .1  0 0 0 .2 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
-    radial-gradient(ellipse at 50% 35%, #f3e5c4 0%, #e6d0a2 55%, #cdb07a 100%);
-  border: 2px solid #23150c; box-shadow: inset 0 0 0 1px #8a6532, inset 0 0 34px rgba(110, 70, 20, .45); scrollbar-color: #8a6532 transparent; }
-#menu .group { border-bottom: 1px solid rgba(110, 70, 30, .3); padding: 10px 0 12px; }
-#menu .group h4 { font: 700 17px Georgia, serif; font-variant: small-caps; letter-spacing: .08em; color: #8a4a0c; margin: 0 0 6px; text-shadow: 0 1px 0 rgba(255, 245, 210, .7); }
-#menu .group h4::before, #menu .group h4::after { content: "❖"; font-size: 11px; color: #b8792a; margin: 0 8px; vertical-align: 2px; }
-#menu .group h4::before { margin-left: 0; }
-#menu .note { color: #6e5435; font-style: italic; }
-#menu .row > span { color: #3a2614; font: 600 14px Georgia, serif; }
-#menu .row { grid-template-columns: minmax(0, 1fr) minmax(150px, 300px) 64px; }
-#menu .row.check { grid-template-columns: minmax(0, 1fr) 52px; }
-#menu .row output { min-width: 46px; justify-self: end; padding: 3px 8px; border-radius: 6px; background: #2b1b10; border: 1px solid #7a5228; color: #ffd36b; font: 700 12.5px var(--f-mono); text-align: center; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6); }
-#menu input[type="range"] { -webkit-appearance: none; appearance: none; height: 24px; background: transparent; cursor: pointer; }
-#menu input[type="range"]::-webkit-slider-runnable-track { height: 10px; border-radius: 6px; box-shadow: inset 0 1px 3px #000, 0 0 0 1px #6b4a26;
-  background: linear-gradient(90deg, #ffc548, #f08a12) 0 0 / var(--p, 50%) 100% no-repeat, #2b1b10; }
-#menu input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 19px; height: 19px; margin-top: -4.5px; transform: rotate(45deg); border-radius: 3px;
-  background: radial-gradient(circle at 35% 35%, #fff5c0, #ffb83f 45%, #c55f0a 85%); border: 1.5px solid #6b2e05; box-shadow: 0 0 9px rgba(255, 150, 40, .85); }
-#menu input[type="range"]::-moz-range-track { height: 10px; border-radius: 6px; background: #2b1b10; box-shadow: inset 0 1px 3px #000, 0 0 0 1px #6b4a26; }
-#menu input[type="range"]::-moz-range-progress { height: 10px; border-radius: 6px; background: linear-gradient(90deg, #ffc548, #f08a12); }
-#menu input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; transform: rotate(45deg); border-radius: 3px; background: radial-gradient(circle at 35% 35%, #fff5c0, #ffb83f 45%, #c55f0a 85%); border: 1.5px solid #6b2e05; box-shadow: 0 0 9px rgba(255, 150, 40, .85); }
-#menu .sw { width: 48px; height: 24px; background: #2b1b10; border: 1.5px solid #6b4a26; box-shadow: inset 0 1px 3px #000; }
-#menu .sw::after { top: 2px; left: 2px; width: 18px; height: 18px; background: radial-gradient(circle at 35% 35%, #d8d0c4, #8a8070 70%); box-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
-#menu .row.check input:checked + .sw { background: #3b2a10; }
-/* v1.0.112: Cheats submenu in the pause menu, plus the GTA-style activation banner */
-#menu #m-cheats { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font: 700 16px Georgia, serif; color: #3a1d05; padding: 7px 14px; border-radius: 10px;
-  background: linear-gradient(180deg, #ffe08a, #f0b12e 50%, #c97a12 100%); border: 2px solid #fff3b8; box-shadow: 0 0 0 2px #6b3d12, 0 0 12px rgba(255, 180, 60, .4); cursor: pointer; }
-#menu #m-cheats:hover { filter: brightness(1.08); }
-body.touch #menu #m-cheats { left: 108px; }
-#menu .cheat-head { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
-#menu .cheat-head .btn { flex: none; }
-#menu .cheat-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(110, 70, 30, .22); }
-#menu .cheat-row span { flex: 1; min-width: 0; font: 700 15px Georgia, serif; color: #3a2614; }
-#menu .cheat-row small { display: block; font: 600 12px Georgia, serif; color: #6e5435; }
-#menu .cheat-pill, #menu .cheat-go { flex: none; min-width: 78px; font: 800 13px Georgia, serif; padding: 6px 12px; border-radius: 999px; cursor: pointer; border: 1.5px solid #6b4a26; }
-#menu .cheat-pill { background: #2b1b10; color: #e9d6ad; }
-#menu .cheat-pill.on { background: linear-gradient(180deg, #8fd16a, #3f8a28); color: #10240a; border-color: #2f6a1c; }
-#menu .cheat-go { background: linear-gradient(180deg, #fff0a0, #f7bf3c 50%, #d9861a); color: #3a1d05; }
-#menu .cheat-reset { width: 100%; margin-top: 8px; font: 800 15px Georgia, serif; padding: 10px 14px; border-radius: 10px; cursor: pointer;
-  background: linear-gradient(180deg, #f0c0b0, #c45a3a); color: #2a0c06; border: 2px solid #7a2a18; }
 #gca-cheat-banner { position: fixed; left: 50%; top: 26%; transform: translateX(-50%); z-index: 40; pointer-events: none; padding: 10px 22px; border-radius: 8px;
   font: 900 22px/1.15 Impact, "Arial Black", sans-serif; letter-spacing: .08em; color: #fff6c8; text-shadow: 0 2px 0 #3a1404, 0 0 12px rgba(255, 180, 40, .7);
   background: linear-gradient(180deg, rgba(70, 28, 8, .92), rgba(28, 12, 4, .92)); border: 2px solid #f2b53a; box-shadow: 0 8px 28px rgba(0,0,0,.45); }
 #gca-cheat-banner[hidden] { display: none !important; }
-#menu .row.check input:checked + .sw::after { transform: translateX(24px); background: radial-gradient(circle at 40% 40%, #fbffb0, #d4f040 50%, #6f9a12 90%); box-shadow: 0 0 10px #d8ff5a, 0 0 3px #fff; }
-#menu .menu-body .btn { font: 700 13.5px Georgia, serif; color: #f6e3bc; background: linear-gradient(180deg, #5d3e26, #3a2414); border: 1.5px solid #23140a; border-radius: 8px;
-  box-shadow: inset 0 1px 0 rgba(255, 220, 150, .25), 0 2px 0 #1a0e06, 0 0 0 1px rgba(240, 190, 90, .25); }
-#menu .menu-body .btn:hover { filter: brightness(1.12); }
-#menu .menu-body .btn.primary { color: #3a1d05; background: linear-gradient(180deg, #ffe48a, #f0a92a 60%, #c97815); border-color: #6b3d12; }
-#menu .group[data-g="Reset"] { text-align: center; border-bottom: 0; }
-#menu .group[data-g="Reset"] h4 { display: none; }
-#menu .group[data-g="Reset"] .btn { font-size: 15px; padding: 9px 22px; color: #ffe7b8; background: linear-gradient(180deg, #8e3220, #5a1a0f); border: 2px solid #e0a640; box-shadow: 0 0 0 2px #2a1206, 0 3px 0 #1a0805; }
-#menu .row select { background: #f7ecd2; color: #3a2614; border: 1.5px solid #8a6532; font: 700 13px Georgia, serif; }
-#menu .key { background: #f7ecd2; color: #3a2614; border: 1.5px solid #8a6532; box-shadow: 0 2px 0 #8a6532; }
-#menu .key em { color: #8a6a48; }
-#menu .key.listening { background: #ffc548; }
-#menu :focus-visible { outline: 3px solid #ffb347; outline-offset: 2px; }
-#menu.devwin .menu-card { box-shadow: inset 0 0 0 2px #e0a63a, inset 0 0 0 5px #23150c, 0 0 0 2px rgba(224, 166, 58, .45), 0 26px 80px rgba(0, 0, 0, .7); }
-#menu.dock .menu-card header { padding: 8px 130px 6px 12px; justify-content: flex-start; }
-#menu.dock .menu-card header > div:first-child { align-items: flex-start; text-align: left; }
-#menu.dock .menu-card h2 { font-size: 34px; }
-@media (max-width: 640px) { #menu .menu-card header { padding: 6px 12px 64px; } #menu #m-resume { top: auto; bottom: 8px; right: 50%; transform: translateX(50%); } #menu .menu-card h2 { font-size: 36px; } }
-@media (max-height: 500px) { #menu .menu-card h2 { font-size: 30px; } #menu .menu-card header { min-height: 44px; } }
-
 /* bottom-left hints */
 /* v0.7.12: the speed readout and the mode chips are for the developer window only; the controls list lives in Settings > Controls */
 body:not(.dev) .chips, body:not(.dev) .speed { display: none; }
 #hints[hidden] { display: none; }
 .help-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; margin: 6px 0 10px; }
 .help-grid .hint { display: flex; gap: 8px; align-items: center; font-size: 13px; }
-/* v0.7.125 (owner: "when switching through the different menus in the pause menu the menu moves all over and changes
-   sizes, the menu needs to stay the same size and location"): one fixed size for every tab; a long tab scrolls inside */
-#menu .menu-card { height: min(760px, calc(100vh - 40px)); width: min(800px, 100%); }
-#menu.dock .menu-card { width: min(470px, 56vw); }
-#menu .menu-card > .menu-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; scrollbar-gutter: stable; }
-#menu .menu-card > header, #menu .menu-card > .tabs { flex: 0 0 auto; }
-#menu.devwin .menu-card { border-color: #e0a63a; box-shadow: 0 0 0 2px rgba(224, 166, 58, .45), 0 20px 60px rgba(0,0,0,.5); }
-#menu.devwin header h2 { color: #ffcf6b; }
 .creator { margin: 12px 0 4px; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
 .creator h4 { margin: 0 0 8px; }
 .cr-row { display: flex; gap: 14px; align-items: flex-start; margin: 8px 0; }
@@ -647,7 +542,6 @@ body.touch #mp { left: calc(max(16px, env(safe-area-inset-left, 0px)) + 86px); t
 #npc-chat .npc-type button { padding: 7px 14px; border-radius: 10px; border: 2px solid #e9b44c; background: #2a3f8a; color: #ffe9a8; font: 700 13px var(--f-body); cursor: pointer; }
 #inv .pfocus { outline: 3px solid #fff6a0; outline-offset: 2px; box-shadow: 0 0 16px #ffd84a !important; }
 #inv .inv-bar em.gold { background: rgba(120,80,10,.55); color: #ffe27a; }
-#menu :focus-visible { outline: 3px solid #ffe27a; outline-offset: 2px; }
 #t-attack { width: 70px; height: 70px; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 100px); bottom: calc(env(safe-area-inset-bottom, 0px) + 100px); background: rgba(70, 120, 210, .7); font-size: 15px; }
 #t-sprint { width: 62px; height: 62px; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 16px); bottom: calc(env(safe-area-inset-bottom, 0px) + 122px); }
 #t-view { width: 62px; height: 62px; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 98px); bottom: calc(env(safe-area-inset-bottom, 0px) + 100px); font-size: 13px; }
@@ -727,8 +621,6 @@ body.touch #mp { display: none; }
 #lock-hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 66px); }
 #loading { bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
 body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: auto; width: min(360px, 52vw); }
-#menu:not(.devwin) .menu-card { box-sizing:border-box; width:min(800px,100%); height:min(660px,calc(100dvh - 40px)); }
-#menu:not(.devwin) .menu-body { flex:1 1 auto; min-height:0; align-content:start; overflow-y:auto; scrollbar-gutter:stable; }
 </style>
 
 <style>
@@ -1027,7 +919,7 @@ body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: au
 
 
 
-<style id="gca-neutral-ui-theme">:root{color-scheme:dark;--plum:#202226;--plum-2:#30343a;--panel:rgba(38,41,45,.96);--cream:#eef0f2;--cream-dim:#bfc4c9;--gold:#d7dce1;--gold-deep:#858c94;--leaf:#c9ced3;--rose:#d5d8dc;--sky:#cbd1d6;--line:rgba(220,224,228,.28);--ll-paper:#d2d5d9;--ll-wood:linear-gradient(145deg,#3a3d42,#222529 55%,#41454a);--ll-gold-text:linear-gradient(180deg,#fff,#dfe2e5 48%,#8d949b 78%,#e2e5e8);--ll-gold-btn:linear-gradient(180deg,#f1f3f5,#c9cdd1 50%,#8e949b);--ll-frame-shadow:0 14px 40px #0009,inset 0 0 0 2px #858b91,inset 0 0 0 7px #272a2e}body{background:#1e2023;color:#edf0f2}#menu .menu-card,#inv .inv-frame,#npc-chat,#ll-report .card,#voyage>*{background:linear-gradient(145deg,#383b40,#232529 60%,#3a3d42)!important;border:2px solid #747a81!important;color:#eef0f2!important;box-shadow:0 14px 40px #0009,inset 0 0 0 1px #aab0b6!important}#menu .menu-card header,#npc-chat header,#inv .inv-bar{background:linear-gradient(180deg,#45494e,#2d3035)!important;border-color:#737980!important;color:#f1f3f5!important}#menu button,#inv button,#npc-chat button,#ll-report button,#voyage button{background:linear-gradient(180deg,#5b6066,#383c41)!important;border:1px solid #9aa0a6!important;color:#f2f4f6!important;box-shadow:inset 0 1px #ffffff28,0 2px #16181b!important}#menu input,#menu select,#menu textarea,#inv input,#inv select,#npc-chat input,#npc-chat textarea{background:#d4d7db!important;border:1px solid #747b82!important;color:#25282b!important}#ll-report{background:rgba(10,12,14,.72)!important}#ll-report .card h3,#npc-chat header b,#inv .inv-bar b{color:#eef0f2!important;background-image:none!important;text-shadow:none!important;filter:none!important}#ll-report .card table,#npc-chat .npc-log,#npc-chat .npc-shop,#inv .skill-progress,#inv .inv-tip,#inv .map-note,#inv .ribbon{background:#d2d5d9!important;border:1px solid #737a81!important;color:#25282b!important;box-shadow:inset 0 0 0 1px #f2f3f4!important}#ll-report .card button{width:auto;min-width:120px;padding:8px 16px}#inv .inv-bar em,#npc-chat .npc-gold,#inv .inv-xp span,#inv .inv-skill .bar{background:#303338!important;border-color:#858b92!important;color:#edf0f2!important}#inv .ribbon{color:#edf0f2!important}#npc-chat .npc-log p,#npc-chat .npc-shop .nm b,#npc-chat .npc-shop .nm small,#npc-chat .npc-shop .pr,#inv .inv-tip p,#inv .skill-progress strong,#inv .skill-progress span,#inv .skill-progress small{color:#25282b!important}
+<style id="gca-neutral-ui-theme">:root{color-scheme:dark;--plum:#202226;--plum-2:#30343a;--panel:rgba(38,41,45,.96);--cream:#eef0f2;--cream-dim:#bfc4c9;--gold:#d7dce1;--gold-deep:#858c94;--leaf:#c9ced3;--rose:#d5d8dc;--sky:#cbd1d6;--line:rgba(220,224,228,.28);--ll-paper:#d2d5d9;--ll-wood:linear-gradient(145deg,#3a3d42,#222529 55%,#41454a);--ll-gold-text:linear-gradient(180deg,#fff,#dfe2e5 48%,#8d949b 78%,#e2e5e8);--ll-gold-btn:linear-gradient(180deg,#f1f3f5,#c9cdd1 50%,#8e949b);--ll-frame-shadow:0 14px 40px #0009,inset 0 0 0 2px #858b91,inset 0 0 0 7px #272a2e}body{background:#1e2023;color:#edf0f2}#inv .inv-frame,#npc-chat,#ll-report .card,#voyage>*{background:linear-gradient(145deg,#383b40,#232529 60%,#3a3d42)!important;border:2px solid #747a81!important;color:#eef0f2!important;box-shadow:0 14px 40px #0009,inset 0 0 0 1px #aab0b6!important}#npc-chat header,#inv .inv-bar{background:linear-gradient(180deg,#45494e,#2d3035)!important;border-color:#737980!important;color:#f1f3f5!important}#inv button,#npc-chat button,#ll-report button,#voyage button{background:linear-gradient(180deg,#5b6066,#383c41)!important;border:1px solid #9aa0a6!important;color:#f2f4f6!important;box-shadow:inset 0 1px #ffffff28,0 2px #16181b!important}#inv input,#inv select,#npc-chat input,#npc-chat textarea{background:#d4d7db!important;border:1px solid #747b82!important;color:#25282b!important}#ll-report{background:rgba(10,12,14,.72)!important}#ll-report .card h3,#npc-chat header b,#inv .inv-bar b{color:#eef0f2!important;background-image:none!important;text-shadow:none!important;filter:none!important}#ll-report .card table,#npc-chat .npc-log,#npc-chat .npc-shop,#inv .skill-progress,#inv .inv-tip,#inv .map-note,#inv .ribbon{background:#d2d5d9!important;border:1px solid #737a81!important;color:#25282b!important;box-shadow:inset 0 0 0 1px #f2f3f4!important}#ll-report .card button{width:auto;min-width:120px;padding:8px 16px}#inv .inv-bar em,#npc-chat .npc-gold,#inv .inv-xp span,#inv .inv-skill .bar{background:#303338!important;border-color:#858b92!important;color:#edf0f2!important}#inv .ribbon{color:#edf0f2!important}#npc-chat .npc-log p,#npc-chat .npc-shop .nm b,#npc-chat .npc-shop .nm small,#npc-chat .npc-shop .pr,#inv .inv-tip p,#inv .skill-progress strong,#inv .skill-progress span,#inv .skill-progress small{color:#25282b!important}
 </style>
 <style id="gca-recharge-css">
 #gca-cell { position: fixed; left: calc(50% + min(260px, 20vw) + 12px); bottom: 27px; z-index: 30; display: flex; align-items: center; gap: 6px; pointer-events: none; color: #fff6e4; } #gca-cell[hidden] { display: none; }
@@ -1251,6 +1143,77 @@ body.in-match #netbadge, body.in-match #quest-hud, body.in-match #tl, body.in-ma
 body:has(#gm-end) #lock-hint, body:has(#gm-end) .gm-big { display: none; }
 #city-armory { z-index: 1200; }
 body.touch.in-match #gca-ammo { right: 50%; transform: translateX(50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); }
+</style>
+<style id="gca-menu-css">
+/* v1.0.307 (owner: "clean up the settings / pause menu, make it look better"): the same look as the home screen: a navy card, Lilita
+   headings, sun yellow for what is chosen. Pages are listed down the left side, so there is no sideways scrolling; on a narrow
+   screen they are one row you swipe. The card keeps one size on every page (owner, v0.7.125). Scoped to #menu. */
+#menu { --ink: #211c12; --sun: #ffcc00; --night: #1b2430; --night-2: #131a24; --steel: #34455a; --big: "Lilita One", Impact, "Arial Black", sans-serif;
+  --cream: #fff; --cream-dim: #b9c6d6; --line: #2e3c4e; --gold: #ffcc00; --gold-deep: #0d131b; --plum: #1b2430; --plum-2: #34455a; --leaf: #9be7a5; --f-body: system-ui, "Segoe UI", Roboto, sans-serif;
+  background: rgba(11, 18, 32, .62); font-family: var(--f-body); }
+#menu .menu-card { box-sizing: border-box; width: min(920px, 100%); height: min(680px, calc(100dvh - 40px)); max-height: none; display: grid; grid-template: auto minmax(0, 1fr) / 208px minmax(0, 1fr);
+  border: 0; border-radius: 18px; overflow: hidden; background: var(--night); color: #fff; box-shadow: 0 18px 50px rgba(0, 0, 0, .5); backdrop-filter: none; }
+#menu .menu-card header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 14px 16px 14px 22px; background: var(--ink); }
+#menu .menu-card header > div:first-child { display: flex; align-items: baseline; gap: 12px; margin-right: auto; min-width: 0; flex-direction: row-reverse; justify-content: flex-end; }
+#menu .menu-card h2 { font: 400 32px/1 var(--big); letter-spacing: .02em; color: #fff; }
+#menu .menu-card .eyebrow { margin: 0; font: 600 13px/1.2 var(--f-body); letter-spacing: 0; text-transform: none; color: #b8ad95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#menu button { font: 700 15px/1.2 var(--f-body); color: #fff; background: var(--steel); border: 0; border-radius: 10px; cursor: pointer; }
+#menu button:hover { background: #455973; }
+#menu button:disabled { opacity: .5; cursor: default; }
+#menu .btn { padding: 10px 15px; } #menu .btn.sm { padding: 6px 12px; font-size: 13px; }
+#menu header .btn { flex: none; background: #4d4433; } #menu header .btn:hover { background: #665b46; }
+#menu #m-resume, #menu .btn.primary { background: var(--sun); color: var(--ink); box-shadow: none; } #menu #m-resume:hover, #menu .btn.primary:hover { background: #ffdb4d; }
+#menu #m-resume { font: 400 20px/1 var(--big); letter-spacing: .03em; padding: 10px 20px 11px; }
+/* GCA V1 1.0.71: the code box, on touch screens only */
+#menu #m-devcode { display: none; flex: 0 1 92px; min-width: 60px; } body.touch #menu #m-devcode { display: block; }
+#menu .tabs { display: flex; flex-direction: column; gap: 3px; padding: 12px 10px; margin: 0; border: 0; background: var(--night-2); overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #3b4c61 transparent; }
+#menu .tabs button { flex: none; text-align: left; padding: 11px 13px; background: none; color: #d5deea; letter-spacing: 0; white-space: nowrap; }
+#menu .tabs button:hover { background: #263344; color: #fff; }
+#menu .tabs button[aria-selected="true"] { background: var(--sun); color: var(--ink); }
+#menu .menu-body { min-height: 0; display: block; overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #4a5a6e transparent; padding: 18px 22px 22px 26px; }
+#menu .group { padding: 0 0 16px; margin: 0 0 18px; border-bottom: 1px solid var(--line); } #menu .group:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+#menu .group h4 { font: 400 21px/1.15 var(--big); letter-spacing: .02em; color: #fff6dc; margin: 0 0 8px; }
+#menu .note { color: var(--cream-dim); font: 500 13.5px/1.5 var(--f-body); margin: 0 0 8px; }
+#menu .note b { color: #fff; } #menu summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+#menu .row { grid-template-columns: minmax(0, 1fr) minmax(150px, 270px) 62px; gap: 14px; min-height: 40px; padding: 2px 0; }
+#menu .row > span { font: 600 15px/1.3 var(--f-body); color: #fff; }
+#menu .row.check { grid-template-columns: minmax(0, 1fr) 48px; } #menu .row.keyrow { grid-template-columns: minmax(0, 1fr) auto; } #menu .row.col, #menu .row.cl-row { grid-template-columns: 1fr; }
+#menu .row > span:nth-child(2):last-child, #menu .row > b:last-child, #menu .row > .btn:last-child, #menu .row > input:not([type="range"]):last-child { grid-column: 2 / 4; justify-self: end; }
+#menu .row output { justify-self: end; padding: 0; background: none; border: 0; box-shadow: none; color: var(--cream-dim); font: 700 14px var(--f-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#menu input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 26px; margin: 0; background: transparent; cursor: pointer; }
+#menu input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--sun) var(--p, 50%), #0d131b var(--p, 50%)); }
+#menu input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -6px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+#menu input[type="range"]::-moz-range-track { height: 8px; border-radius: 4px; background: #0d131b; }
+#menu input[type="range"]::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--sun); }
+#menu input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+#menu .sw { width: 46px; height: 26px; background: #0d131b; }
+#menu .sw::after { width: 20px; height: 20px; background: #93a3b5; } #menu .row.check input:checked + .sw { background: var(--sun); }
+#menu .row.check input:checked + .sw::after { transform: translateX(20px); background: var(--ink); }
+#menu select, #menu textarea, #menu input:not([type="range"]):not([type="checkbox"]):not([type="file"]) { box-sizing: border-box; max-width: 100%; font: 600 15px/1.2 var(--f-body); color: #fff; background: #0d131b; border: 2px solid #4a5a6e; border-radius: 10px; padding: 8px 10px; }
+#menu .row select { width: 100%; } #menu input::placeholder { color: #93a3b5; }
+#menu .key { min-width: 92px; padding: 8px 10px; font-size: 13px; box-shadow: none; } #menu .key em { color: #93a3b5; } #menu .key.listening { background: var(--sun); color: var(--ink); }
+#menu kbd { background: #fff6dc; color: var(--ink); box-shadow: none; font: 800 12px var(--f-body); padding: 2px 7px; }
+#menu .swatch { border: 3px solid transparent; } #menu .swatch.on { border-color: #fff; }
+#menu .group[data-g="Reset"] h4 { display: none; }
+#menu .cheat-head { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; font: 400 21px/1.15 var(--big); color: #fff6dc; } #menu .cheat-head b { font-weight: 400; }
+#menu .cheat-row { display: flex; align-items: center; gap: 12px; padding: 7px 0; }
+#menu .cheat-row span { flex: 1; min-width: 0; font: 600 15px/1.3 var(--f-body); color: #fff; } #menu .cheat-row small { display: block; font: 500 13px/1.35 var(--f-body); color: var(--cream-dim); }
+#menu .cheat-pill, #menu .cheat-go { flex: none; width: 76px; padding: 9px 0; text-align: center; font-weight: 800; } #menu .cheat-pill:not(.on) { background: #0d131b; color: #b9c6d6; } #menu .cheat-pill.on { background: var(--sun); color: var(--ink); }
+#menu .cheat-reset { width: 100%; padding: 12px; background: #8c2434; } #menu .cheat-reset:hover { background: #a52d40; }
+#menu :focus-visible { outline: 3px solid #fff; outline-offset: -3px; } #menu .menu-body :focus-visible, #menu header :focus-visible { outline-offset: 2px; }
+#menu.devwin .menu-card { box-shadow: 0 0 0 3px var(--sun), 0 18px 50px rgba(0, 0, 0, .5); } #menu.devwin .group .btn { margin: 0 6px 6px 0; }
+#menu.dock .menu-card { width: min(470px, 56vw); grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); } #menu.dock .eyebrow { display: none; } #menu.dock .menu-card h2 { font-size: 24px; } #menu.dock header { flex-wrap: wrap; }
+#menu.dock .tabs { flex-direction: row; overflow: auto hidden; scrollbar-width: none; padding: 8px; }
+@media (max-width: 680px) {
+  #menu { padding: 8px; } #menu .menu-card { height: calc(100dvh - 16px); grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); }
+  #menu .menu-card header { padding: 10px 12px; gap: 8px; } #menu .menu-card h2 { font-size: 25px; } #menu .eyebrow { display: none; } #menu header .btn { padding: 9px 11px; font-size: 14px; } #menu #m-resume { font-size: 18px; } #menu #m-devcode { flex-basis: 66px; } #menu #m-home span { display: none; } #menu.devwin header { flex-wrap: wrap; }
+  #menu .tabs { flex-direction: row; overflow: auto hidden; scrollbar-width: none; padding: 8px; } #menu .tabs::-webkit-scrollbar { display: none; }
+  #menu .menu-body { padding: 16px; scrollbar-gutter: auto; } #menu .row:not(.check):not(.keyrow):not(.col):not(.cl-row) { grid-template-columns: minmax(0, 1fr) minmax(110px, 1fr) 50px; gap: 10px; } #menu .help-grid { grid-template-columns: 1fr; }
+}
+@media (max-height: 500px) and (min-width: 681px) {
+  #menu { padding-block: 8px; } #menu .menu-card { height: calc(100dvh - 16px); } #menu:not(.dock) .menu-card { grid-template-columns: 176px minmax(0, 1fr); }
+  #menu .menu-card header { padding: 8px 10px 8px 18px; } #menu .menu-card h2 { font-size: 25px; } #menu .tabs { padding: 6px; gap: 1px; } #menu .tabs button { padding: 7px 12px; } #menu .menu-body { padding-top: 14px; }
+}
 </style>
 
 
@@ -36406,7 +36369,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.304';   // v1.0.304: riding mowers are a rare find and have no door to open. v1.0.303: a pier, a bait shop that sells rods, worms and fishing licenses, and a fish market that buys your catch. v1.0.302: smaller heads, a waist and slimmer legs, clean collars, belts, hems and prints; new dogs, cats and farm animals. v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.301: new planes, and boats on the island that drive like boats. // v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.295: all the cars modelled anew in one style: pillars and glass, lamps and grilles in the bodywork, deep wheels, lacquer. v1.0.294: God Mode has a Versus game, 2 to 4 teams. // v1.0.293: the lobby and the pictures of the modes. // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
+const VERSION = '1.0.307';   // v1.0.307: a new settings menu in the home screen's look, and the cheats only show after you type "cheats" in it. v1.0.304: riding mowers are a rare find and have no door to open. v1.0.303: a pier, a bait shop that sells rods, worms and fishing licenses, and a fish market that buys your catch. v1.0.302: smaller heads, a waist and slimmer legs, clean collars, belts, hems and prints; new dogs, cats and farm animals. v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.301: new planes, and boats on the island that drive like boats. // v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.295: all the cars modelled anew in one style: pillars and glass, lamps and grilles in the bodywork, deep wheels, lacquer. v1.0.294: God Mode has a Versus game, 2 to 4 teams. // v1.0.293: the lobby and the pictures of the modes. // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -36502,6 +36465,7 @@ class Menu {
     this.dev = false;
     this.tab = 'controls';
     this.typed = '';
+    this.cheats = false;   // v1.0.307 (owner: "the cheat menu needs to be hidden unless you type "cheats" inside the settings menu"): shown until the settings close
     this.selectedSocket = 'main_hand';
     this.padPrev = [];
     try { Object.assign(MOVE, JSON.parse(localStorage.getItem(TUNE_KEY) || '{}')); } catch (_) {}
@@ -36515,6 +36479,7 @@ class Menu {
       if (!this.open || ctx.input.rebinding || !e.key || e.key.length !== 1 || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox')) return;
       this.typed = (this.typed + e.key.toLowerCase()).slice(-9);
       if (this.typed === 'developer') { this.typed = ''; this.setDev(!this.dev); }
+      else if (this.typed.endsWith('cheats')) { this.typed = ''; this.showCheats(); }
     });
     this.padLoop();
   }
@@ -36522,6 +36487,7 @@ class Menu {
   show(on) {
     this.open = on;
     if (!on && this.docked) { this.docked = false; this.root.classList.remove('dock'); if (this.ctx.showcase) this.ctx.showcase(false); }
+    if (!on) { this.cheats = false; this.typed = ''; if (this.tab === 'cheats') this.tab = this.dev ? 'lab' : 'controls'; }
     this.root.hidden = !on;
     this.ctx.state.menuOpen = on;
     if (on) {
@@ -36547,13 +36513,14 @@ class Menu {
 
   // the tabs: a player's settings, or (after typing "developer") the developer window's
   tabList() {
-    if (this.dev) return [['lab', 'Lab tools'], ['outfits', 'Outfits'], ['clothes', 'Basic outfit'], ['character', 'Character'], ['anims', 'Animations'], ['build', '🔨 Building'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['camera', 'Camera'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['skin', 'Skin'], ['help', 'Controls'], ['cheats', 'CHEATS']];
-    const T = [['cheats', 'CHEATS'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['camera', 'Camera'], ['skin', 'Skin'], ['clothes', 'Outfit'], ['help', 'Controls']];
+    if (this.dev) return [['lab', 'Lab tools'], ['outfits', 'Outfits'], ['clothes', 'Basic outfit'], ['character', 'Character'], ['anims', 'Animations'], ['build', '🔨 Building'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['camera', 'Camera'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['skin', 'Skin'], ['help', 'Controls'], ...(this.cheats ? [['cheats', 'Cheats']] : [])];
+    const T = [...(this.cheats ? [['cheats', 'Cheats']] : []), ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['camera', 'Camera & graphics'], ['skin', 'Skin'], ['clothes', 'Outfit'], ['help', 'List of controls']];
     if (this.ctx.net) T.unshift(['multi', 'Multiplayer']);   // v0.7.131: peer-to-peer test games
     // v0.7.125 (owner): "switch character should not be an option in inventory or the menu": you change class only by
     // talking to the Oracle on the tutorial island (later also on the Mainland), so there is no Class tab here
     return T;
   }
+  showCheats() { this.cheats = true; this.tab = 'cheats'; this.build(); this.render(); const t = this.root.querySelector('[data-tab="cheats"]'); if (t) t.focus({ preventScroll: true }); }
   setDev(on) {
     this.dev = on;
     this.d.body.classList.toggle('dev', on);
@@ -36567,10 +36534,10 @@ class Menu {
     this.root.innerHTML = `
       <div class="menu-card" role="dialog" aria-label="${this.dev ? 'Developer window' : 'Settings'}">
         <header>
-          <div><p class="eyebrow">${this.dev ? 'Chocwit Mirk Studios · developer window' : 'GCA V1 · Glitch City Adventure'} · v${VERSION} · ${BUILD_DATE}</p><h2>${this.dev ? 'Developer' : 'Settings'}</h2></div>
-          ${this.dev ? '<button class="btn" id="m-devoff">Close developer window</button>' : '<input id="m-devcode" type="text" placeholder="Code" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Code"><button class="btn" id="m-cheats" type="button">CHEATS</button>'}
+          <div><p class="eyebrow">${this.dev ? 'Chocwit Mirk Studios · v' + VERSION + ' · ' + BUILD_DATE : 'v' + VERSION}</p><h2>${this.dev ? 'Developer' : 'Settings'}</h2></div>
+          ${this.dev ? '<button class="btn" id="m-devoff">Close developer window</button>' : '<input id="m-devcode" type="text" placeholder="Code" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Code">'}
           <button class="btn" id="m-paint" hidden>Leave paintball</button>
-          <button class="btn" id="m-home">Home screen</button>
+          <button class="btn" id="m-home" aria-label="Home screen">Home<span>&nbsp;screen</span></button>
           <button class="btn primary" id="m-resume">Resume</button>
         </header>
         <nav class="tabs" role="tablist">
@@ -36581,12 +36548,11 @@ class Menu {
     this.root.querySelector('#m-resume').onclick = () => this.show(false);
     { const q = this.root.querySelector('#m-paint'); q.hidden = !(window.gcaPaint && gcaPaint.inMatch); q.onclick = () => { this.show(false); gcaPaint.quit(); }; }   // v1.0.276
     { const h = this.root.querySelector('#m-home'), at = window.gcaHome && window.gcaHome.on; h.hidden = !!at; h.onclick = () => window.gcaHome.open(); if (at) this.root.querySelector('#m-resume').textContent = 'Done'; }   // v1.0.121
-    const cheatsBtn = this.root.querySelector('#m-cheats'); if (cheatsBtn) cheatsBtn.onclick = () => { this.tab = 'cheats'; this.render(); };
     const off = this.root.querySelector('#m-devoff'); if (off) off.onclick = () => this.setDev(false);
     // GCA V1 1.0.71 (owner: "make the dev menu accessible on mobile"): a phone or tablet has no keyboard to type "developer" on,
     // so touch screens get a small code box in the settings header; type the word there and the developer window opens
     const code = this.root.querySelector('#m-devcode');
-    if (code) code.oninput = () => { if (code.value.trim().toLowerCase() === 'developer') { code.value = ''; code.blur(); this.setDev(true); } };
+    if (code) code.oninput = () => { const w = code.value.trim().toLowerCase(); if (w === 'developer') { code.value = ''; code.blur(); this.setDev(true); } else if (w === 'cheats') { code.value = ''; code.blur(); this.showCheats(); } };
     this.root.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { this.tab = b.dataset.tab; this.render(); }; });
   }
 
@@ -36674,6 +36640,7 @@ class Menu {
     const S = settings.data;
     const save = () => settings.save();
     this.root.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === this.tab)));
+    { const t = this.root.querySelector('.tabs [aria-selected="true"]'); if (t) t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     let parts = [];
     // outfits and character editing dock to the side so you can see him while you change things
     const dock = this.tab === 'outfits' || this.tab === 'character';
@@ -36788,7 +36755,7 @@ class Menu {
           // v0.7.96 (owner): music while you play, not only on the title screen (on by default)
           this.toggle('s-music-on', 'Music while playing', () => S.musicInGame !== false, (v) => { S.musicInGame = v; save(); }),
           this.slider('s-music', 'Music', 0, 1, 0.05, () => (S.musicVolume != null ? S.musicVolume : 0.2), (v) => { S.musicVolume = v; save(); if (this.ctx.onMusicVolume) this.ctx.onMusicVolume(v); }, ''),
-          this.slider('s-amb', 'Nature sounds (wind, birds, water, rain, under the sea)', 0, 1, 0.05, () => (S.ambienceVolume != null ? S.ambienceVolume : 0.7), (v) => { S.ambienceVolume = v; save(); if (this.ctx.onAmbienceVolume) this.ctx.onAmbienceVolume(v); }, ''),
+          this.slider('s-amb', 'Nature sounds', 0, 1, 0.05, () => (S.ambienceVolume != null ? S.ambienceVolume : 0.7), (v) => { S.ambienceVolume = v; save(); if (this.ctx.onAmbienceVolume) this.ctx.onAmbienceVolume(v); }, ''),
           this.slider('s-voice', 'NPC voices', 0, 1, 0.05, () => (S.voiceVolume != null ? S.voiceVolume : 1), (v) => { S.voiceVolume = v; save(); if (this.ctx.onVoiceVolume) this.ctx.onVoiceVolume(v); }, ''),
           this.slider('s-caller', 'Match announcer', 0, 1, 0.05, () => (S.announcerVolume != null ? S.announcerVolume : 1), (v) => { S.announcerVolume = v; save(); if (this.ctx.onAnnouncerVolume) this.ctx.onAnnouncerVolume(v); }, ''),   // v1.0.174
         ]),
@@ -36821,7 +36788,7 @@ class Menu {
       parts = [{ html: `<div class="group"><h4>Outfit</h4>
           <p class="note">Your basic human outfit. Sew each piece from fiber (pull it from bushes) on your <b>Home Island</b>, then pick its colour. You have <b>${fiber}</b> fiber${home ? '' : ' — go home to sew'}. A class outfit is worn instead of these.</p>
           ${rows}
-          ${any ? `<label class="row"><span>Wear my clothes</span><input type="checkbox" id="cl-wear" ${W.wear !== false ? 'checked' : ''}></label>` : ''}
+          ${any ? `<label class="row check"><span>Wear my clothes</span><input type="checkbox" id="cl-wear" ${W.wear !== false ? 'checked' : ''}><i class="sw"></i></label>` : ''}
           <p class="note">Coming later, as in Tibia: more outfits for each class (Knight, Paladin, Sorcerer, Druid…) and their add-ons, earned through quests.</p></div>`,
         bind: () => {
           this.root.querySelectorAll('[data-sew]').forEach((b) => { b.onclick = () => { C.sew(b.dataset.sew); this.render(); }; });
@@ -37141,7 +37108,7 @@ class Menu {
     const scroll = body.scrollTop;
     body.innerHTML = parts.map((p) => p.html).join('');
     parts.forEach((p) => p.bind && p.bind());
-    body.scrollTop = scroll;
+    body.scrollTop = this.bodyTab === this.tab ? scroll : 0; this.bodyTab = this.tab;   // a new page starts at its top
   }
 
   // controller navigation + live stick view
@@ -37157,10 +37124,20 @@ class Menu {
       const focusables = [...this.root.querySelectorAll('button, input, select')].filter((x) => !x.hidden && x.offsetParent);
       const i = focusables.indexOf(this.d.activeElement);
       const move = (d) => { const n = focusables[Math.max(0, Math.min(focusables.length - 1, i + d))]; n && n.focus(); n && n.scrollIntoView({ block: 'nearest' }); };
-      if (e(13)) move(1);
-      if (e(12)) move(-1);
+      // v1.0.307: the pages are a list down the side: up / down picks one, right goes into it, left comes back to the list
+      const nav = this.root.querySelector('.tabs'), side = getComputedStyle(nav).flexDirection === 'column', at = this.d.activeElement, body = this.root.querySelector('#m-body');
+      const inNav = side && nav.contains(at), inBody = side && body.contains(at), sel = () => { const t = nav.querySelector('[aria-selected="true"]'); t && t.focus(); };
+      const inside = () => { const n = focusables.find((x) => body.contains(x)); n && n.focus(); };
+      if (inNav && (e(12) || e(13))) {
+        const tabs = this.tabList().map(([id]) => id), n = tabs.indexOf(at.dataset.tab) + (e(13) ? 1 : -1);
+        if (n < 0) this.root.querySelector('#m-resume').focus(); else if (n < tabs.length) { this.tab = tabs[n]; this.render(); sel(); }
+      } else if (inBody && e(12) && focusables[i - 1] && !body.contains(focusables[i - 1])) sel();
+      else if (side && !inNav && !inBody && e(13) && nav.contains(focusables[i + 1])) sel();
+      else { if (e(13)) move(1); if (e(12)) move(-1); }
       const el = this.d.activeElement;
-      if ((e(14) || e(15)) && el) {
+      if (inNav) { if (e(15)) inside(); }
+      else if (inBody && e(14) && el.type !== 'range' && el.tagName !== 'SELECT') sel();
+      else if ((e(14) || e(15)) && el) {
         const dir = e(15) ? 1 : -1;
         if (el.type === 'range') { el.stepUp ? (dir > 0 ? el.stepUp() : el.stepDown()) : 0; el.dispatchEvent(new Event('input')); }
         else if (el.tagName === 'SELECT') { el.selectedIndex = Math.max(0, Math.min(el.options.length - 1, el.selectedIndex + dir)); el.dispatchEvent(new Event('change')); }
