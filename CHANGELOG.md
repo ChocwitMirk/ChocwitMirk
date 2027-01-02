@@ -1,4 +1,4 @@
-## 2027-01-01 21:20 ET · Claude · GCA V1 v1.0.304: walls and roofs no longer flash
+## 2027-01-01 21:20 ET · Claude · GCA V1 v1.0.306: walls and roofs no longer flash
 3: "some of the buildings flash and look odd with their textures when you walk close to them"
 - **City:** on the bank, hospital, jail, bowling alley, Hip Hugger, Shred Shack and the three towers, the edge of the roof lay in exactly the same place as the wall, so a band under the roof flickered. The roof now ends 2 cm inside the wall. Same kind of fix for the jail's inside, the police station's door frame, the tunnel mouths, the skatepark's rails, the bowling lanes and the car parks.
 - **Match maps:** walls there are as thin as paper, with one picture for the outside and one for the inside in the same place, and the wrong one showed through. Now the side that faces you always wins. 19 of the 20 maps had such walls. Also the lawn of The Back Yard and some wall panels in the Rosewood Theater.

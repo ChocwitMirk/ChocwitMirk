@@ -1,4 +1,4 @@
-// v1.0.304: finds the walls and floors of a match map that lie in exactly the same place as another one, so the game can draw them in a fixed order
+// v1.0.306: finds the walls and floors of a match map that lie in exactly the same place as another one, so the game can draw them in a fixed order
 // (gcaLayers in index.html). Without it the graphics card picks another winner for every spot and every step: the textures flash.
 //   node tools/make-map-layers.mjs assets/maps/nuketown.glb ...   writes assets/maps/nuketown.layers.json beside it
 // needs: npm i @gltf-transform/core @gltf-transform/extensions meshoptimizer. Run it again after remaking a map's GLB (it names triangle numbers).
