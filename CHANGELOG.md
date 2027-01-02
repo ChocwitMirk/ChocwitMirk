@@ -9,7 +9,7 @@ Seven jobs. No new rules, prices or balance.
 - **A first Windows app** to try, source only, in `tools/looting-legends-app`: single player, or a server's address. 318 MB to download. Nothing is published (M55, [1609](https://github.com/ChocwitMirk/ChocwitMirk/pull/1609)).
 - CM's server still has 0.0.252 and was not touched.
 - Files: `games/looting-legends-playtest/index.html`, `games/looting-legends-playtest/lib/`, `server/src/`, `server/test/`, `server/*.md`, `server/handoff/M51.md`, `M53.md` to `M55.md`, `M57.md`, `M60.md`, `M64.md`, `server/tools/one-of-each.mjs`, `games/looting-legends-playtest/assets/`, `tools/looting-legends-app/`, versions, `TASKS.md`, `HANDOVER.md`.
-- Checked: @@CHECKED@@
+- Checked: 1658 of 1658 server tests, old saves 42 of 42, first visit 3 of 3, `unknown-names.mjs` nothing. Each job was also tried by itself, see its note.
 - Not checked: real Steam (only a pretend one), the app on Windows, CM's server.
 - Rollback revision: `a8a60333`. Branch `claude/looting-legends-v0.7.565`.
 
