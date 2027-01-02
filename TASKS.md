@@ -747,7 +747,7 @@ None waits for an answer from CM, and nobody else has them. M58 to M60 help with
 | M61 | **Words.** The facts a store page asks for, as a draft in `server/handoff/`: what a PC needs at least and better (from [L237](server/handoff/L237.md) and [L266](server/handoff/L266.md)), controller, languages, alone or online, whether it needs an account, what is saved where. Only what is true today, and mark what nobody has measured. Nothing is sent to Steam | next |
 | M62 | **Play.** The Mages' Guild from the first seal to the last as a Sorcerer, and as a Druid on a phone-sized page: can it be found, done and paid, and is the mana potion 25 afterwards for both? Also with an old save that already has some seals, which [L190](server/handoff/L190.md) left out | next |
 | M63 | **Play.** Changing class at odd moments, which [F205](server/handoff/F205.md) left out: while buying and selling, with a quest ready to be paid, while riding, beside a friend's open door, right before dying. One blessing covers all classes now (P14): is it used up once, and does the game say so? | next |
-| M64 | **Code.** Standing under somebody's big hat, the camera looks through it from inside (Brokk's training yard, seen in M44). Leave the hat out of the picture then, as [L239](server/handoff/L239.md) did with the crowns of trees | claimed, Tim |
+| M64 | **Code.** Standing under somebody's big hat, the camera looks through it from inside (Brokk's training yard, seen in M44). Leave the hat out of the picture then, as [L239](server/handoff/L239.md) did with the crowns of trees | handed in, [1610](https://github.com/ChocwitMirk/ChocwitMirk/pull/1610), waits for a merge |
 
 ### Tim: six jobs from January 2, 2027
 
