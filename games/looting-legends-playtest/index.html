@@ -9563,6 +9563,7 @@ class Controller {
       if (g.h > prevY && this.lowRoof(prevY, g.h)) g = { ...g, h: prevY };   // (not even a hair higher where you stood)
       if (this.pos.x === sx0) this.vel.x = 0;
       if (this.pos.z === sz0) this.vel.z = 0;
+      if (this.pos.x === sx0 && this.pos.z === sz0 && mag > 0.1) this.slipDown();
     }
     // v0.7.280: in a swim zone, deep water holds you up: the surface you stand on is the water, SWIM.float under its top
     let swimNow = false;
@@ -9609,6 +9610,11 @@ class Controller {
       if (this.pos.y > this.apexY) this.apexY = this.pos.y;
       if (wasGrounded && !this.jumping) { this.apexY = this.pos.y; this.events.push({ type: 'leave' }); }
     }
+
+    // M38: where a cave's wall bends over into its roof it pushes you aside by next to nothing, so you could walk or jump up it into the rock. Near the sea's
+    // level the water then lifted you (see inCave), up through the roof onto the land. A step that would take your middle or your head into rock isn't taken:
+    // you slide along, or stay
+    const outOfRock = () => w.caves && this.keepOutOfRock(sx0, prevY, sz0); outOfRock();
 
     // v0.7.354: standing or swimming in the water and pushing into a bank you can't walk up: climb out (CLIMB_OUT)
     if (mag > 0.5 && !this.dodge && this.grounded && this.climbBlocked(mx / mag, mz / mag, sx0, sz0, dt)) {
@@ -9659,7 +9665,7 @@ class Controller {
           this.pos.x = sx0; this.pos.z = sz0; this.vel.x = 0; this.vel.z = 0;
           y = inRock() ? top() : this.pos.y;
         }
-        if (y > this.pos.y && y - this.pos.y <= t.stepHeight) { this.pos.y = y; if (this.vel.y < 0) this.vel.y = 0; this.unclipped = (this.unclipped || 0) + 1; }
+        if (y > this.pos.y && y - this.pos.y <= t.stepHeight) { this.pos.y = y; if (this.vel.y < 0) this.vel.y = 0; this.unclipped = (this.unclipped || 0) + 1; outOfRock(); }
       }
     }
 
@@ -9709,8 +9715,7 @@ class Controller {
   climbBlocked(ux, uz, sx0, sz0, dt) {
     const w = this.world;
     const wl = this.waterHere();
-    const inWater = w.terrain && w.terrain.heights && wl !== undefined && this.pos.y < wl + CLIMB_OUT.shore && !this.below() &&
-      !(w.caves && w.caves.under && w.caves.under(this.pos.x, this.pos.y + 0.9, this.pos.z));
+    const inWater = w.terrain && w.terrain.heights && wl !== undefined && this.pos.y < wl + CLIMB_OUT.shore && !this.below() && !this.inCave();
     const along = (this.pos.x - sx0) * ux + (this.pos.z - sz0) * uz;   // how far you got the way you're pushing
     if (!inWater || this.pos.y > wl + 0.2) this.trapT = 0;   // on dry ground near sea level it's only a wall (all of the Mainland is): never through it
     if (!inWater || along > this.t.walkSpeed * 0.35 * dt) { this.climbPush = 0; return false; }
@@ -9973,14 +9978,43 @@ class Controller {
   // v0.7.125: the water where you stand: in a World Editor cave only its cave water, under other ground (cellars) none
   waterHere() {
     const w = this.world; if (!w.waterAt) return undefined;
-    if (w.caves && w.caves.under(this.pos.x, this.pos.y + 0.9, this.pos.z)) return w.caves.waterAt(this.pos.x, this.pos.z);
+    if (this.inCave()) return w.caves.waterAt(this.pos.x, this.pos.z);
     return this.below() ? undefined : w.waterAt(this.pos.x, this.pos.z);
   }
+  /** M38: in a dug-out cave? Your feet count as well: with your middle at a slanting wall you were "out on the land", and below the sea's level that meant swimming */
+  inCave() { const C = this.world.caves, P = this.pos; return !!(C && C.under) && (C.under(P.x, P.y + 0.9, P.z) || C.under(P.x, P.y + 0.2, P.z)); }
   below() { const w = this.world; return !!(w.isUnder && w.isUnder(this.pos.x, this.pos.z, this.pos.y + 0.5)); }
 
+  /** M38: would the middle or the head of a body with its feet here be in the rock round a cave? (not at a mouth, and not out on the land: nothing is solid there) */
+  inCaveRock(x, y, z) {
+    const w = this.world, C = w.caves; if (!C || w.levels || !C.inBox || !C.inBox(x, z) || !C.solid) return false;
+    return C.solid(x, y + 0.9, z) || C.solid(x, y + this.t.height - 0.1, z);
+  }
+  /** M38: back out of that rock, when this step (from x0, y0, z0) took you into it: along one side, or to where you were */
+  keepOutOfRock(x0, y0, z0) {
+    const P = this.pos, { x, y, z } = P, C = this.world.caves; if (!this.inCaveRock(x, y, z) || this.inCaveRock(x0, y0, z0)) return;
+    const low = this.grounded ? y0 : Math.min(y, y0), at = [[x, low, z0], [x0, low, z], [x0, low, z0]].find(([X, Y, Z]) => !this.inCaveRock(X, Y, Z) && !C.solid(X, Y + 0.02, Z)) || [x0, y0, z0];
+    [P.x, P.y, P.z] = at;
+    if (P.x === x0) this.vel.x = 0;
+    if (P.z === z0) this.vel.z = 0;
+    if (this.vel.y > 0) this.vel.y = 0;
+    if (P.x === x0 && P.z === z0) this.slipDown();
+  }
+  /** M38: stopped at the edge of such a shelf you could be held on its slope, pushed by the wall on one side and stopped by the roof on the other: you slip a hand's breadth down it */
+  slipDown() {
+    const P = this.pos, C = this.world.caves; if (!C || !C.inBox || !C.inBox(P.x, P.z) || !C.under(P.x, P.y + 0.9, P.z)) return;
+    let low = P.y - 0.03, to = null;
+    for (let k = 0; k < 8; k++) {
+      const x = P.x + Math.sin(k * TAU / 8) * 0.1, z = P.z + Math.cos(k * TAU / 8) * 0.1, h = C.floorBelow(x, z, P.y + 0.1, 2);
+      if (h > -Infinity && h < low && !this.inCaveRock(x, P.y, z)) { low = h; to = [x, z]; }
+    }
+    if (to) [P.x, P.z] = to;
+  }
   /** L142: is there something over you here that your head was still under at height y0, and would be in at y1? */
   lowRoof(y0, y1) {
     const { t, world: w } = this, top = t.height - 0.02;
+    const C = w.caves, { x, z } = this.pos;      // M38: the same for the rock over a cave: its walls end in shelves that close in on the roof
+    if (C && C.solid && C.inBox(x, z) && C.under(x, y0 + 0.9, z) && C.solid(x, y1 + top, z) && !C.solid(x, y0 + top, z)) return true;
     return (w.near ? w.near(this.pos.x, this.pos.z) : w.boxes).some((b) => b.tag !== 'ceiling' && b.min[1] >= y0 + top && b.min[1] < y1 + top && this.overlapsXZ(b, t.radius));
   }
 
