@@ -58984,8 +58984,7 @@ const CSS = `
 #home .ol .pw{position:relative;display:block}
 #home .ol .pw input{padding-right:64px}
 #home .ol .pw button{position:absolute;right:3px;top:3px;bottom:3px;min-width:54px;padding:0 8px;border:0;border-radius:3px;background:#2c3039;color:#ffe08a;font:700 13px Nunito,system-ui,sans-serif;cursor:pointer}
-#home .ol .via{margin:0}#home .ol .via[hidden]{display:none}
-#home .ol .via button{width:100%;min-height:40px;border:0;border-radius:4px;background:#1b2838;box-shadow:inset 0 0 0 1px #66c0f455;color:#e4f1fb;font:700 15px Nunito,system-ui,sans-serif;cursor:pointer}body.touch #home .ol .via button{min-height:44px}
+#home .ol .via[hidden]{display:none}
 #home .ol .err{min-height:20px;margin:0;color:#ffa08a;font-size:16px;text-align:center}
 #home .ol .err.ok{color:#a8e08a}
 #home .ol .small{font-size:14.5px;margin:0;opacity:.85}
@@ -59061,7 +59060,7 @@ class OnlineLogin {
   open() { if (this.s) this.characters(); else this.login(); }
   close() { if (this.busy) return; this.view = ''; this.box.classList.remove('ol'); this.o.setButtons([]); this.o.shut(); }
 
-  _remember(s) { this.s = s; try { if (s) sessionStorage.setItem(KEY, JSON.stringify(s)); else sessionStorage.removeItem(KEY); } catch (_) { /* no tab storage */ } }
+  _remember(s) { this.s = s; if (!s) this.proof = null; try { if (s) sessionStorage.setItem(KEY, JSON.stringify(s)); else sessionStorage.removeItem(KEY); } catch (_) { /* no tab storage */ } }
   _show(view, html, back) {
     this.view = view; this.back = back; this.box.classList.add('ol'); this.box.dataset.view = view; this.box.innerHTML = html; this.box.scrollTop = 0; this.o.open();
     this.o.setButtons([...this.box.querySelectorAll('.row button')]);
@@ -59085,7 +59084,7 @@ class OnlineLogin {
     let after = null;
     try { after = await fn(); } catch (e) {
       if (e.code === 'bad_token') { this._remember(null); after = () => { this.login(); this._say('Please log in again.'); }; }
-      else after = () => { this._say(e.message || String(e)); this._again(e.code); if (e.code === 'old_version') this.net.lost(e.message, e.code); };   // L67: with a button to reload
+      else after = e.onward || (() => { this._say(e.message || String(e)); this._again(e.code); if (e.code === 'old_version') this.net.lost(e.message, e.code); });   // L67: with a button to reload
     } finally { this.busy = false; L.forEach((b) => { b.disabled = false; }); }
     if (after) after();
   }
@@ -59140,8 +59139,7 @@ class OnlineLogin {
       <label>Password<input name="password" type="password" maxlength="72" autocomplete="current-password" required ${name ? 'data-first' : ''}></label>${this._join(typed.join)}
       <p class="err" role="alert"></p>
       <p class="small" data-lost hidden>New here? Press Create Account. Forgot your name or password? Tell whoever runs the server what your character is called: they can give you a new password.</p>
-      <p class="via"${this._steamHere() ? '' : ' hidden'}><button data-go="steam">Sign in through Steam</button></p>
-      <div class="row"><button type="submit">Log In</button><button data-go="register">Create Account</button><button data-go="close">Back</button></div></form>`);
+      <div class="row"><button type="submit">Log In</button><button data-go="steam" class="via"${this._steamHere() ? '' : ' hidden'}>Sign in through Steam</button><button data-go="register">Create Account</button><button data-go="close">Back</button></div></form>`);
     this._info();
   }
 
@@ -59301,8 +59299,12 @@ class OnlineLogin {
     });
   }
 
-  /** the password, or what Steam said in its place. That counts once */
-  _who(f) { const proof = this.proof; this.proof = null; return proof ? { proof } : { password: f.elements.password.value }; }
+  /** What needs the password: send(the password, or what Steam said in its place). Steam's word counts once and for five minutes: when it has run out, on to Steam again */
+  async _sure(f, send, again) {
+    if (!this.proof) return send({ password: f.elements.password.value });
+    try { const r = await send({ proof: this.proof }); this.proof = null; return r; }
+    catch (e) { if (e.code !== 'bad_login') throw e; this.proof = null; throw Object.assign(e, { onward: () => { again(); this._say(e.message); } }); }
+  }
 
   // ---------- a new password (v0.7.424)
   passwd() {
@@ -59319,7 +59321,7 @@ class OnlineLogin {
     const v = f.elements, newPassword = v.fresh.value;
     if (newPassword !== v.again.value) { this._say('The two new passwords are not the same.'); return; }
     return this._do('Changing your password…', async () => {
-      const r = await this.net.api('POST', '/api/password', { ...this._who(f), newPassword }, this.s.token), first = this.s.noPassword;
+      const r = await this._sure(f, (who) => this.net.api('POST', '/api/password', { ...who, newPassword }, this.s.token), () => this.passwd()), first = this.s.noPassword;
       this._remember({ ...this.s, token: r.token, noPassword: false });
       return () => this._list(first ? 'Your password is set.' : 'Your password was changed.');
     });
@@ -59337,7 +59339,7 @@ class OnlineLogin {
   do_remove(f) {
     const c = this.chars.find((x) => x.id === this.pick);
     return this._do('Deleting…', async () => {
-      await this.net.api('DELETE', '/api/characters/' + encodeURIComponent(c.id), this._who(f), this.s.token);
+      await this._sure(f, (who) => this.net.api('DELETE', '/api/characters/' + encodeURIComponent(c.id), who, this.s.token), () => this.remove());
       this.chars = this.chars.filter((x) => x !== c);
       return () => (this.chars.length ? this._list(c.name + ' was deleted.') : this.create());
     });
