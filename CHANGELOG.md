@@ -1,3 +1,13 @@
+## 2027-01-01 23:45 ET · Claude · It's Just a Dream: new furniture all through Marigold House
+Author: "go ahead and post the game live to the site" (1 January 11:43 pm).
+
+- **Seventeen pieces of furniture remade:** beds with crochet blankets, armchairs, wheelchairs, walking frames, the telly, the piano, cookers, sinks, radiators, wardrobes, lamps, plants, tables, the cup trolley, drip stands and the cooking pot. Same sizes, same places.
+- The long hallway past the double doors has a handrail, like the other halls.
+- Story, words and sounds are unchanged.
+- Files: `games/its-just-a-dream/js/` (new: `made.js`; changed: `props.js`, `props2.js`, `stages.js`) and its `AGENTS.md`.
+- Checked headless: the whole game played by script to the credits with no errors and no overlapping words, usable things tried, memory flat on restarts. About 6 to 23% more detail to draw in a room. Not checked: on the author's PC, a real phone or controller.
+- Rollback revision: `9ceeab8a`. Branch `claude/furniture`.
+
 ## 2027-01-01 21:56 ET · Claude · It's Just a Dream: three flashes, tidier words, a real Christmas tree
 Author's yes, 1 January 9:56 pm.
 
