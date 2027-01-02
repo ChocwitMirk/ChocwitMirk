@@ -1,3 +1,12 @@
+## 2027-01-01 21:20 ET · Claude · GCA V1 v1.0.307: no body under you when you swim in first person
+CM: "The body of your character shouldnt be seen when swimming if youre in first person because right now you see you back below you"
+- **Swimming in first person** shows only the water. The swim stroke lies flat right under the camera, so you were looking at your own back.
+- Third person, and looking down at yourself on land, are as before. Friends online still see you swim.
+- How: `gcaSwim.unseen()` hides `hero.model` while you swim and the head is hidden.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless (software graphics): treading water and swimming forward looking down and level, switching to third person and back, back on land, dying in the water, no page errors. Not tested: a real phone or controller, online.
+- Built on v1.0.306. Rollback revision: `833c7ba` (v1.0.306). Branch `claude/gca-v1.0.305-swim-first-person`.
+
 ## 2027-01-01 21:20 ET · Claude · GCA V1 v1.0.306: walls and roofs no longer flash
 3: "some of the buildings flash and look odd with their textures when you walk close to them"
 - **City:** on the bank, hospital, jail, bowling alley, Hip Hugger, Shred Shack and the three towers, the edge of the roof lay in exactly the same place as the wall, so a band under the roof flickered. The roof now ends 2 cm inside the wall. Same kind of fix for the jail's inside, the police station's door frame, the tunnel mouths, the skatepark's rails, the bowling lanes and the car parks.
