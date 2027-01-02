@@ -5392,7 +5392,7 @@ class CharacterView {
   }
 
   stripRootMotion(clip) {
-    clip.tracks = clip.tracks.filter((t) => t.name !== 'spine005.scale');   // v1.0.137: always 1 in the files; it would undo the smaller head
+    clip.tracks = clip.tracks.filter((t) => !/^spine005\.(scale|position)$/.test(t.name));   // v1.0.137: always 1 in the files; it would undo the smaller head
     const tr = clip.tracks.find((t) => t.name === `${this.rootBoneName}.position`);
     if (!tr) return;
     const v = tr.values, n = v.length / 3;
@@ -5807,7 +5807,7 @@ class CharacterView {
     // animated value changes, so re-applying the arm/chest tweaks with no time passing
     // would stack them every frame and the arms would drift.
     if (!(dt > 0)) {
-      if (this.headBone) this.headBone.scale.setScalar(s.hideHead || this.headGone ? 0.0001 : gcaBody.HEAD);
+      gcaBody.head(this.headBone, !(s.hideHead || this.headGone));
       return;
     }
     // v1.0.249 (owner: "when players are downed and crawling around their heads are rolling backwards"): the head and chest
@@ -5841,7 +5841,7 @@ class CharacterView {
     // first person: hide the head so the camera never sees the inside of it
     if (this.headBone) {
       const hide = !!s.hideHead;
-      this.headBone.scale.setScalar(hide || this.headGone ? 0.0001 : gcaBody.HEAD);
+      gcaBody.head(this.headBone, !(hide || this.headGone));
       this.headHidden = hide;
     }
   }
@@ -5907,6 +5907,7 @@ class Appearance {
       for (let k = 0; k < 4; k++) s += W.getComponent(i, k) * (bones[J.getComponent(i, k)] || 0);
       m[i] = s;
     }
+    if (mesh.material && !mesh.userData.outfit) { const P = g.attributes.position; for (let i = 0; i < n; i++) { const y = P.getY(i); if (y > .98) m[i] *= 1 - .7 * Math.min(1, (y - .98) / .03) * Math.min(1, Math.max(0, (.2 - Math.hypot(P.getX(i), P.getZ(i))) / .04)); } }   // v1.0.313: the neck grows by itself (set())
     g.setAttribute('fatMask', new THREE.BufferAttribute(m, 1));
     // push direction: normals averaged over vertices that share a position, so seams don't open up
     const P = g.attributes.position, N = g.attributes.normal, dir = new Float32Array(n * 3), sum = new Map(), keys = new Array(n);
@@ -5933,12 +5934,12 @@ class Appearance {
       mat.onBeforeCompile = (sh, r) => {
         if (prev) prev(sh, r);
         sh.uniforms.uFat = u.uFat;
-        sh.vertexShader = 'attribute float fatMask;\nattribute vec3 fatDir;\nuniform float uFat;\n' + (isBody ? 'attribute float tuck;\nattribute float under;\nattribute float under2;\nvarying float vUnder;\nvarying float vUnder2;\nvarying float vNeckY;\n' : '') + sh.vertexShader.replace(
+        sh.vertexShader = 'attribute float fatMask;\nattribute vec3 fatDir;\nuniform float uFat;\n' + (isBody ? 'attribute float tuck;\nattribute float under;\nattribute float under2;\nvarying float vUnder;\nvarying float vUnder2;\nvarying float vNeckY;\nvarying vec3 vBp;\n' : '') + sh.vertexShader.replace(
           '#include <begin_vertex>',
-          '#include <begin_vertex>\n\ttransformed += fatDir * ( uFat * fatMask );' + (isBody ? '\n\ttransformed -= fatDir * tuck;\n\tvUnder = under;\n\tvUnder2 = under2;\n\tvNeckY = position.y;' : ''));
+          '#include <begin_vertex>\n\ttransformed += fatDir * ( uFat * fatMask );' + (isBody ? '\n\ttransformed -= fatDir * tuck;\n\tvUnder = under;\n\tvUnder2 = under2;\n\tvNeckY = position.y;\n\tvBp = position;' : ''));
         if (isBody) {
           sh.uniforms.uSkin = u.uSkin; sh.uniforms.uSkinOn = u.uSkinOn; sh.uniforms.uUnder = u.uUnder; sh.uniforms.uUnder2 = u.uUnder2;
-          sh.fragmentShader = 'uniform vec3 uSkin;\nuniform float uSkinOn;\nuniform vec3 uUnder;\nuniform vec3 uUnder2;\nvarying float vUnder;\nvarying float vUnder2;\nvarying float vNeckY;\n' + sh.fragmentShader.replace(
+          sh.fragmentShader = 'uniform vec3 uSkin;\nuniform float uSkinOn;\nuniform vec3 uUnder;\nuniform vec3 uUnder2;\nvarying float vUnder;\nvarying float vUnder2;\nvarying float vNeckY;\n' + gcaBody.RELIEF + sh.fragmentShader.replace(
             '#include <map_fragment>',
             `#include <map_fragment>
             {
@@ -5946,12 +5947,15 @@ class Appearance {
               float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
               float d = length( c / max( l, 1e-4 ) - vec3( ${SKIN_CHROMA.x}, ${SKIN_CHROMA.y}, ${SKIN_CHROMA.z} ) );
               float m = ( 1.0 - smoothstep( 0.15, 0.35, d ) ) * smoothstep( 0.03, 0.08, l ) * uSkinOn;
-              { float nk = step( 0.9, vNeckY ) * step( vNeckY, 1.045 ) * ( uSkinOn - m ); l = mix( l, ${SKIN_LUM.toFixed(4)}, nk ); m += nk; }   // v1.0.302: bright scratches in the picture of the skin, on the neck
+              { float nb = smoothstep( .67, .72, vNeckY ) * step( vNeckY, 1.045 ) * uSkinOn; l = mix( l, ${SKIN_LUM.toFixed(4)}, nb ); m = max( m, nb ); bdEven = m; }   // v1.0.302: bright scratches in the picture of the skin, on the neck and the chest
               diffuseColor.rgb = mix( c, uSkin * ( l / ${SKIN_LUM.toFixed(4)} ), m );
+              bdHi = bdRelief( vBp ) * ( 1. - clamp( vUnder + vUnder2, 0., 1. ) ); { float ao = clamp( bdAo, 0., 1. ) * ( 1. - clamp( vUnder + vUnder2, 0., 1. ) ); diffuseColor.rgb *= clamp( 1. + bdHi * 6., .92, 1.04 ) * pow( vec3( .5, .33, .26 ), vec3( ao ) ); }   // v1.0.313
               // undergarment painted on by the worn outfit (keeps the body's shading)
               diffuseColor.rgb = mix( diffuseColor.rgb, uUnder * clamp( l / ${SKIN_LUM.toFixed(4)}, 0.55, 1.1 ), clamp( vUnder, 0.0, 1.0 ) );
               diffuseColor.rgb = mix( diffuseColor.rgb, uUnder2 * clamp( l / ${SKIN_LUM.toFixed(4)}, 0.55, 1.1 ), clamp( vUnder2, 0.0, 1.0 ) );
             }`);
+          sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = mix( roughnessFactor, .49, bdEven );').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n\tmetalnessFactor *= 1. - bdEven;')   // v1.0.313: the seams in the skin's pictures showed as scratches
+            .replace('#include <normal_fragment_maps>', 'vec3 bdN = normal;\n#include <normal_fragment_maps>\n\tnormal = normalize( mix( normal, bdN, bdEven ) );\n' + gcaBody.BUMP('bdHi', 'vBp', '1.'));
           window.gcaInk.shader(sh, u);   // v1.0.140
         }
       };
@@ -5981,7 +5985,7 @@ class Appearance {
     this.u.uFat.value = (v.build >= 0 ? v.build * FAT_MAX : v.build * THIN_MAX) / v.height;
     this.u.uSkin.value.set(v.skin);
     this.u.uSkinOn.value = v.skin.toLowerCase() === APPEARANCE_DEFAULTS.skin ? 0 : 1;
-    if (model) model.scale.setScalar(v.height);
+    if (model) { model.scale.setScalar(v.height); }
     return v;
   }
 }
@@ -6040,10 +6044,34 @@ float clAA( float d ) { return max( fwidth( d ), 1e-5 ); }
 float clLine( float d, float w ) { float a = clAA( d ); return ( 1. - smoothstep( w - a, w + a, abs( d ) ) ) * min( 1., w * 2.5 / a ); }
 float clIn( float d ) { float a = clAA( d ); return smoothstep( -a, a, d ); }
 float clBox( vec2 p, vec2 b, float r ) { vec2 q = abs( p ) - b + r; return r - length( max( q, 0. ) ) - min( max( q.x, q.y ), 0. ); }
-float clCrew( vec3 p ) { float b = clamp( .5 - p.z * 12., 0., 1. ); return .957 + .032 * b + pow( min( abs( p.x ), .2 ) / .13, 2.6 ) * .085 - p.y; }   // a crew neckline, as crew() in the wardrobe
+float clCrew( vec3 p ) { float b = clamp( .5 - p.z * 12., 0., 1. ); return .978 + .022 * b + pow( min( abs( p.x ), .2 ) / .13, 2.6 ) * .085 - p.y; }   // a crew neckline, as crew() in the wardrobe
+float clFo;
+float clWave( float a ) { a = .5 + .5 * sin( a ); return a * a * ( 3. - 2. * a ) - .5; }
+// v1.0.313: the folds cloth falls into: where it hangs over the belt, at elbows, armpits and knees, and stacked on the shoes. Height in metres
+float clFold( vec3 p, bool arm, bool top ) {
+  float x = abs( p.x ), y = p.y, z = p.z, h = 0., sd = p.x < 0. ? 1.7 : 0., w = .35 * sin( p.x * 31. + y * 23. + 1.3 ) + .3 * sin( z * 37. - y * 17. + sd );
+  if ( arm ) {
+    float a = atan( y - .9495, z + .0135 ), in1 = .55 + .45 * cos( a + .5 );
+    h += .0075 * clWave( x * 205. + 1.1 * sin( a * 2. + sd ) + w * 2. ) * exp( - pow( ( x - .395 ) / .052, 2. ) ) * in1;
+    h += .0025 * clWave( x * 130. + 1.6 * sin( a + sd ) + w * 2. ) * smoothstep( .24, .27, x ) * ( 1. - smoothstep( .3, .35, x ) ) * ( .4 + .6 * in1 );
+    h += .0045 * clWave( x * 250. + sin( a * 2. ) + w * 2. ) * smoothstep( .46, .5, x );
+  } else if ( top ) {
+    float s = atan( p.x, z + .014 ), sl = 1. - smoothstep( .05, .1, abs( y - .75 ) );
+    h += .007 * clWave( y * 165. + 1.5 * sin( s * 2. + .7 ) + .9 * sin( s * 5. + 2. ) + w * 2. ) * smoothstep( .7, .725, y ) * ( 1. - smoothstep( .755, .81, y ) ) * ( .35 + .65 * smoothstep( .06, .14, x ) );
+    float q = length( vec2( x - .2, y - .9 ) ), d = atan( .9 - y, .21 - x );   // pulled from the armpit
+    h += .0055 * clWave( d * 9. + w * 2.5 + sd ) * smoothstep( .035, .07, q ) * ( 1. - smoothstep( .08, .14, q ) ) * ( 1. - smoothstep( .925, .96, y ) ) * smoothstep( -.5, 0., .9 - y + 2. * ( .215 - x ) );
+  } else {
+    float l = x - .0924 - .1 * clamp( ( .545 - y ) / .417, 0., 1. ), a = atan( l, z ), bk = .6 - .4 * cos( a );
+    h += .0075 * clWave( y * 190. + 1.2 * sin( a * 2. + sd ) + w * 2. ) * exp( - pow( ( y - .345 ) / .045, 2. ) ) * bk;
+    h += .0085 * clWave( y * 205. + 1.5 * sin( a + sd * 2. ) + .7 * sin( a * 3. + 1. ) + w * 2. ) * ( 1. - smoothstep( .15, .215, y ) ) * smoothstep( .085, .11, y );
+    float q = length( vec2( x - .015, y - .525 ) ), d = atan( y - .525, x );   // whiskers from the crotch to the hips
+    h += .0052 * clWave( d * 7.5 + w * 3.4 + sd * 1.3 ) * smoothstep( .04, .085, q ) * ( 1. - smoothstep( .1, .17, q ) ) * smoothstep( -.5, -.1, d ) * ( 1. - smoothstep( .7, 1.15, d ) );
+  }
+  return h;
+}
 float clRib( float a, float n ) { float s = a * n; return ( .5 + .5 * cos( s ) ) * ( 1. - smoothstep( 1.2, 2.6, clAA( a ) * n ) ); }
 void clPaint( inout vec3 c ) {
-  clH = 0.; clMetal = 0.; clIn1 = 0.; if ( uCk < .5 ) return;
+  clH = 0.; clFo = 0.; clMetal = 0.; clIn1 = 0.; if ( uCk < .5 ) return;
   vec3 p = vCl; float x = abs( p.x ), y = p.y, z = p.z, s = 1., t = 0.; vec3 base = c;
   bool plain = uCk > 13.5, top = uCk < 8.5 || uCk > 12.5, arm = top && x > .245 && y > .82, front = z > 0.;
   float ta = atan( p.x, z + .014 ), aa = atan( y - .95, z + .0135 );
@@ -6111,13 +6139,13 @@ void clPaint( inout vec3 c ) {
       float side = clLine( z + .006, .0012 ) * step( .17, x ); l += side; l = clamp( l, 0., 1. ); s -= .3 * l; clH -= .0014 * l;
     } else { float l = clLine( y - .665, .0012 ); s -= .15 * l; if ( front ) { float f = clLine( x - .035 - .25 * max( .62 - y, 0. ), .0012 ) * step( .5, y ); s -= .15 * f; } }
   } else {                                     // shoes: rubber sole, toe cap, tongue and laces
-    float lx = x - .222 - .17 * ( z - .05 ), sole = clIn( .03 - y ), lip = clLine( y - .03, .0022 ); c = mix( c, vec3( .9, .9, .87 ), sole ); s -= .3 * lip; clH -= .002 * lip; s -= .16 * sole * clLine( y - .016, .0012 );
+    float lx = x - .2 - .3 * ( z - .05 ), sole = clIn( .04 - y ), lip = clLine( y - .04, .0022 ); c = mix( c, vec3( .9, .9, .87 ), sole ); s -= .3 * lip; clH -= .002 * lip; s -= .16 * sole * clLine( y - .016, .0012 );
     float cap = clLine( length( vec2( lx, z - .115 ) ) - .098, .0014 ) * step( .165, z ) * ( 1. - sole ); s -= .26 * cap; clH -= .0014 * cap;
-    float tp = .128 + .5 * max( 0., z ) + .12 * max( 0., - z - .03 ) - y, tl = clLine( tp - .016, .0013 ); s -= .26 * tl; clH -= .0016 * tl; clH += .0016 * clIn( .016 - tp ); s -= .1 * clIn( .016 - tp );   // v1.0.302: a padded edge and a heel piece
+    float tp = .158 + .45 * max( 0., z ) + .12 * max( 0., - z - .03 ) - y, tl = clLine( tp - .016, .0013 ); s -= .26 * tl; clH -= .0016 * tl; clH += .0016 * clIn( .016 - tp ); s -= .1 * clIn( .016 - tp );   // v1.0.302: a padded edge and a heel piece
     float hl = clLine( z + .035 + .35 * max( 0., y - .05 ), .0013 ) * ( 1. - sole ) * clIn( tp - .016 ); s -= .26 * hl; clH -= .0014 * hl;
-    if ( z > .085 && y > .055 ) {
-      float tg = clBox( vec2( lx, z - .135 ), vec2( .036, .06 ), .02 ), ti = clIn( tg ); s -= .3 * clLine( tg, .0014 ) + .14 * ti; clH -= .001 * ti;
-      float k = mod( z + .17 * ( x - .222 ) - .085, .022 ) - .011, in2 = step( .095, z ) * step( z, .18 ), lc = clLine( k, .0044 ) * clIn( .04 - abs( lx ) ) * in2; c = mix( c, uCt, lc ); s = mix( s, 1., lc ); clH += .0036 * lc;
+    if ( z > .05 && y > .055 ) {
+      float tg = clBox( vec2( lx, z - .122 ), vec2( .036, .072 ), .02 ), ti = clIn( tg ); s -= .3 * clLine( tg, .0014 ) + .14 * ti; clH -= .001 * ti;
+      float k = mod( z + .3 * ( x - .2 ) - .085, .022 ) - .011, in2 = step( .062, z ) * step( z, .166 ), lc = clLine( k, .0044 ) * clIn( .04 - abs( lx ) ) * in2; c = mix( c, uCt, lc ); s = mix( s, 1., lc ); clH += .0036 * lc;
     }
   }
   if ( uCk < 1.5 || uCk > 12.5 && ! plain || uCk > 2.5 && uCk < 4.5 ) {          // v1.0.302: a ribbed collar and a seam where the sleeve is sewn on
@@ -6137,6 +6165,8 @@ void clPaint( inout vec3 c ) {
 #ifdef USE_COLOR
   clIn1 = uCk < 11.5 || uCk > 12.5 ? 1. - smoothstep( .62, .8, vColor.r ) : 0.; clH *= 1. - clIn1; clMetal *= 1. - clIn1; s *= 1. - .35 * clIn1;   // the turned-in edge of a hem
 #endif
+  clFo = uCk > 11.5 && uCk < 12.5 ? 0. : clFold( p, arm, top ) * ( uCk > 6.5 && uCk < 7.5 ? 1.35 : uCk > 1.5 && uCk < 2.5 || uCk > 10.5 && uCk < 11.5 ? .45 : 1. ) * ( 1. - clMetal );
+  s *= clamp( 1. + clFo * 26., .84, 1.06 );
   c *= s;
 }
 `;
@@ -6158,7 +6188,8 @@ void clPaint( inout vec3 c ) {
         // the drawn seams and ribs catch the light: the normal leans with the height they were given
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 	{ vec3 px = dFdx( - vViewPosition ), py = dFdy( - vViewPosition ); vec2 dh = clamp( vec2( dFdx( clH ), dFdy( clH ) ), -.004, .004 ) * step( clIn1, .001 ) * ( 1. - smoothstep( .0007, .0022, length( fwidth( vCl ) ) ) ); vec3 r1 = cross( py, normal ), r2 = cross( normal, px ); float dt = dot( px, r1 ) * faceDirection;
-	  if ( abs( dt ) > 1e-12 ) normal = normalize( abs( dt ) * normal - .7 * sign( dt ) * ( dh.x * r1 + dh.y * r2 ) ); }`);
+	  if ( abs( dt ) > 1e-12 ) normal = normalize( abs( dt ) * normal - .7 * sign( dt ) * ( dh.x * r1 + dh.y * r2 ) ); }
+${gcaBody.BUMP('clFo', 'vCl', '1.')}`);
     };
     mat.customProgramCacheKey = () => 'gca-trim'; return mat;
   }
@@ -6202,7 +6233,7 @@ void clPaint( inout vec3 c ) {
     let zs = 0; for (const [a, b] of [[0, 0], [.012, 0], [-.012, 0], [0, .012], [0, -.012]]) { const q = T.nearest([1], x + a, y + b, z); if (q < 0) continue; n++; zs += T.P.getZ(q) - (T.P.getY(q) - y) * -.5; nx += T.N.getX(q); ny += T.N.getY(q); nz += T.N.getZ(q); } const l = Math.hypot(nx, ny, nz) || 1; return new THREE.Vector3(x + nx / l * off, y + ny / l * off, zs / (n || 1) + nz / l * off); }
   function chain(T, off) {
     let P = []; for (let i = 0; i <= 60; i++) { const t = i / 30 - 1; P.push(onChest(T, .134 * t, .872 + .158 * Math.abs(t) ** 1.8, off)); }
-    for (let k = 0; k < 4; k++) P = P.map((p, i) => i && i < 60 ? p.clone().multiplyScalar(2).add(P[i - 1]).add(P[i + 1]).multiplyScalar(.25) : p);
+    for (let k = 0; k < 9; k++) P = P.map((p, i) => i && i < 60 ? p.clone().multiplyScalar(2).add(P[i - 1]).add(P[i + 1]).multiplyScalar(.25) : p);
     const C = new THREE.CatmullRomCurve3(P), F = C.computeFrenetFrames(150, false);
     const g = grid(150, 7, (u, v) => { const i = Math.round(u * 150), c = C.getPointAt(u), q = v * TAU, r = .0062 * (1 + .34 * Math.sin(u * 150 * .9)); return c.clone().addScaledVector(F.normals[i], Math.cos(q) * r).addScaledVector(F.binormals[i], Math.sin(q) * r).toArray(); }, (x, y, z) => ({ at: [x, y, z], up: true }));
     return g;
@@ -6235,9 +6266,9 @@ void clPaint( inout vec3 c ) {
     const was = new Map(), skinAt = ({ at: [x, y, z], up }) => {   // v1.0.302: the skin round a place: its bones and how it grows with the build slider
       const k = x.toFixed(3) + ',' + z.toFixed(3) + ',' + (up || Math.abs(x) > .3 ? y.toFixed(3) : ''); let r = was.get(k); if (r) return r; const m = new Map(), A = body.geometry.attributes, d = [0, 0, 0]; let f = 0, c = 0; if (!up && Math.abs(x) < .3) y = Math.min(y, WY);
       for (const [a, b] of [[0, 0], [.02, 0], [-.02, 0], [0, .012], [0, -.012]]) { const l = Math.hypot(x, z - CZ) || 1, arm = Math.abs(x) > .3, q = T.nearest(arm ? [2, 3] : up ? [1] : [1, 4], arm ? x + a : x + a * (z - CZ) / l, y + b, arm ? z : z - a * x / l); if (q < 0) continue; c++;
-        for (let k = 0; k < 4; k++) { const w = A.skinWeight.getComponent(q, k), j = A.skinIndex.getComponent(q, k); if (w > 0) m.set(j, (m.get(j) || 0) + w); } if (BM) { f += BM.getX(q); d[0] += BD.getX(q); d[1] += BD.getY(q); d[2] += BD.getZ(q); } }
+        for (let k = 0; k < 4; k++) { const w = A.skinWeight.getComponent(q, k), j = A.skinIndex.getComponent(q, k); if (w > 0 && !(up && /^(spine005|spine006_end|headfront)/.test(names[j]))) m.set(j, (m.get(j) || 0) + w); } if (BM) { f += BM.getX(q); d[0] += BD.getX(q); d[1] += BD.getY(q); d[2] += BD.getZ(q); } }
       const e = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4), l = Math.hypot(...d) || 1; was.set(k, r = { e, t: e.reduce((s, q) => s + q[1], 0) || 1, f: f / (c || 1), d: d.map(v => v / l) }); return r; };
-    for (let i = 0; i < n; i++) { if (!Array.isArray(G.w[i])) { const s = skinAt(G.w[i]); s.e.forEach((e, k) => { J[i * 4 + k] = e[0]; W[i * 4 + k] = e[1] / s.t; }); fm[i] = s.f; fd.set(s.d, i * 3); continue; } let t = 0; const w = G.w[i].filter(e => e[1] > 0); for (const e of w) t += e[1]; w.forEach((e, k) => { J[i * 4 + k] = Math.max(0, names.indexOf(e[0])); W[i * 4 + k] = e[1] / t; });
+    for (let i = 0; i < n; i++) { if (!Array.isArray(G.w[i])) { const s = skinAt(G.w[i]); s.e.forEach((e, k) => { J[i * 4 + k] = e[0]; W[i * 4 + k] = e[1] / s.t; }); fm[i] = s.f + (G.w[i].up ? .25 : 0); fd.set(s.d, i * 3); continue; }   // (.25: on heavy people the shirt swells more than the skin under it) let t = 0; const w = G.w[i].filter(e => e[1] > 0); for (const e of w) t += e[1]; w.forEach((e, k) => { J[i * 4 + k] = Math.max(0, names.indexOf(e[0])); W[i * 4 + k] = e[1] / t; });
       if (BM && !/^bell/.test(id)) { const b = T.nearest([1, 4], G.pos[i * 3], Math.min(.98, Math.max(.4, G.pos[i * 3 + 1])), G.pos[i * 3 + 2]); if (b >= 0) { fm[i] = BM.getX(b); const x = G.pos[i * 3], z = G.pos[i * 3 + 2] - CZ, l = Math.hypot(x, z) || 1; fd[i * 3] = x / l; fd[i * 3 + 2] = z / l; } } }
     g.setAttribute('position', new THREE.Float32BufferAttribute(G.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(G.nor.slice(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(G.uv, 2));
     g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4)); g.setAttribute('fatMask', new THREE.BufferAttribute(fm, 1)); g.setAttribute('fatDir', new THREE.BufferAttribute(fd, 3)); g.setIndex(G.idx); g.computeBoundingSphere(); return g;
@@ -6347,7 +6378,8 @@ const side = (n) => n.replace(/(?:[._])?[LR]$/, '');
 // looked torn). Fields mix metres (heights, widths) and bone weights (head, foot): only the 0 line matters.
 const NECKLINE = 0.85;        // v0.7.89: the shirt comes up to where the skin is mostly the head's
 // v1.0.302: a crew neck: low enough in front to show its collar, up to the crease under the head at the sides
-const NECK_TOP = 1.046, crew = (x, y, z) => Math.min(NECK_TOP - y, 0.957 + 0.032 * Math.min(1, Math.max(0, 0.5 - z * 12)) + Math.pow(Math.min(Math.abs(x), 0.2) / 0.13, 2.6) * 0.085 - y);
+// (v1.0.313: lower beside the neck, where the cloth stood up round it, and over the top of the shoulders, which rise when he runs)
+const neckTop = x => { const t = Math.min(1, Math.max(0, (Math.abs(x) - .12) / .035)); return 1.032 + .032 * t * t * (3 - 2 * t); }, crew = (x, y, z) => Math.min(neckTop(x) - y, 0.978 + 0.022 * Math.min(1, Math.max(0, 0.5 - z * 12)) + Math.pow(Math.min(Math.abs(x), 0.2) / 0.13, 2.6) * 0.085 - y);
 const SHOE_TOP = HEM + 0.01;  // v0.7.81 (owner's sketch): low shoes; the trousers come down over them
 function field(part, x, y, head, foot, z = 0) {
   x = Math.abs(x);
@@ -6389,11 +6421,12 @@ function leafTris(body) {
 /** the piece's field at every body vertex (inside where >= 0) */
 function vertexField(body, part) {
   const g = body.geometry, P = g.attributes.position, J = g.attributes.skinIndex, W = g.attributes.skinWeight;
-  const bones = body.skeleton.bones.map((b) => side(b.name)), n = P.count, F = new Float32Array(n);
+  const bones = body.skeleton.bones.map((b) => side(b.name)), n = P.count, F = new Float32Array(n), shirt = partLike(part) === 'shirt';
   for (let i = 0; i < n; i++) {
     let head = 0, foot = 0;
     for (let k = 0; k < 4; k++) { const b = bones[J.getComponent(i, k)] || '', w = W.getComponent(i, k); if (HEAD.includes(b)) head += w; else if (FOOT.includes(b)) foot += w; }
     F[i] = field(part, P.getX(i), P.getY(i), head, foot, P.getZ(i));
+    if (shirt && P.getY(i) > 1) { let t = 0; for (let k = 0; k < 4; k++) if (/^(spine005|spine006_end|headfront)$/.test(bones[J.getComponent(i, k)])) t += W.getComponent(i, k); if (t > .3) F[i] = Math.min(F[i], (.3 - t) * .03); }   // v1.0.313: nothing is cut from under the chin
   }
   return F;
 }
@@ -6411,7 +6444,7 @@ function bodyTris(body, parts) {
     if (!body.geometry.attributes.skinIndex) break;
     const F = vertexField(body, part);
     const P = body.geometry.attributes.position, top = partLike(part) === 'shirt';   // v1.0.302: more skin is kept round the neck, which turns with the head
-    for (let i = 0; i < n; i++) if (F[i] >= (top && P.getY(i) > 0.92 && Math.abs(P.getX(i)) < 0.17 ? 0.014 : UNDER)) hide[i] = 1;
+    for (let i = 0; i < n; i++) if (F[i] >= (top && P.getY(i) > 0.92 && Math.abs(P.getX(i)) < 0.17 ? 0.005 : UNDER)) hide[i] = 1;
   }
   const keep = [];
   for (let t = 0; t < a.length; t += 3) {
@@ -6884,7 +6917,7 @@ function blurWeights(pts, R) {   // v1.0.145: the same sums as before, in plain 
   });
 }
 
-return { crew, NECK_TOP, get EXTRA_PARTS() { return EXTRA_PARTS; }, get CLOTH_COLORS() { return CLOTH_COLORS; }, get CLOTH_PARTS() { return CLOTH_PARTS; }, get leafTris() { return leafTris; }, get bodyTris() { return bodyTris; }, get cutPiece() { return cutPiece; }, get Clothes() { return Clothes; } };
+return { crew, neckTop, get EXTRA_PARTS() { return EXTRA_PARTS; }, get CLOTH_COLORS() { return CLOTH_COLORS; }, get CLOTH_PARTS() { return CLOTH_PARTS; }, get leafTris() { return leafTris; }, get bodyTris() { return bodyTris; }, get cutPiece() { return cutPiece; }, get Clothes() { return Clothes; } };
 })();
 
 // ===== gca/dd-src.js (v1.0.20)
@@ -7044,7 +7077,7 @@ const ITEMS = [
   // Shoes
   { id: 'shoes-white', slot: 'shoes', name: 'Plain Kicks', price: 0, value: { color: 0xf2f2ee, lace: 0xcccccc }, color: 0xf2f2ee },
   { id: 'shoes-punk', slot: 'shoes', name: 'Punk Sneakers', price: 120, value: { color: 0x18181c, lace: 0x7dff1f }, color: 0x18181c },
-  { id: 'shoes-red', slot: 'shoes', name: 'Red Hi-Tops', price: 120, value: { color: 0xe0343c, lace: 0xffffff }, color: 0xe0343c },
+  { id: 'shoes-red', slot: 'shoes', name: 'Red Hi-Tops', price: 120, value: { color: 0xc81f27, lace: 0xffffff }, color: 0xc81f27 },
   { id: 'shoes-cyan', slot: 'shoes', name: 'Cyan Runners', price: 120, value: { color: 0x29e0ff, lace: 0xffffff }, color: 0x29e0ff },
   // Extras (accessories)
   { id: 'extras-none', slot: 'extras', name: 'None', price: 0, value: { bands: false, chain: false }, color: 0xdddddd },
@@ -8774,7 +8807,7 @@ __M["gca/dd-wardrobe.js"] = (() => {
 //    the body (or the arm) and its distance off DD's surface, and is put at the same place on GCA's surface (measured from the
 //    body mesh), then follows the nearest body point's skinning, so it moves with every animation and the build slider.
 const DD = __M["gca/dd-src.js"];
-const { EXTRA_PARTS, crew, NECK_TOP } = __M["app/view/clothes.js"];
+const { EXTRA_PARTS, crew, neckTop } = __M["app/view/clothes.js"];
 
 // ---- the GCA pieces cut from the body, in DD's kinds (bind-pose metres: y up, arms out to the sides, +z front)
 const DD_TOP_LOW = 0.70;      // DD tees stop just under the waistband, so the belt shows (GCA's own shirt goes to 0.655)
@@ -8787,16 +8820,16 @@ const scoop = (x, y, z) => { const b = Math.min(1, Math.max(0, 0.5 - z * 12)); r
 const round = (a, b, r) => (a < r && b < r ? r - Math.hypot(r - a, r - b) : Math.min(a, b));   // v1.0.302: a jacket's front corners
 const DD_PARTS = {
   'dd-tee': { like: 'shirt', offset: 0.016, tuck: true, field: (x, y, z) => Math.min(y - DD_TOP_LOW, 0.37 - x, crew(x, y, z)) },
-  'dd-tank': { like: 'shirt', offset: 0.016, tuck: true, armMax: 0.25, field: (x, y, z) => Math.min(y - DD_TOP_LOW, armhole(x, y, 0.2), NECK_TOP - y, scoop(x, y, z)) },
+  'dd-tank': { like: 'shirt', offset: 0.016, tuck: true, armMax: 0.25, field: (x, y, z) => Math.min(y - DD_TOP_LOW, armhole(x, y, 0.2), neckTop(x) - y, scoop(x, y, z)) },
   'dd-long': { like: 'shirt', offset: 0.016, tuck: true, armMax: 0.36, field: (x, y, z) => Math.min(y - DD_TOP_LOW, 0.575 - x, crew(x, y, z)) },
   'dd-hoodie': { like: 'shirt', offset: 0.018, armMax: 0.36, field: (x, y, z, h) => Math.min(y - 0.672, 0.575 - x, neckField(h)) },   // v1.0.302: hangs over the trousers, no belt
   'dd-vest': { like: 'shirt', offset: 0.03, armMax: 0.25, field: (x, y, z, h) => Math.min(y - (DD_TOP_LOW + 0.012), armhole(x, y, 0.212), neckField(h, -0.04), z > 0 ? round(y - (DD_TOP_LOW + 0.012), x - 0.085, 0.025) : 1) },
-  'dd-leather': { like: 'shirt', offset: 0.034, armMax: 0.36, field: (x, y, z, h) => Math.min(0.565 - x, z > 0 ? round(round(y - (DD_TOP_LOW - 0.03), x - 0.05, 0.03), NECK_TOP - 0.004 - y, 0.03) : Math.min(y - (DD_TOP_LOW - 0.03), neckField(h, -0.01))) },
+  'dd-leather': { like: 'shirt', offset: 0.034, armMax: 0.36, field: (x, y, z, h) => Math.min(0.565 - x, z > 0 ? round(round(y - (DD_TOP_LOW - 0.03), x - 0.05, 0.03), neckTop(x) - 0.004 - y, 0.03) : Math.min(y - (DD_TOP_LOW - 0.03), neckField(h, -0.01))) },
   'dd-bomber': { like: 'shirt', offset: 0.034, armMax: 0.36, field: (x, y, z, h) => Math.min(y - (DD_TOP_LOW - 0.03), 0.565 - x, neckField(h, -0.01)) },
   'dd-pants': { like: 'pants', offset: 0.011, field: (x, y, z, h, f) => Math.min(0.705 - y, y - 0.085 - 0.8 * Math.max(0, z - 0.02)) },   // v1.0.218: a straight hem over the shoe (it followed the foot's bone weights, in steps)
   'dd-shorts': { like: 'pants', offset: 0.013, field: (x, y, z, h, f) => Math.min(0.705 - y, y - 0.38, 0.5 - f) },
   'dd-briefs': { like: 'pants', offset: 0.0095, field: (x, y, z, h, f) => Math.min(0.675 - y, y - 0.45, 0.5 - f) },
-  'dd-shoes': { like: 'shoes', offset: 0.013, field: (x, y, z) => 0.128 + 0.5 * Math.max(0, z) + 0.12 * Math.max(0, -z - 0.03) - y },   // v1.0.218: one clean line round the ankle, higher in front
+  'dd-shoes': { like: 'shoes', offset: 0.013, field: (x, y, z) => 0.158 + 0.45 * Math.max(0, z) + 0.12 * Math.max(0, -z - 0.03) - y },   // v1.0.218: one clean line round the ankle, higher in front
 };
 Object.assign(EXTRA_PARTS, DD_PARTS);
 
@@ -36385,7 +36418,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.315';   // v1.0.315: your own helicopter sound, on every helicopter. v1.0.312: buy a house on the island: its garage keeps two or four of your cars, paint and upgrades and all. v1.0.311: a car garage in the city: custom paint, faster engines, bigger tanks and the fusion core; cars you pay for are yours to keep. v1.0.310: every kind of vehicle has its own engine sound that follows the revs, and the engine start only plays when you turn one on. v1.0.309: every house on the island can be entered and searched for guns, and there are weapon crates inside the buildings downtown. v1.0.308: a new settings menu in the home screen's look, and the cheats only show after you type "cheats" in it. v1.0.307: swimming in first person no longer shows your own back. v1.0.306: walls and roofs no longer flash, in the city and on the match maps. v1.0.305: a new view in the helicopter: further back, and you can zoom from close up to very far. v1.0.304: riding mowers are a rare find and have no door to open. v1.0.303: a pier, a bait shop that sells rods, worms and fishing licenses, and a fish market that buys your catch. v1.0.302: smaller heads, a waist and slimmer legs, clean collars, belts, hems and prints; new dogs, cats and farm animals. v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.301: new planes, and boats on the island that drive like boats. // v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.295: all the cars modelled anew in one style: pillars and glass, lamps and grilles in the bodywork, deep wheels, lacquer. v1.0.294: God Mode has a Versus game, 2 to 4 teams. // v1.0.293: the lobby and the pictures of the modes. // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
+const VERSION = '1.0.315';   // v1.0.315: your own helicopter sound, on every helicopter. v1.0.313: characters shaped after the owner's picture: a short thick neck that runs into the shoulders, a smaller head, broad shoulders, a narrow waist, muscles, folds in the clothes, taller shoes; people in town too. v1.0.312: buy a house on the island: its garage keeps two or four of your cars, paint and upgrades and all. v1.0.311: a car garage in the city: custom paint, faster engines, bigger tanks and the fusion core; cars you pay for are yours to keep. v1.0.310: every kind of vehicle has its own engine sound that follows the revs, and the engine start only plays when you turn one on. v1.0.309: every house on the island can be entered and searched for guns, and there are weapon crates inside the buildings downtown. v1.0.308: a new settings menu in the home screen's look, and the cheats only show after you type "cheats" in it. v1.0.307: swimming in first person no longer shows your own back. v1.0.306: walls and roofs no longer flash, in the city and on the match maps. v1.0.305: a new view in the helicopter: further back, and you can zoom from close up to very far. v1.0.304: riding mowers are a rare find and have no door to open. v1.0.303: a pier, a bait shop that sells rods, worms and fishing licenses, and a fish market that buys your catch. v1.0.302: smaller heads, a waist and slimmer legs, clean collars, belts, hems and prints; new dogs, cats and farm animals. v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.301: new planes, and boats on the island that drive like boats. // v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.295: all the cars modelled anew in one style: pillars and glass, lamps and grilles in the bodywork, deep wheels, lacquer. v1.0.294: God Mode has a Versus game, 2 to 4 teams. // v1.0.293: the lobby and the pictures of the modes. // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -43141,12 +43174,16 @@ function gcaSculpt(parts, melt = .0042, cell = .0026, k = 1) {
 //   finish(model)   the smaller head, and the hands in the colour of that body's skin
 //   tick()          each frame: open, a fist, or closed round what is held
 const gcaBody = (() => {
-  const HEAD = .69, K = 1.95, GRIP = .115;
+  // v1.0.313 (owner: "please make the characters have smaller heads and more detailed bodies"): .69 was still a third of the body. Narrower
+  // than it is tall, and a little higher, on a neck
+  const HEAD = .485, SLIM = [.885, 1, .96], LIFT = -.006, K = 1.95, GRIP = .115;
+  function head(b, on = true) { if (!b) return; if (b.userData.gcaY === undefined) b.userData.gcaY = b.position.y; b.position.y = b.userData.gcaY + LIFT; if (on) b.scale.set(HEAD * SLIM[0], HEAD * SLIM[1], HEAD * SLIM[2]); else b.scale.setScalar(.0001); }
   // gun space (+z fingers, +y thumb, -x back of a right hand) to the hand bone: straight, and tilted like the grip of a gun
   const STRAIGHT = new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0));
   const TILT = new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, -.259, .966), new THREE.Vector3(0, .966, .259)).transpose();
   const BASE = new THREE.Color(.994, .593, .315);   // the skin in the body's texture (linear); townspeople's skin colours multiply it
   // where the held thing's middle sits from the hand bone (left hand; mirrored in x for the right). A cupped hand holds from below
+  const full = b => { b.scale.setScalar(1); if (b.userData.gcaY !== undefined) b.position.y = b.userData.gcaY; };   // as in the file, to fit a hat
   const SOCK = { cup: [.013 * K, .06 * K, .047 * K] }, sock = pose => SOCK[pose] || [.01, GRIP, 0];
   const GEO = {};
   // v1.0.214 (owner: "Seems like the hands and the wrists still need cleaned up"): the hands are sculpted in the hand bone's own space,
@@ -43187,16 +43224,36 @@ const gcaBody = (() => {
   // down, and from X0 out it is a new, evenly spaced tube made of the mitten's points, with an elbow and a wrist that bend smoothly.
   // Shirts are cut from this mesh, so their sleeves get the same clean rings. The vertex and triangle counts don't change
   const X0 = .255, END = .627, CY = .9495, CZ = -.0135, RINGS = 46, SEG = 30;
-  const THICK = [[.17, .0905], [.25, .087], [.32, .078], [.39, .069], [.44, .068], [.52, .0555], [.57, .0465], [.6, .0425], [.62, .0398], [.7, .034]];
+  const THICK = [[.17, .0905], [.25, .0885], [.29, .0865], [.33, .0855], [.37, .0735], [.4, .0655], [.45, .0715], [.5, .0625], [.55, .0485], [.57, .0458], [.6, .0425], [.62, .0398], [.7, .034]];
   const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const line = x => { if (x <= THICK[0][0]) return THICK[0][1]; for (let i = 1; i < THICK.length; i++) if (x <= THICK[i][0]) { const [a, r] = THICK[i - 1], [b, q] = THICK[i]; return r + (q - r) * (x - a) / (b - a); } return THICK[THICK.length - 1][1]; };
   const thick = x => { let t = 0; for (let k = -4; k <= 4; k++) t += line(x + k * .009); const e = Math.max(0, (x - .608) / (END + .001 - .608)); return t / 9 * Math.sqrt(Math.max(.05, 1 - e * e)); };
   // v1.0.302 (owner: "make them look better and a little more realistic, make their heads a bit smaller"): a waist instead of a barrel, and
   // legs and feet a little slimmer. Places only, no points added, so clothes, masks and tattoos still fit. [x, y, z] in the bind pose
+  const LEG = [[0, .98], [.07, .98], [.115, .93], [.15, .8], [.185, .7], [.215, .71], [.3, .95], [.35, .87], [.39, .9], [.45, .97], [.52, 1]];
+  // as wide as the body in the owner's picture: how much of the file's width is left at each height
+  const WIDE = [[0, .84], [.07, .82], [.13, .84], [.545, .83], [.6, .8], [.67, .71], [.75, .675], [.8, .77], [.85, .91], [.9, 1]];
+  const along = (T, y) => { if (y <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (y <= T[i][0]) return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * (y - T[i - 1][0]) / (T[i][0] - T[i - 1][0]); return T[T.length - 1][1]; };
+  const even = (T, y, w) => { let t = 0; for (let k = -4; k <= 4; k++) t += along(T, y + k * w); return t / 9; };
+  const bell = (d, w) => Math.exp(-(d * d) / (w * w)), down = y => Math.min(1, Math.max(0, (.545 - y) / .417)), legX = (x, y) => (x < 0 ? -1 : 1) * (.11 + .105 * down(y)), legN = (x, y) => (x < 0 ? -1 : 1) * (.0924 + .1 * down(y));   // the middle of a leg: in the file, and now
+  // the normal of a point build() has moved
+  function lean(x, y, z, n) {
+    const a = Math.abs(n[1]) < .9 ? [-n[2], 0, n[0]] : [0, n[2], -n[1]], l = Math.hypot(...a) || 1, t = a.map(v => v / l), b = [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]], e = .003;
+    const d = v => { const p = build(x + v[0] * e, y + v[1] * e, z + v[2] * e), q = build(x - v[0] * e, y - v[1] * e, z - v[2] * e); return [p[0] - q[0], p[1] - q[1], p[2] - q[2]]; }, U = d(t), V = d(b);
+    const m = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]], k = Math.hypot(...m), o = k > 1e-12 ? m.map(v => v / k) : n, w = ss(.15, .19, y) * (1 - ss(.38, .44, y)); if (w <= 0) return o;
+    // below the knee the file's points are far apart and uneven: the light falls as on a round leg
+    const p = build(x, y, z), q = build(x, y + .004, z), c = legN(x, y), R = Math.hypot(p[0] - c, p[2] + .006) || 1, h = (R - Math.hypot(q[0] - legN(x, y + .004), q[2] + .006)) / .004, v = [(p[0] - c) / R, h, (p[2] + .006) / R], f = o.map((a, i) => a * (1 - w) + v[i] * w), g = Math.hypot(...f); return f.map(a => a / g);
+  }
   function build(x, y, z) {
     const u = Math.abs(x), t = ss(.54, .70, y) * (1 - ss(.75, .93, y)) * (1 - ss(.2, .26, u) * ss(.79, .84, y)), l = 1 - ss(.34, .5, y);
-    x *= 1 - .125 * t; z = -.014 + (z + .014) * (1 - .15 * t);
-    if (l > 0) { const c = (x < 0 ? -1 : 1) * (.11 + .105 * Math.min(1, Math.max(0, (.545 - y) / .417))); x = c + (x - c) * (1 - .12 * l); z *= 1 - .11 * l; }
+    const wide = even(WIDE, y, .006), armpit = ss(.17, .28, u) * ss(.77, .84, y), w = wide + (1 - wide) * armpit;
+    z = -.014 + (z + .014) * (1 - .13 * t);
+    // v1.0.313: a chest, and legs with a knee, a calf and an ankle instead of two posts
+    if (z > .03) z += .013 * bell(u - .086, .062) * bell(y - .895, .04) * ss(.03, .1, z); else if (z < -.05) z -= .01 * bell(u - .1, .055) * bell(y - .875, .04);
+    if (y >= .545) x *= w;
+    else { const q = even(LEG, y, .005); x = legN(x, y) + (x - legX(x, y)) * wide * (q + (1 - q) * ss(.5, .545, y)); z = (-.006 + (z + .006) * q) * (1 - .11 * l); if (z < 0) z *= 1 + .12 * bell(y - .3, .05); else z *= 1 + .05 * bell(y - .44, .05);
+      if (y < .06) { const e = 1 + .07 * (1 - ss(.036, .046, y)); x = legN(x, y) + (x - legN(x, y)) * e; z = .05 + (z - .05) * (1 + (e - 1) * .6); }
+      x += (x < 0 ? -1 : 1) * .16 * (z - .03) * (1 - ss(.09, .15, y)); }   // the toes point out a little
     return [x, y, z];
   }
   function shape(model) {
@@ -43206,6 +43263,7 @@ const gcaBody = (() => {
     if (g.userData.gcaHands) return;
     g.userData.gcaHands = true; gcaFace.prep(body);
     const N = g.attributes.normal, UV = g.attributes.uv, J = g.attributes.skinIndex, W = g.attributes.skinWeight, a = I.array, n = P.count, bones = body.skeleton.bones, id = b => bones.findIndex(o => o.name === b);
+    const isTop = bones.map(b => /^(spine005|spine006_end|headfront)/.test(b.name)), ofHead = i => { if (P.getY(i) < 1.02 || N.getY(i) > -.1) return false; let w = 0; for (let k = 0; k < 4; k++) if (isTop[J.getComponent(i, k)]) w += W.getComponent(i, k); return w > .4; };
     const isArm = bones.map(b => /^(upper_arm|forearm|hand|Bone_0)/.test(b.name)), arm = new Uint8Array(n);
     for (let i = 0; i < n; i++) { if (Math.abs(P.getX(i)) < .17 || Math.abs(P.getX(i)) < .42 && Math.hypot(P.getY(i) - CY, P.getZ(i) - CZ) > .16) continue; let w = 0; for (let k = 0; k < 4; k++) if (isArm[J.getComponent(i, k)]) w += W.getComponent(i, k); if (w > .5) arm[i] = P.getX(i) > 0 ? 1 : 2; }
     for (const side of [1, 2]) {
@@ -43234,9 +43292,14 @@ const gcaBody = (() => {
       }
       const from = loop.length ? Math.max(...loop.map(i => P.getX(i) * sg)) + .004 : X0 - .006, mixed = new Map();
       for (const i of loop) for (let k = 0; k < 4; k++) mixed.set(J.getComponent(i, k), (mixed.get(J.getComponent(i, k)) || 0) + W.getComponent(i, k) / loop.length);
+      { const edge = new Set(loop.map(key)); for (let i = 0; i < n; i++) { const x = P.getX(i) * sg, y = P.getY(i) - CY, z = P.getZ(i) - CZ, l = Math.hypot(y, z); if (x <= X0 - .012 || x > .42 || l > .125 || arm[i] === side && !kept[i] || edge.has(key(i)) || ofHead(i)) continue; const k = Math.min(1, thick(X0 - .012) / (l || 1)); P.setXYZ(i, sg * (X0 - .012), CY + y * k, CZ + z * k); } }   // (a few points stuck out past the ring: teeth on the shoulder)
       const near3 = [...mixed].filter(e => e[0] !== up && e[0] !== fo && e[0] !== ha).sort((x, y) => y[1] - x[1]).slice(0, 3); while (near3.length < 3) near3.push([0, 0]);
       const same = new Set(loop.map(key)), wn = near3.map(e => e[1]);   // the ring moves as one, or the skin folds over itself at the shoulder
       if (loop.length) for (let i = 0; i < n; i++) if (Math.abs(P.getX(i) * sg - X0) < .02 && same.has(key(i))) { J.setXYZW(i, up, near3[0][0], near3[1][0], near3[2][0]); W.setXYZW(i, 1 - wn[0] - wn[1] - wn[2], ...wn); }
+      // v1.0.313: and the shoulder up to it eases into the way the ring moves; its points each went their own way and stood up like teeth
+      if (loop.length) for (let i = 0; i < n; i++) { const x = P.getX(i) * sg, t = ss(.212, X0 - .008, x); if (t <= 0 || x > X0 || Math.hypot(P.getY(i) - CY, P.getZ(i) - CZ) > .125 || arm[i] === side && !kept[i] || same.has(key(i)) || ofHead(i)) continue;
+        const m = new Map([[up, (1 - wn[0] - wn[1] - wn[2]) * t], ...near3.map((e, k) => [e[0], wn[k] * t])].filter(e => e[1] > 0)); for (let k = 0; k < 4; k++) { const j = J.getComponent(i, k), w = W.getComponent(i, k) * (1 - t); if (w > 0) m.set(j, (m.get(j) || 0) + w); }
+        const e = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4), l = e.reduce((a, b) => a + b[1], 0) || 1; while (e.length < 4) e.push([0, 0]); J.setXYZW(i, ...e.map(v => v[0])); W.setXYZW(i, ...e.map(v => v[1] / l)); }
       for (let r = 0; r < RINGS; r++) {
         const x = r < RINGS - 6 ? from + (.6 - from) * r / (RINGS - 6) : .6 + (END - .6) * (r - RINGS + 6) / 5, R = thick(x) - (r ? 0 : .002), slope = (thick(x + .002) - thick(x - .002)) / .004;
         const f = ss(.36, .43, x), h = ss(.535, .606, x), flat = 1.06 + .1 * ss(.47, .59, x);   // v1.0.214: from the crease on, all of the wrist turns with the hand
@@ -43259,13 +43322,76 @@ const gcaBody = (() => {
       }
       while (o < slots.length) { const t = slots[o++]; a[t] = a[t + 1] = a[t + 2] = tip; }
     }
-    for (let i = 0; i < n; i++) if (P.getY(i) < .93 && Math.abs(P.getX(i)) < .42 && !(arm[i] && Math.abs(P.getX(i)) > .24)) P.setXYZ(i, ...build(P.getX(i), P.getY(i), P.getZ(i)));
+    for (let i = 0; i < n; i++) if (P.getY(i) < 1.015 && !ofHead(i) && Math.abs(P.getX(i)) < .42 && !(arm[i] && Math.abs(P.getX(i)) > .24)) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (Math.abs(x) > .004) N.setXYZ(i, ...lean(x, y, z, [N.getX(i), N.getY(i), N.getZ(i)])); P.setXYZ(i, ...build(x, y, z)); }
     // the shoulders hung on the head where the two touch: with a smaller head they were pulled up and in
     const headB = bones.map(b => /^(spine005|spine006_end|headfront)/.test(b.name)), sh = [id('shoulderL'), id('shoulderR')];
-    for (let i = 0; i < n; i++) { const x = P.getX(i), q = ss(.07, .14, Math.abs(x)) * ss(-.6, .2, N.getY(i)) * (1 - ss(1.06, 1.08, P.getY(i)));   // the top of the shoulder faces up, the underside of the head down
+    for (let i = 0; i < n; i++) { const x = P.getX(i), q = ss(-.6, .2, N.getY(i)) * (1 - ss(1.06, 1.08, P.getY(i)));   // the top of the shoulder faces up, the underside of the head down
       if (q <= 0 || P.getY(i) < .9) continue; let w = 0; for (let k = 0; k < 4; k++) if (headB[J.getComponent(i, k)]) { const v = W.getComponent(i, k); W.setComponent(i, k, v * (1 - q)); w += v * q; } if (w <= 0) continue; if (w < .97) { let o = 0; for (let k = 0; k < 4; k++) if (!headB[J.getComponent(i, k)]) o += W.getComponent(i, k); if (o > .02) { for (let k = 0; k < 4; k++) if (!headB[J.getComponent(i, k)]) W.setComponent(i, k, W.getComponent(i, k) * (o + w) / o); continue; } }
       const to = sh[x > 0 ? 0 : 1]; let at = -1, low = 9; for (let k = 0; k < 4; k++) { const v = W.getComponent(i, k); if (J.getComponent(i, k) === to && v > 0) { at = k; break; } if (v < low) { low = v; at = k; } } if (J.getComponent(i, at) === to) W.setComponent(i, at, W.getComponent(i, at) + w); else { J.setComponent(i, at, to); W.setComponent(i, at, W.getComponent(i, at) + w); } }
+    soft(g, headB); neck(g, id, headB);
     P.needsUpdate = I.needsUpdate = N.needsUpdate = UV.needsUpdate = J.needsUpdate = W.needsUpdate = true;
+  }
+  // v1.0.313 (owner: "the characters necks look terrible. I want them to look as close to this as possible"): the neck. In the file the head
+  // sits straight on the shoulders. The skin between the two is cut out, and a short thick neck is sewn to the edge that is left: it runs
+  // up out of the shoulders in one curve, in the body's own mesh, so it bends, colours and gets tattoos like the rest of the skin
+  // the file's points on the shoulders, the upper chest and the legs lie far apart and uneven: evened out, and the light with them
+  function soft(g, headB) {
+    const P = g.attributes.position, N = g.attributes.normal, J = g.attributes.skinIndex, W = g.attributes.skinWeight, a = g.index.array, n = P.count, ids = new Map(), of = new Int32Array(n).fill(-1), pts = [];
+    for (let t = 0; t < a.length; t++) { const i = a[t]; if (of[i] >= 0 || a[t - t % 3] === a[t - t % 3 + 1]) continue; const k = Math.round(P.getX(i) * 700) + ',' + Math.round(P.getY(i) * 700) + ',' + Math.round(P.getZ(i) * 700); let q = ids.get(k); if (q === undefined) { ids.set(k, q = pts.length); let h = 0; for (let b = 0; b < 4; b++) if (headB[J.getComponent(i, b)]) h += W.getComponent(i, b); const p = [P.getX(i), P.getY(i), P.getZ(i)], u = Math.abs(p[0]);
+      pts.push({ p, n: [0, 0, 0], c: [0, 0, 0], nb: new Set(), m: h > .05 ? 0 : ss(.78, .86, p[1]) * (1 - ss(.28, .32, u)) * ss(.02, .1, u), l: h > .05 ? 0 : Math.max(ss(.78, .86, p[1]) * (1 - ss(.28, .33, u)), ss(.15, .2, p[1]) * (1 - ss(.44, .52, p[1])) * .9) }); } of[i] = q; }
+    for (let t = 0; t < a.length; t += 3) { if (a[t] === a[t + 1]) continue; const v = [of[a[t]], of[a[t + 1]], of[a[t + 2]]]; for (let k = 0; k < 3; k++) { pts[v[k]].nb.add(v[(k + 1) % 3]); pts[v[k]].nb.add(v[(k + 2) % 3]); } }
+    const relax = (f, w) => { for (const q of pts) { q.c = q[f]; if (q[w] <= 0 || !q.nb.size) continue; const s = [0, 0, 0]; for (const b of q.nb) { const e = pts[b][f]; s[0] += e[0]; s[1] += e[1]; s[2] += e[2]; } q.c = q[f].map((v, k) => v + (s[k] / q.nb.size - v) * .5 * q[w]); } for (const q of pts) q[f] = q.c; };
+    for (let i = 0; i < n; i++) if (of[i] >= 0) pts[of[i]].o = (pts[of[i]].o || [0, 0, 0]).map((v, k) => v + N.getComponent(i, k));
+    for (let k = 0; k < 14; k++) relax('p', 'm');
+    for (let t = 0; t < a.length; t += 3) { if (a[t] === a[t + 1]) continue; const [u, v, w] = [0, 1, 2].map(k => pts[of[a[t + k]]]), d = v.p.map((e, k) => e - u.p[k]), e = w.p.map((y, k) => y - u.p[k]), f = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]]; for (const q of [u, v, w]) for (let k = 0; k < 3; k++) q.n[k] += f[k]; }
+    for (const q of pts) { const l = Math.hypot(...q.n) || 1, o = Math.hypot(...q.o) || 1; q.n = q.m > 0 ? q.n.map((v, k) => v / l * q.m + q.o[k] / o * (1 - q.m)) : q.o.map(v => v / o); }
+    for (let k = 0; k < 6; k++) relax('n', 'l');
+    // and what they hang on: a jump from one point to the next was a crease once the arm hung down
+    const B = headB.length, hang = new Uint8Array(pts.length); let sk = new Float32Array(pts.length * B); for (let i = 0; i < n; i++) if (of[i] >= 0 && !hang[of[i]]) { hang[of[i]] = 1; for (let b = 0; b < 4; b++) sk[of[i] * B + J.getComponent(i, b)] += W.getComponent(i, b); }
+    const give = pts.map(q => q.l > 0 && q.p[1] > .76 ? ss(.76, .84, q.p[1]) * (1 - ss(X0 - .045, X0 - .02, Math.abs(q.p[0]))) : 0);
+    for (let k = 0; k < 8; k++) { const to = sk.slice(); for (let q = 0; q < pts.length; q++) if (give[q] > 0) for (let b = 0; b < B; b++) { let t = 0; for (const e of pts[q].nb) t += sk[e * B + b]; to[q * B + b] += (t / pts[q].nb.size - sk[q * B + b]) * .5 * give[q]; } sk = to; }
+    for (let i = 0; i < n; i++) { const q = of[i]; if (q < 0 || give[q] <= 0) continue; const e = []; for (let b = 0; b < B; b++) if (sk[q * B + b] > .002 && !headB[b]) e.push([b, sk[q * B + b]]); e.sort((x, y) => y[1] - x[1]); e.length = Math.min(4, e.length); const l = e.reduce((t, v) => t + v[1], 0); if (!l) continue; while (e.length < 4) e.push([0, 0]); J.setXYZW(i, ...e.map(v => v[0])); W.setXYZW(i, ...e.map(v => v[1] / l)); }
+    for (let i = 0; i < n; i++) { const q = pts[of[i]]; if (!q || q.l <= 0 && q.m <= 0) continue; const l = Math.hypot(...q.n) || 1; P.setXYZ(i, ...q.p); N.setXYZ(i, q.n[0] / l, q.n[1] / l, q.n[2] / l); }
+  }
+  function neck(g, id, headB) {
+    const P = g.attributes.position, N = g.attributes.normal, UV = g.attributes.uv, J = g.attributes.skinIndex, W = g.attributes.skinWeight, a = g.index.array, n = P.count, Z = -.012, nb = id('spine004'), COL = 64, ROW = 16;
+    const head = i => { let w = 0; for (let k = 0; k < 4; k++) if (headB[J.getComponent(i, k)]) w += W.getComponent(i, k); return w > .3; }, key = i => Math.round(P.getX(i) * 2e4) + ',' + Math.round(P.getY(i) * 2e4) + ',' + Math.round(P.getZ(i) * 2e4);
+    const near = i => { const x = P.getX(i), y = P.getY(i), z = P.getZ(i) - Z; return y > .955 && y < 1.1 && Math.hypot(x / .178, z / (z > 0 ? .13 : .135)) < 1; };
+    const free = [], slots = [], gone = new Map(), used = new Uint8Array(n); let uv = null, best = 9;
+    for (let t = 0; t < a.length; t += 3) {
+      const v = [a[t], a[t + 1], a[t + 2]]; if (v[0] === v[1]) { slots.push(t); continue; }
+      const h = v.filter(head).length, low = v.some(i => P.getY(i) < .9), cut = !low && (h && h < 3 || !h && v.some(near) && v.every(i => N.getY(i) > -.3 || near(i)));
+      if (cut) { for (let k = 0; k < 3; k++) gone.set(key(v[k]) + '|' + key(v[(k + 1) % 3]), 1); slots.push(t); a[t] = a[t + 1] = a[t + 2] = v[0]; } else for (const i of v) used[i] = 1;
+    }
+    for (let i = 0; i < n; i++) if (!used[i]) free.push(i); else { const d = Math.abs(P.getX(i)) + Math.abs(P.getY(i) - .95) + Math.abs(P.getZ(i) - .12); if (d < best && !head(i)) { best = d; uv = [UV.getX(i), UV.getY(i)]; } }
+    const next = new Map();
+    for (let t = 0; t < a.length; t += 3) if (a[t] !== a[t + 1]) for (let k = 0; k < 3; k++) { const u = a[t + k], v = a[t + (k + 1) % 3]; if (!head(u) && !head(v) && gone.has(key(v) + '|' + key(u))) next.set(key(u), [u, key(v)]); }
+    let loop = []; for (const s0 of next.keys()) { const l = [], seen = new Set(); let q = s0; while (next.has(q) && !seen.has(q)) { seen.add(q); l.push(next.get(q)[0]); q = next.get(q)[1]; } if (q === s0 && l.length > loop.length) loop = l; }
+    const need = (ROW + 1) * COL + loop.length; if (loop.length < 12 || free.length < need || slots.length < ROW * COL * 2 + COL + loop.length) { console.warn('GCA neck: no edge', loop.length, next.size, free.length, slots.length); return; }
+    // once round the edge, from the front over the left: where it is, its light and its bones at each angle
+    const TAU = Math.PI * 2, ang = i => Math.atan2(P.getX(i), P.getZ(i) - Z), turn = d => { while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
+    let round = 0; for (let k = 0; k < loop.length; k++) round += turn(ang(loop[(k + 1) % loop.length]) - ang(loop[k])); const back = round < 0; if (back) loop.reverse();
+    const M = loop.length, acc = [ang(loop[0])]; for (let k = 0; k < M; k++) acc.push(acc[k] + turn(ang(loop[(k + 1) % M]) - ang(loop[k])));
+    const at = (attr, i, m = 3) => Array.from({ length: m }, (_, k) => attr.getComponent(i, k)), mix = (u, v, t) => u.map((e, k) => e + (v[k] - e) * t);
+    const edge = q => { const u = acc[0] + ((q - acc[0]) % TAU + TAU) % TAU; let p = [0, 0, 0], m = [0, 0, 0], c = 0, L = loop[0], d = 9; for (let k = 0; k < M; k++) { const o = acc[k], e = acc[k + 1]; for (const w of [-.12, -.06, 0, .06, .12]) { const v = acc[0] + ((u + w - acc[0]) % TAU + TAU) % TAU; if (v < Math.min(o, e) || v > Math.max(o, e)) continue; const t = e === o ? 0 : (v - o) / (e - o), g2 = 1 / (1 + 200 * w * w); p = p.map((y, x) => y + g2 * mix(at(P, loop[k]), at(P, loop[(k + 1) % M]), t)[x]); m = m.map((y, x) => y + g2 * mix(at(N, loop[k]), at(N, loop[(k + 1) % M]), t)[x]); c += g2; } const f = Math.abs(turn(o - q)); if (f < d) { d = f; L = loop[k]; } } return { p: p.map(y => y / c), n: m.map(y => y / (Math.hypot(...m) || 1)), i: L }; };
+    const pos = [], grid = [], E = [];
+    for (let c = 0; c < COL; c++) {
+      const q = c / COL * TAU, e = edge(q), s = Math.sin(q), o = Math.cos(q), sd = s * s; E.push(e);
+      const top = [s * .09, 1.125, Z + o * (o > 0 ? .083 : .088) - .004], mid = [s * (.1 + .012 * sd), 1.012 + .042 * sd, Z + o * (o > 0 ? .1 : .104)];
+      const line = []; for (let w = 0; w <= ROW; w++) { const t = .05 + .95 * w / ROW, k = 1 - t; line.push(top.map((v, x) => k * k * e.p[x] + 2 * k * t * mid[x] + t * t * v)); } grid.push(line);
+    }
+    const own = (w, c) => free[w * COL + (c + COL) % COL], G = (w, c) => grid[(c + COL) % COL][w];
+    for (let c = 0; c < COL; c++) for (let w = 0; w <= ROW; w++) {
+      const i = own(w, c), p = G(w, c), u = G(Math.min(ROW, w + 1), c).map((v, k) => v - (w ? G(w - 1, c) : E[c].p)[k]), v = G(w, c + 1).map((y, k) => y - G(w, c - 1)[k]), f = [v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]], l = Math.hypot(...f) || 1, t = ss(0, 6, w), m = E[c].n.map((y, k) => y * (1 - t) + f[k] / l * t), ml = Math.hypot(...m) || 1;
+      P.setXYZ(i, ...p); N.setXYZ(i, m[0] / ml, m[1] / ml, m[2] / ml); UV.setXY(i, uv[0], uv[1]);
+      const b = ss(-1, 9, w), all = new Map([[nb, b]]); for (let k = 0; k < 4; k++) { const j = J.getComponent(E[c].i, k), y = W.getComponent(E[c].i, k) * (1 - b); if (y > 0) all.set(j, (all.get(j) || 0) + y); }
+      const top4 = [...all].sort((x, y) => y[1] - x[1]).slice(0, 4), sum = top4.reduce((x, y) => x + y[1], 0) || 1; while (top4.length < 4) top4.push([0, 0]); J.setXYZW(i, ...top4.map(y => y[0])); W.setXYZW(i, ...top4.map(y => y[1] / sum));
+    }
+    let o = 0; const put = (x, y, z) => { const t = slots[o++]; a[t] = x; a[t + 1] = y; a[t + 2] = z; };
+    for (let c = 0; c < COL; c++) for (let w = 0; w < ROW; w++) { put(own(w, c), own(w, c + 1), own(w + 1, c + 1)); put(own(w, c), own(w + 1, c + 1), own(w + 1, c)); }
+    loop = loop.map((i, k) => { const c = free[(ROW + 1) * COL + k]; P.setXYZ(c, ...at(P, i)); N.setXYZ(c, ...at(N, i)); UV.setXY(c, uv[0], uv[1]); for (let b = 0; b < 4; b++) { J.setComponent(c, b, J.getComponent(i, b)); W.setComponent(c, b, W.getComponent(i, b)); } return c; });
+    const seg = TAU / COL, k0 = Math.round(acc[0] / seg), b0 = k0 * seg - acc[0];
+    for (let u = 0, v = 0; u < M || v < COL;) { if (v >= COL || u < M && acc[u + 1] - acc[0] <= (v + .5) * seg + b0) { put(loop[u % M], loop[(u + 1) % M], own(0, k0 + v)); u++; } else { put(loop[u % M], own(0, k0 + v + 1), own(0, k0 + v)); v++; } }
   }
   const NAME = { L: 'gca-hand-L', R: 'gca-hand-R' };
   function hands(model) {
@@ -43277,13 +43403,53 @@ const gcaBody = (() => {
     gcaFace.add(model);
   }
   function finish(model, who = {}) {
-    const h = model.getObjectByName('spine005'), body = bodyOf(model); if (h) h.scale.setScalar(HEAD);
+    const h = model.getObjectByName('spine005'), body = bodyOf(model); head(h);
     const c = body && [].concat(body.material)[0].color;
     for (const s of ['L', 'R']) { const m = model.getObjectByName(NAME[s]); if (m && c) m.material.color.copy(c).multiply(BASE); }
     if (c) gcaFace.dress(model, gcaFace.townFace(who), c.clone().multiply(BASE));
   }
   // your skin colour, live: the hands share the colour the body's shader reads
   function skin(body, color) { for (const b of body.skeleton.bones) for (const m of b.children) if (m.userData.gcaHand) m.material.color = color; else if (m.name === 'gca-face') for (const o of m.children) if (o.userData.gcaSkin) o.material.color = color; }
+  // v1.0.313: muscles and bones under the skin, drawn in the skin's shader by where a point is in the bind pose: height in metres.
+  // The heavier somebody is, the less of it shows
+  const RELIEF = `uniform float uFat;
+varying vec3 vBp;
+float bdHi = 0., bdAo = 0., bdEven = 0.;   // the height, and how deep in a crease: less light gets there, and it is redder
+float bdG( float d, float w ) { d /= w; return exp( - d * d ); }
+float bdRelief( vec3 p ) {
+  float x = abs( p.x ), y = p.y, z = p.z, h = 0., front = smoothstep( -.02, .05, z ), back = 1. - smoothstep( -.07, -.01, z ), lean = clamp( .74 - uFat * 11., .08, 1. );
+  if ( y > 1.05 || y < .1 ) return 0.;
+  if ( y > .5 && x < .235 ) {
+    float t = 1. - smoothstep( .175, .235, x ), py = y - .913 + .1 * max( x - .09, 0. ), pe = length( vec2( ( x - .09 ) / .094, py / ( py > 0. ? .085 : .064 ) ) );
+    h += front * t * ( .021 * ( 1. - smoothstep( .4, 1.06, pe ) ) - .004 * bdG( x, .012 ) * smoothstep( .85, .89, y ) * ( 1. - smoothstep( .95, .98, y ) ) ) * ( .45 + .55 * lean );
+    bdAo += front * ( .45 + .55 * lean ) * t * ( .5 * bdG( pe - 1.03, .1 ) * ( 1. - smoothstep( .885, .935, y ) ) + .32 * bdG( x, .008 ) * smoothstep( .85, .88, y ) * ( 1. - smoothstep( .93, .975, y ) ) );
+    float cb = y - .985 - .12 * x; h += front * ( .0022 * bdG( cb, .012 ) - .0015 * bdG( cb + .02, .013 ) ) * smoothstep( .02, .07, x ) * ( 1. - smoothstep( .13, .19, x ) );
+    float ab = front * lean * smoothstep( .655, .7, y ) * ( 1. - smoothstep( .835, .855, y ) ), w = 1. - smoothstep( .05, .08, x );
+    h -= ab * ( .0036 * bdG( x, .0125 ) + .0034 * w * ( bdG( y - .838 - .1 * x, .0125 ) + bdG( y - .794 - .06 * x, .0125 ) + bdG( y - .75, .0125 ) ) + .0042 * bdG( x - .082 - .1 * ( y - .75 ), .02 ) );
+    bdAo += ab * ( .2 * bdG( x, .008 ) * ( 1. - smoothstep( .82, .84, y ) ) + .2 * w * ( bdG( y - .838 - .1 * x, .008 ) + bdG( y - .794 - .06 * x, .008 ) + bdG( y - .75, .008 ) ) + .16 * bdG( x - .082 - .1 * ( y - .75 ), .014 ) ) + front * .7 * bdG( length( vec2( x * .7, y - .712 ) ), .006 ) + back * .22 * bdG( x, .009 ) * smoothstep( .64, .7, y ) * ( 1. - smoothstep( .95, 1., y ) );
+    h -= front * .007 * bdG( length( vec2( x * .8, ( y - .712 ) ) ), .008 );
+    float bl = length( vec2( ( x - .1 + .25 * ( y - .9 ) ) / .055, ( y - .9 ) / .068 ) );
+    h += back * ( .008 * ( 1. - smoothstep( .6, 1.15, bl ) ) * ( .4 + .6 * lean ) - .0085 * bdG( x, .014 ) * smoothstep( .64, .7, y ) * ( 1. - smoothstep( .97, 1.01, y ) ) - .005 * bdG( length( vec2( x - .05, y - .715 ) ), .013 ) );
+    h += back * lean * .005 * bdG( x - .045, .024 ) * smoothstep( .68, .72, y ) * ( 1. - smoothstep( .82, .87, y ) ) - back * .012 * bdG( x, .012 ) * smoothstep( .48, .52, y ) * ( 1. - smoothstep( .61, .65, y ) );
+  }
+  if ( y < .56 && x < .36 ) {
+    float l = x - .0924 - .1 * clamp( ( .545 - y ) / .417, 0., 1. ), k = length( vec2( l, ( y - .352 ) * .85 ) );
+    h += front * ( .010 * ( 1. - smoothstep( .004, .05, k ) ) - .0025 * bdG( y - .305 - 3. * l * l, .016 ) * ( 1. - smoothstep( .03, .05, abs( l ) ) ) ) + front * lean * ( .005 * bdG( length( vec2( l + .04, ( y - .41 ) * .8 ) ), .028 ) + .005 * bdG( length( vec2( l - .042, ( y - .42 ) * .7 ) ), .03 ) );
+    bdAo += front * .22 * bdG( y - .312 - 3.5 * l * l, .012 ) * ( 1. - smoothstep( .03, .055, abs( l ) ) ) + back * .2 * bdG( y - .345, .012 );
+    h += back * ( -.004 * bdG( y - .345, .014 ) - .005 * lean * bdG( l, .012 ) * smoothstep( .2, .24, y ) * ( 1. - smoothstep( .29, .32, y ) ) );
+  }
+  if ( x > .2 && y > .8 ) {
+    float u = y - .9495, v = z + .0135, fr = smoothstep( -.01, .03, v ), bk = 1. - smoothstep( -.03, .01, v ), tp = smoothstep( -.02, .03, u );
+    h += lean * smoothstep( .215, .235, x ) * ( .004 * bdG( x - .325, .04 ) * fr - .003 * bdG( x - .28 - .35 * abs( v ), .016 ) * tp + .003 * bdG( x - .31, .04 ) * bk );
+    float dl = x - .292 + .5 * v * v * 20. * .1 - .9 * max( -u, 0. ) * .4; h -= lean * .004 * bdG( dl, .016 ) * ( 1. - bk * .5 ); bdAo += lean * .17 * bdG( dl, .012 ) * smoothstep( -.07, 0., u ) + .16 * bdG( x - .392 - .12 * abs( u ), .012 ) * fr;
+    h += .004 * bdG( length( vec2( x - .396, u ) ), .022 ) * bk - .0022 * bdG( x - .392 - .12 * abs( u ), .015 ) * fr + lean * .003 * bdG( length( vec2( x - .45, u - .03 ) * vec2( .6, 1. ) ), .03 );
+  }
+  return h;
+}
+`;
+  // leans the normal with a height drawn in a shader; px = the size on the skin of one pixel, past which it fades
+  const BUMP = ( h, at, k ) => `	{ vec3 px = dFdx( - vViewPosition ), py = dFdy( - vViewPosition ); vec2 dh = clamp( vec2( dFdx( ${h} ), dFdy( ${h} ) ), -.01, .01 ) * ( 1. - smoothstep( .0035, .009, length( fwidth( ${at} ) ) ) ); vec3 r1 = cross( py, normal ), r2 = cross( normal, px ); float dt = dot( px, r1 ) * faceDirection;
+	  if ( abs( dt ) > 1e-12 ) normal = normalize( abs( dt ) * normal - ${k} * sign( dt ) * ( dh.x * r1 + dh.y * r2 ) ); }`;
   const found = new WeakMap();
   const pair = model => { let p = found.get(model); if (!p) { p = { L: model.getObjectByName(NAME.L), R: model.getObjectByName(NAME.R) }; found.set(model, p); } return p; };
   const solid = o => o.visible && !o.userData.gcaMark && !o.userData.gcaHand && (o.isMesh || o.children.some(solid));
@@ -43311,7 +43477,7 @@ const gcaBody = (() => {
   }
   // a gun hung straight on a hand bone (cops, gangs): turned so the grip lies in the fist and the barrel points along the arm
   const aimed = gun => { gun.quaternion.setFromRotationMatrix(TILT); return gun; };
-  return { build, HEAD, shape, hands, finish, skin, tick, aimed, set, sock };
+  return { RELIEF, BUMP, build, HEAD, head, full, shape, hands, finish, skin, tick, aimed, set, sock };
 })();
 // v1.0.139 (owner: "give the players realistic eyes that blink and some modifiable facial features"): a real face for every
 // character on the shared body. The two painted ovals are gone: there are eyeballs that look around, lids with lashes that blink,
@@ -43395,16 +43561,16 @@ const gcaFace = (() => {
 
   // ---------- the shape of a face ----------
   const EYES = {   // how far the lids are open above and below, degrees; tilt = outer corner up; corner = how pointed
-    almond: [21, 20, 5, .8], round: [25, 24, 2, .5], wide: [31, 27, 2, .5], sleepy: [11, 20, 0, .7], up: [20, 18, 15, .85], down: [21, 19, -11, .75] };
+    almond: [24, 22, 4, .65], round: [29, 27, 2, .45], wide: [31, 27, 2, .5], sleepy: [11, 20, 0, .7], up: [20, 18, 15, .85], down: [21, 19, -11, .75] };
   const NOSES = {   // height of the tip, width, where the tip is, how high the bridge starts, bump on the bridge, how wide the wings are
     straight: [.05, 1, 0, .45, 0, 1], button: [.046, 1.12, .012, .1, 0, 1.05], wide: [.05, 1.4, 0, .34, 0, 1.4], long: [.062, .95, -.018, .5, 0, .95], hooked: [.056, .95, -.012, .55, .017, 1], small: [.034, .85, .008, .3, 0, .85] };
   const MOUTHS = {   // half width, corners up, upper lip, lower lip, how full, open, one corner higher
-    smile: [.075, .017, .016, .02, .013, 0, 0], calm: [.068, .001, .016, .02, .012, 0, 0], full: [.074, .008, .024, .029, .021, 0, 0], grin: [.092, .03, .013, .016, .011, .023, 0], smirk: [.072, .009, .015, .019, .012, 0, .016], frown: [.07, -.014, .016, .02, .013, 0, 0] };
+    smile: [.064, .017, .016, .02, .013, 0, 0], calm: [.056, -.003, .0125, .016, .010, 0, 0], full: [.064, .008, .024, .029, .021, 0, 0], grin: [.092, .03, .013, .016, .011, .023, 0], smirk: [.062, .009, .015, .019, .012, 0, .016], frown: [.06, -.014, .016, .02, .013, 0, 0] };
   // under a costume's own face: 'plain' = just the head, 'eyes' and 'dark' = the eyes too (dark lids inside a panda's patches)
   const under = (f, mode) => mode ? { ...f, ears: 'none', brows: 'none', beard: 'none', marks: 'none', mouth: 'calm', nose: 'small', lashes: mode === 'eyes' ? f.lashes : 'none' } : f;
   function plan(f, mode) {
     const n = NOSES[f.nose], m = MOUTHS[f.mouth], ns = 1 + f.noseSize * .24, mw = m[0] * (1 + f.mouthSize * .2);
-    const ex = EYE[0] + f.eyeGap * .012, es = 1 + f.eyeSize * .12;
+    const ex = EYE[0] - .007 + f.eyeGap * .012, es = 1.08 + f.eyeSize * .12;
     const tip = 1.243 + n[2], base = tip - .03 * ns, top = 1.4;
     const nose = (x, y) => {
       const a = Math.abs(x), t = Math.min(1, Math.max(0, (top - y) / (top - tip)));
@@ -43425,7 +43591,7 @@ const gcaFace = (() => {
     // how far the skin stands out from the plain head
     const skin = (x, y) => {
       const a = Math.abs(x), q = Math.hypot((a - ex) / 1.12, y - EYE[1]); if (mode === 'plain') return 0;
-      return (mode ? 0 : .009 * bell(a - .1, .08) * bell(y - 1.436, .026) + .008 * bell(a - .15, .06) * bell(y - 1.215, .05) + .011 * bell(x, .07) * bell(y - 1.05, .04)
+      return (mode ? 0 : .009 * bell(a - .1, .08) * bell(y - 1.436, .026) + .003 * bell(a - .15, .07) * bell(y - 1.215, .06) + .011 * bell(x, .07) * bell(y - 1.05, .04)
         - .003 * bell(x, .007) * bell(y - (MOUTH + base) / 2, .016) + nose(x, y) + lips(x, y).h) - (y > EYE[1] ? .016 : .016 - .019 * ss(0, .035, EYE[1] - y)) * (1 - ss(.03 * es, .088 * es, q));
     };
     return { mode, f, ex, es, mw, m, n, ns, tip, base, skin, lips, mouth, holes };
@@ -43444,7 +43610,7 @@ const gcaFace = (() => {
   }
   // an ear: a leaf of skin with a rolled rim, a second fold inside it and the hollow, standing off the side of the head
   function ear(o, kind, sd) {
-    const S = kind === 'small' ? .85 : 1.08, M = 56, K = 18, id = o.p.length / 3, q = at(93, -4), aa = (a, b) => { let d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
+    const S = kind === 'small' ? 1 : 1.24, M = 56, K = 18, id = o.p.length / 3, q = at(93, -4), aa = (a, b) => { let d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
     const rows = K + 5;
     for (let i = 0; i < M; i++) {
       const a = i / M * 2 * Math.PI, cs = Math.cos(a), sn = Math.sin(a);   // 0 = forwards, 90 = up
@@ -43482,8 +43648,8 @@ const gcaFace = (() => {
     const mul = (o, r, g, b, k) => { o[0] *= 1 - k * (1 - r); o[1] *= 1 - k * (1 - g); o[2] *= 1 - k * (1 - b); }, beard = f.beard === 'stubble' ? BEARDS.full : null;
     for (let c = 0; c < W * H; c++) {
       const i = Math.floor(c / W) * n * TX + c % W * n, x = XY[i * 2], y = XY[i * 2 + 1], a = Math.abs(x), o = [1, 1, 1], q = Math.hypot((a - p.ex) / 1.1, y - EYE[1]);
-      mul(o, .8, .62, .56, .5 * (1 - ss(.045, .085, q)));                                     // the shade of the sockets
-      if (!p.mode && y > 1.05 && y < 1.24 && a < .13) { const l = p.lips(x, y); if (l.lip) mul(o, .74, .36, .36, l.lip * .9); if (l.line) mul(o, .3, .12, .12, l.line * .9); if (l.gap) mul(o, .16, .04, .05, l.gap); }
+      mul(o, .84, .68, .62, .4 * (1 - ss(.045, .085, q)));                                     // the shade of the sockets
+      if (!p.mode && y > 1.05 && y < 1.24 && a < .13) { const l = p.lips(x, y); if (l.lip) mul(o, .88, .5, .46, l.lip * .9); if (l.line) mul(o, .3, .12, .12, l.line * .9); if (l.gap) mul(o, .16, .04, .05, l.gap); }
       const h = p.mode ? 0 : p.holes(x, y); if (h > .02) mul(o, .22, .1, .08, Math.min(1, h * 1.25));
       if (f.marks === 'blush') mul(o, 1, .6, .6, .75 * bell(a - .165, .06) * bell(y - 1.225, .045));
       if (!p.mode) mul(o, 1, .86, .84, .5 * bell(a - .15, .07) * bell(y - 1.22, .05) + .6 * bell(x, .035) * bell(y - p.tip, .03));   // a little life in the cheeks and the nose
@@ -43539,7 +43705,7 @@ const gcaFace = (() => {
           for (let k = 0; k <= K; k++) { const t = k / K; put(s, b, e0 + (top ? 2.5 : -2.5) + (far - e0 - (top ? 2.5 : -2.5)) * t, r1 - (top ? .006 : .012) * ss(.15, 1, t) + .0012 * Math.sin(Math.min(1, t * 4) * Math.PI), top ? [.97, .9 + .1 * t, .88 + .1 * t] : [.98, .92, .9]); } }
         for (let i = 0; i < M; i++) for (let k = 0; k < rows - 1; k++) { const a = id + i * rows + k, c = a + rows; (s > 0) === !!top ? o.i.push(a, c, c + 1, a, c + 1, a + 1) : o.i.push(a, c + 1, c, a, a + 1, c + 1); }
         if (p.f.lashes === 'none') continue;
-        const long = p.f.lashes === 'long', n = top ? long ? 27 : 21 : long ? 17 : 0, len = (top ? long ? .0165 : .0095 : .0055) * 2.2 ** p.f.lashSize;
+        const long = p.f.lashes === 'long', n = top ? long ? 23 : 0 : 0, len = (top ? long ? .0165 : .0095 : .0055) * 2.2 ** p.f.lashSize;
         // a dark line along the edge, and the lashes
         if (top) { const q = o.p.length / 3; for (let i = 0; i <= M; i++) { const b = -B + 2 * B * i / M, [u, l] = edge(b), e0 = u + (l + (u - l) * .12 - u) * shut, w = (long ? 3.4 : 2) * (1 - (b / B) ** 6 * .8); put(s, b, e0 - .3, r1 * 1.004, [.03, .02, .02]); put(s, b, e0 + w * .5, r1 * 1.03, [.03, .02, .02]); put(s, b, e0 + w, r1 * 1.006, [.03, .02, .02]); }
           for (let i = 0; i < M; i++) for (let k = 0; k < 2; k++) { const a = q + i * 3 + k, c = a + 3; s > 0 ? o.i.push(a, c, c + 1, a, c + 1, a + 1) : o.i.push(a, c + 1, c, a, a + 1, c + 1); } }
@@ -43925,7 +44091,7 @@ const gcaInk = (() => {
   function picture(design, size) { const c = document.createElement('canvas'); c.width = c.height = size; paint(c.getContext('2d'), design, size); return c; }
 
   // the skin picture: head (all the way round, lat 90 at the top to -84) on the top half, left arm and right arm on the bottom half
-  const X0 = .2, LEN = .4, HR = .335, THICK = [[.17, .0905], [.25, .087], [.32, .078], [.39, .069], [.44, .068], [.52, .056], [.58, .046], [.6, .0445]];
+  const X0 = .2, LEN = .4, HR = .335, THICK = [[.17, .0905], [.25, .0885], [.29, .0865], [.33, .0855], [.37, .0735], [.4, .0655], [.45, .0715], [.5, .0625], [.55, .0485], [.58, .0448], [.6, .0445]];
   const thick = x => { for (let i = 1; i < THICK.length; i++) if (x <= THICK[i][0]) { const [a, r] = THICK[i - 1], [b, q] = THICK[i]; return r + (q - r) * (x - a) / (b - a); } return .0445; };
   function skin(ink, cv) {
     const S = cv.width, H = S / 2, c = cv.getContext('2d'); c.clearRect(0, 0, S, S); if (ink.f) layPaint(ink.f, cv);
@@ -45566,7 +45732,8 @@ const gcaAim = (() => {
     const cx = t.x - o.x, cy = t.y + h * .5 - o.y, cz = t.z - o.z, al = cx * d.x + cy * d.y + cz * d.z, R = 1.5; if (al < -R || al > max + R || cx * cx + cy * cy + cz * cz - al * al > R * R) return null;
     const root = rootOf(t), r = root && root.parent && root.visible ? rig(root) : null, k = h / 1.72; let best = Infinity, head = false;
     if (r) {
-      if (!t.headGone) { const e = r.head.matrixWorld.elements, l = Math.hypot(e[4], e[5], e[6]) || 1; a.set(e[12], e[13], e[14]); hu.set(e[4] / l, e[5] / l, e[6] / l); b.copy(a).addScaledVector(hu, .35 * k); a.addScaledVector(hu, .1 * k); const q = capsule(o, d, .305 * k + pad); if (q < best) { best = q; head = true; } }
+      if (!t.headGone) { const e = r.head.matrixWorld.elements, l = Math.hypot(e[4], e[5], e[6]) || 1; a.set(e[12], e[13], e[14]); hu.set(e[4] / l, e[5] / l, e[6] / l); b.copy(a).addScaledVector(hu, .17 * k); a.addScaledVector(hu, .08 * k); const q = capsule(o, d, .195 * k + pad);   // v1.0.313: as big as the head is now (a little over)
+        if (q < best) { best = q; head = true; } }
       for (const p of r.parts) { a.setFromMatrixPosition(p[0].matrixWorld); b.setFromMatrixPosition(p[1].matrixWorld); if (p[3]) b.addScaledVector(ba.subVectors(b, a).normalize(), p[3] * k); const q = capsule(o, d, p[2] * k + pad); if (q < best) { best = q; head = false; } }
     } else {   // no body to look at (still loading): an upright stand-in
       a.set(t.x, t.y + h * .79, t.z); const q = ball(o, d, a, h * .17 + pad); if (q < best) { best = q; head = true; }
@@ -52257,7 +52424,7 @@ const gcaGore = (() => {
       const a = Math.atan2(D.x, D.z); blood.spray(at, 40, 1, a, 'blood', true); blood.spray(at, 26, 1, null, 'blood', false); blood.shot(at, D, { power: 1, body: .2 }); blood.shot(at.clone().add(V(0, .1, 0)), D, { power: 1, body: .2 });
       try { gcaFeel.play('burst', { vol: Math.max(.15, 1 - at.distanceTo(camera.position) / 55), gap: 60 }); } catch (_) {}
     }
-    const stump = new THREE.Mesh(chunk[1], cmat('meat', 0x7a0a0a, .3)), bone = new THREE.Mesh(chunk[1], cmat('bone', 0xe8dcc2, .6)); stump.add(bone); bone.scale.set(.35, .8, .35); bone.position.y = .45; stump.raycast = bone.raycast = () => {}; neck.add(stump); stump.position.copy(head.position); const ws = neck.getWorldScale(V()).x || 1; stump.scale.set(.085, .05, .085).multiplyScalar(k / ws);
+    const stump = new THREE.Mesh(chunk[1], cmat('meat', 0x7a0a0a, .3)), bone = new THREE.Mesh(chunk[1], cmat('bone', 0xe8dcc2, .6)); stump.add(bone); bone.scale.set(.35, .8, .35); bone.position.y = .45; stump.raycast = bone.raycast = () => {}; neck.add(stump); stump.position.copy(head.position); stump.position.y += .07; const ws = neck.getWorldScale(V()).x || 1; stump.scale.set(.093, .05, .093).multiplyScalar(k / ws);
     necks.push({ t, v, head, stump, root, at: 0, next: 0, pump: 2.4 }); return true;
   }
   function burstTick(dt) {
@@ -52269,7 +52436,7 @@ const gcaGore = (() => {
     }
     for (let i = necks.length - 1; i >= 0; i--) {
       const n = necks[i]; n.at += dt; const back = n.t === hero ? !health.dead : !n.t.dead || n.t.manned, gone = !n.root.parent || n.t !== hero && n.t.br && rootOf(n.t) !== n.root && !(n.v && !n.t.bot);
-      if (back || gone || n.at > 90) { if (n.v) n.v.headGone = false; if (back || gone) n.head.scale.setScalar(gcaBody.HEAD); n.stump.removeFromParent(); necks.splice(i, 1); continue; }
+      if (back || gone || n.at > 90) { if (n.v) n.v.headGone = false; if (back || gone) gcaBody.head(n.head); n.stump.removeFromParent(); necks.splice(i, 1); continue; }
       n.head.scale.setScalar(.0001); if ((n.next -= dt) <= 0 && n.at < n.pump) { n.next = .16 + n.at * .08; const p = n.stump.getWorldPosition(V()); if (p.distanceTo(camera.position) < 45) blood.spray(p, 4, .7 * (1 - n.at / n.pump) + .1, null, 'blood', true); }
     }
   }
@@ -54242,8 +54409,8 @@ const cityPedestrians = (() => {
     person.hp=person.maxHp=PED_HP_MIN+Math.floor(Math.random()*(PED_HP_MAX-PED_HP_MIN+1));
     person.headBone=model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName('spine.005'))||model.getObjectByName('spine.005');
     moodOf(person);   // v1.0.32
-    const hb=civ&&person.headBone,hs=hb&&hb.scale.clone();if(hb)hb.scale.setScalar(1);   // v1.0.145: the crew hats are fitted on a head at full size
-    let gang=null;try{gang=window.gcaGangs?gcaGangs.dress(person,model,template.height):null;}catch(e){console.warn('GCA gangs (dress):',e);}if(hb)hb.scale.copy(hs);   // v1.0.63
+    const hb=civ&&person.headBone;if(hb)gcaBody.full(hb);   // v1.0.145: the crew hats are fitted on a head at full size
+    let gang=null;try{gang=window.gcaGangs?gcaGangs.dress(person,model,template.height):null;}catch(e){console.warn('GCA gangs (dress):',e);}if(hb)gcaBody.head(hb);   // v1.0.63
     if(gang)model.traverse(o=>{if(o.name==='gca-town-hair'||o.name==='gca-hair-anchor'||o.name==='gca-hair')o.visible=false;});   // the crew hats sit close to the head
     else if(HOL.townHats())gcaFace.hat(model,HOL.townHat());
     if(!civ)gcaBody.finish(model,{female,elder});   // v1.0.137: after the hair and hats
@@ -56242,7 +56409,7 @@ const gcaPolice=(()=>{
     model.add(holder);model.updateMatrixWorld(true);head.attach(holder);const out=[holder];
     let chest=model.getObjectByName('spine002')||model.getObjectByName('spine.002');
     if(chest){const b=new THREE.Mesh(new THREE.CylinderGeometry(.034,.034,.012,6),M.gold);b.rotation.x=Math.PI/2;
-      const hb=new THREE.Group();hb.add(b);hb.position.set(.075*scale,height*.72,.155*scale);model.add(hb);model.updateMatrixWorld(true);chest.attach(hb);out.push(hb);}
+      const hb=new THREE.Group();hb.add(b);hb.position.set(.075*scale,height*.54,.19*scale);model.add(hb);model.updateMatrixWorld(true);chest.attach(hb);out.push(hb);}
     return out;
   }
   // v1.0.24: a soldier's helmet (olive, with a strap), no shades
@@ -72987,6 +73154,7 @@ const gcaBots = (() => {
     let l = stock.filter(p => !p.busy); if (!l.length && now && base && cosmeticAnchor) { for (const _ of tailor()); l = [stock[stock.length - 1]]; } if (!l.length) return null;
     const p = l[Math.floor(Math.random() * Math.min(l.length, 6))]; stock.splice(stock.indexOf(p), 1); stock.push(p);   // the longest unused come first
     p.busy = true; p.used = who; const was = p.was = new Map(), hair = p.ddP;
+    gcaBody.head(p.model.getObjectByName('spine005'));   // v1.0.313: people in town still had the head in its full size
     p.model.traverse(o => { const r = { v: o.visible }; if (o.isBone) { r.p = o.position.clone(); r.q = o.quaternion.clone(); r.s = o.scale.clone(); } if (o.isMesh) r.m = [].concat(o.material).map(m => [m, m.color && m.color.getHex(), m.map, m.metalness, m.roughness, m.emissive && m.emissive.getHex(), m.emissiveIntensity]); was.set(o, r); });
     p.keepHair = hair; return p;
   }

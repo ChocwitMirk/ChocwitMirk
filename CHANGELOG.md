@@ -7,7 +7,22 @@
 - How: `streetSound.rotors`, `gcaAmbience`, `rotor()` in `tools/gca-engines/bake.py`.
 - Files: `games/gca-v1/index.html`, `games/gca-v1/assets/gca-audio/` (`heli_blades.mp3` in, `heli_rotor.mp3` out), `tools/gca-engines/`, `CHANGELOG.md`.
 - Checked headless: take-off, flying, cockpit, the menu, police and army helicopters near, far, left and right, a recording, and all car sounds again. Not checked: by ear, headphones, matches, online.
-- Rollback revision: `7f08c1d3` (v1.0.312). Branch `claude/gca-v1.0.315-helicopter-sound`.
+- Rollback revision: `a9b54584` (v1.0.313). Branch `claude/gca-v1.0.315-helicopter-sound`.
+
+## 2027-01-02 01:42 ET · Claude · GCA V1 v1.0.313: characters shaped like your picture, with smaller heads and detailed bodies
+3: "please make the characters have smaller heads and more detailed bodies"
+3: "the chracters necks look terrible. I want them to look as close to this as possible" (with a picture)
+- **Every width and height was measured against the picture**: the head is about 23% of the body's height, as in the picture (it was about 31%), and the neck, shoulders, chest, waist, hips, legs and shoes follow it. Build and height sliders still work.
+- **The neck is new.** The skin between the head and the shoulders is cut out, and a short thick neck is sewn to the edge inside the body's own mesh (`gcaBody.neck`), so it runs into the shoulders without a seam, bends with them and takes skin colour and tattoos.
+- **Bodies:** chest, stomach, navel, back, spine, shoulders, elbows and knees with soft shade in the creases (`gcaBody.RELIEF`, `bdAo`). The shape is in `gcaBody.build` (`LEG`, `WIDE`), `THICK` and `soft` (evens out the points and bone weights of the shoulders).
+- **Faces:** rounder eyes a little closer together, smaller mouths, bigger ears, no dotted lashes on the natural setting.
+- **Clothes** have folds at the elbows, armpits, belt, knees and over the shoes (`clFold`), collars sit higher, and shoes reach the ankle on a thicker sole.
+- **People in town never got the smaller heads of v1.0.137 and v1.0.302.** They have them now (`gcaBody.head()`).
+- Fixed on the way: teeth and scratches in the skin on the shoulders and chest, the gold chain sinking into the shirt on heavy people, a police officer's badge inside the head.
+- The part of a person that counts as a headshot is as big as the new head.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: outfits on thin, normal and heavy people, standing and running, 11 costumes, two guns in hand, a motorbike, police, soldiers and people in town, no page errors. Not tested: a real phone, online, by hand, first-person arms, speed on a real graphics card.
+- Rollback revision: `7f08c1d` (v1.0.312). Branch `claude/gca-v1.0.313-detailed-bodies`.
 
 ## 2027-01-02 01:50 ET · Claude · GCA V1 v1.0.312: buy a house and keep your cars in its garage
 3: "You can buy a house as well and keep certain cars in the garage."
