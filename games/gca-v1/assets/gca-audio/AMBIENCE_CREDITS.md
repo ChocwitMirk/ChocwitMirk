@@ -17,3 +17,6 @@ The owner supplied these sound effects (Pixabay / Freesound community uploads, g
 | fx_retro_explode.mp3 | driken5482-retro-explode-1-236678.mp3 |
 | fx_splatter_explode.mp3 | ragecore29-htf-blood-splatter-explode-478992.mp3 |
 | fx_blood_splatter.mp3 | universfield-blood-splatter-122253.mp3 |
+
+**Engines, starters, tyres and the rotor (v1.0.310):** `eng_*`, `start_*`, `tyre_skid` and `heli_rotor` are cut by `tools/gca-engines/bake.py` from recordings already in this folder:
+321224 (car idle), 188962 (car), 437781 (V8 idle), 490819 (diesel and the starts), 362035 (race car, also motorcycles), 99317 (motorcycle idle), 6098 (tyres) and `fx_heli`. The game no longer plays those recordings themselves.

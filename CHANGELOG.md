@@ -1,13 +1,68 @@
-## 2027-01-02 00:53 ET · Claude · GCA V1 v1.0.313: smaller heads and more detailed bodies
+## 2027-01-02 01:42 ET · Claude · GCA V1 v1.0.313: characters shaped like your picture, with smaller heads and detailed bodies
 3: "please make the characters have smaller heads and more detailed bodies"
-- **Heads are about 28% smaller again** (`gcaBody.HEAD` .69 to .5, a little narrower than tall), and sit on a real neck. **People in town never got the smaller heads of v1.0.137 and v1.0.302**: theirs were still full size. They have them now (`gcaBody.head()`, called where a town body is handed out).
-- **Bodies:** collarbones, chest, stomach, ribs, navel, shoulder blades, spine, elbows, knees, shins and calves, drawn in the skin's shader (`gcaBody.RELIEF`). Heavy people show less of it. The shape itself has a chest, slimmer arms, and legs with a knee, calf and ankle (`gcaBody.build`, `LEG`, `THICK`).
-- **Clothes** have folds at the elbows, armpits, belt, knees and over the shoes (`clFold` in `gcaTrim`).
-- Fixed on the way: teeth in the skin on the shoulders, bits of shirt beside the neck, the gold chain sinking into the shirt on heavy people, the badge of a police officer (it was inside the big head).
+3: "the chracters necks look terrible. I want them to look as close to this as possible" (with a picture)
+- **Every width and height was measured against the picture**: the head is about 23% of the body's height, as in the picture (it was about 31%), and the neck, shoulders, chest, waist, hips, legs and shoes follow it. Build and height sliders still work.
+- **The neck is new.** The skin between the head and the shoulders is cut out, and a short thick neck is sewn to the edge inside the body's own mesh (`gcaBody.neck`), so it runs into the shoulders without a seam, bends with them and takes skin colour and tattoos.
+- **Bodies:** chest, stomach, navel, back, spine, shoulders, elbows and knees with soft shade in the creases (`gcaBody.RELIEF`, `bdAo`). The shape is in `gcaBody.build` (`LEG`, `WIDE`), `THICK` and `soft` (evens out the points and bone weights of the shoulders).
+- **Faces:** rounder eyes a little closer together, smaller mouths, bigger ears, no dotted lashes on the natural setting.
+- **Clothes** have folds at the elbows, armpits, belt, knees and over the shoes (`clFold`), collars sit higher, and shoes reach the ankle on a thicker sole.
+- **People in town never got the smaller heads of v1.0.137 and v1.0.302.** They have them now (`gcaBody.head()`).
+- Fixed on the way: teeth and scratches in the skin on the shoulders and chest, the gold chain sinking into the shirt on heavy people, a police officer's badge inside the head.
 - The part of a person that counts as a headshot is as big as the new head.
 - Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
-- Checked headless: outfits on thin, normal and heavy people, standing and running, 11 costumes, hairstyles, two guns in hand, riding a motorbike, police, soldiers and people in town, no page errors. Not tested: a real phone, online, by hand, speed on a real graphics card.
-- Rollback revision: `fd9cea62` (v1.0.307). Branch `claude/gca-v1.0.313-detailed-bodies`.
+- Checked headless: outfits on thin, normal and heavy people, standing and running, 11 costumes, two guns in hand, a motorbike, police, soldiers and people in town, no page errors. Not tested: a real phone, online, by hand, first-person arms, speed on a real graphics card.
+- Rollback revision: `bd26086` (v1.0.311). Branch `claude/gca-v1.0.313-detailed-bodies`.
+
+## 2027-01-02 00:54 ET · Claude · GCA V1 v1.0.311: a car garage with custom paint, upgrades and the fusion core
+3: "There needs to be a garage you can take cars to and have custom paint jobs done and upgrades to them to make them faster or run longer without needing gas (eventually you can buy a fusion core that will power your vehcile without needing to buy gas but they are $100k)"
+- **Glitch Customs**, on the south side of the big parking lot, with a wrench on the map. Drive into one of the three bays, stop and press E (X on a controller, the button on a phone).
+- **Paint:** 22 colors or your own mix, five finishes (gloss, metallic, matte, pearl, chrome) and seven patterns (two stripes, wide stripe, side stripe, two-tone, painted roof, flames, checkers) in any color. You see it on the car before you pay. $200 and up. New paint also loses the cops. Bikes and the work trucks take a color, not a pattern.
+- **Upgrades, three stages each:** engine ($2,500 / $6,000 / $12,000), tires and brakes ($1,500 / $3,500 / $8,000), fuel tank ($1,000 / $2,500 / $6,000: 1.5, 2.2 and 3 times as far). Damage fixed for $150.
+- **Fusion core, $100,000:** that vehicle never needs gas again.
+- **A car you pay for is yours.** The counter in the garage brings back any of your cars with its paint and parts, also after it was wrecked.
+- **Gas costs money now**, about $60 for a whole tank. It was free, so a bigger tank or a fusion core would have been worth nothing. Filling up is X on a controller: Y always got you out of the car, so refueling could not be used there.
+- How: `gcaTune` (the saved list `settings.data.gcaMyCars`; own, spawn, bring, park, set, apply) and `gcaGarage` (the building, its screen, its camera), `gcaCarKit.custom` for the paint. Others online are sent your car's paint.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: driving in and out, the whole screen with keyboard, a simulated controller and taps on a phone-sized screen, prices, leaving without paying, sedan 0 to 100 km/h from 4.6 s to 2.3 s and top speed from 146 to 189 km/h with every engine stage, gas use with each tank and the core, filling up with and without money, putting away and getting back a sedan, hatchback, coupe, sports car, motorcycle and dirt bike, no page errors. Not tested: two players online, a real phone or controller, the big uploaded vehicles (jeep, monster trucks, tank).
+- Rollback revision: `c53caf1` (v1.0.310). Branch `claude/gca-v1.0.310-car-garage`.
+
+## 2027-01-02 01:40 ET · Claude · GCA V1 v1.0.310: vehicle sounds untangled
+3: "The vehicle sounds are all mixed up too it seems the start engine happens a lot when its not supposed to"
+- **The engine start plays once, when you turn on a parked vehicle.** Not when you pull away, change gear, close the menu, take a car from its driver or line up for a race.
+- What was wrong: the driving sound was a three-second rev-up dying away, over and over; every gear change played nine seconds of another engine; getting into a truck played eight engine starts in a row (81 seconds).
+- **Every kind of vehicle has its own engine:** small cars, cars, police cars, sports cars, pickups, monster trucks, big trucks, the tank, diggers, the forklift, motorcycles and dirt bikes. It follows the revs and drops at each gear. Inside the car it is the same engine, duller.
+- Tyres screech for as long as you slide, and stop when you do. Before, the clip began with five seconds of engine. The tank and diggers don't screech.
+- The door no longer opens again after you have shut it.
+- The helicopter's rotor is steady. It used to spin up and run down every eight seconds.
+- How: `streetSound` (`ENGINES`, `LOOPS`), clips cut from the recordings already in the game by `tools/gca-engines/bake.py`.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/gca-audio/` (`eng_*`, `start_*`, `tyre_skid`, `heli_rotor`), `tools/gca-engines/`, `CHANGELOG.md`.
+- Checked headless: all 13 kinds of vehicle, driving, gears, sliding, braking, stopping, the menu, getting out, taking a car from traffic, and a recording of a drive. Not checked: by ear, a real phone or controller, online.
+- Rollback revision: `7660715` (v1.0.309). Branch `claude/gca-v1.0.310-vehicle-sounds`.
+
+## 2027-01-02 00:37 ET · Claude · GCA V1 v1.0.309: every house on the island can be explored
+3: "The houses and buildings should be able to be explored for weapsons etc."
+3: "I also want to start having the main freeroam map be similar to the globe map in how you can go in and explore almost every house or building."
+- **All 635 houses open up.** Walk to the front door and press the button (X on a controller), or sprint and it flies open. Inside are furnished rooms, up to 17 in the biggest, with a real upstairs in 303 of them. Each house has its own layout and stays the same every visit.
+- **Things to search**: wardrobes, dressers, nightstands, desks, fridges, cupboards, bathroom cabinets, toolboxes, footlockers, gun cabinets, safes and weapon crates. They open when you search them. Guns, ammo, grenades, cash, food and bandages, and sometimes nothing. Safes, gun cabinets and crates always hold something.
+- At least one gun lies about in nearly every house. A house fills up again ten minutes after you leave it.
+- **13 weapon crates inside the buildings downtown**: bank, club, bowling alley, sports shop, hospital, police station, office building, both towers, bait shop and fish market.
+- You can look and shoot out of the windows. At night the rooms are lit. Online, doors, searches and taken guns are the same for everybody.
+- How: `gcaIndoors` (new, after gcaIsleTown). A house is still a solid block in the street's mesh until you come near; then its rooms are made over a few frames, and opening the door swaps the block for walls. At most three houses have rooms at once. `gcaIsleTown.house()` leaves a hole behind the painted door; `gcaCrate.inside()` places the indoor crates; one of `gcaNightLights`' four real lights goes to the room you are in.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: every house walked through on a grid (all rooms reached; 1 of 15,642 things to search is blocked), door, sprinting in, searching, stairs, night, a house shot down while open, a match starting, two players joined. Rooms take 15 to 30 ms to make. Not tested: a real controller, phone or graphics card, by ear, the old city (`?city=old`).
+- Rollback revision: `27a7af7` (v1.0.308). Branch `claude/gca-v1.0.309-explore-houses`.
+## 2027-01-01 21:30 ET · Claude · GCA V1 v1.0.308: a cleaner settings menu, and hidden cheats
+CM: "the cheat menu needs to be hidden unless you type "cheats" inside the settings menu" and "also clean up the settings / pause menu, make it look better"
+- **Cheats are hidden.** With the settings open, type `cheats` and the page opens. It hides again when the settings close; cheats you turned on stay on. On a phone, type it in the Code box. The developer window hides the page the same way.
+- **New look**, matching the home screen: navy card, Lilita headings, yellow for what is chosen. The wood, parchment and grey styles are gone from this menu.
+- **Pages are listed down the left side**, so the row of tabs no longer needs a sideways scrollbar. On an upright phone they are a row you swipe, and it follows the page you are on.
+- Home screen and Resume no longer overlap; the version sits on one line next to the title. A page opens at its top.
+- **Controller:** up and down pick a page, right goes into it, left comes back. LB, RB and B work as before.
+- Names: "Camera" is "Camera & graphics", "Controls" is "List of controls".
+- How: `Menu` (`showCheats`, `tabList`, `padLoop`) and the style block `gca-menu-css`.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless (software graphics): every page at 1600x900, 844x390 and 390x844, typing the word, typing it with the menu closed, the phone's Code box, the developer window, and a simulated controller. Not tested: a real phone or controller.
+- Built on v1.0.307. Rollback revision: `fd9cea6` (v1.0.307). Branch `claude/gca-v1.0.307-settings-menu`.
 
 ## 2027-01-01 21:20 ET · Claude · GCA V1 v1.0.307: no body under you when you swim in first person
 CM: "The body of your character shouldnt be seen when swimming if youre in first person because right now you see you back below you"
