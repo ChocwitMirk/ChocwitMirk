@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.257 (2027-01-02)
+
+- Pets stay as they are when their owner changes class, also the one being ridden ([1614](https://github.com/ChocwitMirk/ChocwitMirk/pull/1614)).
+- Steam sign-in: a reload while Steam is being asked waits for the answer ([1611](https://github.com/ChocwitMirk/ChocwitMirk/pull/1611)).
+- With game v0.7.566. The page and the server should go out together.
+
 ## 0.0.256 (2027-01-02)
 
 - Sign in through Steam, off by default: `[steam]` in `server.ini`, `/api/steam/*`, the table `steam_links` ([1603](https://github.com/ChocwitMirk/ChocwitMirk/pull/1603), [1605](https://github.com/ChocwitMirk/ChocwitMirk/pull/1605)). `/api/info` says `steam` when it is on.

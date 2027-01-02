@@ -1,3 +1,14 @@
+## 2027-01-02 15:00 ET · Tim · Looting Legends v0.7.566, server 0.0.257: small screens with a controller, and staying in the saddle
+Five jobs. No new rules, prices or balance.
+- **With a controller in a window of up to 1280 x 800,** as on a Steam Deck, the small words are bigger: spell cards, life bars, wheel, hints, backpack (M58, [1614](https://github.com/ChocwitMirk/ChocwitMirk/pull/1614)).
+- **Online, changing class while riding** no longer throws you off, and your pets stay where they are (M63, [1614](https://github.com/ChocwitMirk/ChocwitMirk/pull/1614)).
+- **Sign in through Steam,** still off by default: the button shows on a phone now, and it goes on when Steam's confirmation ran out (M59, [1611](https://github.com/ChocwitMirk/ChocwitMirk/pull/1611)).
+- **Reports:** the Mages' Guild played to the end by both classes, all right (M62). A draft of the facts a store page asks for; nothing was sent (M61).
+- Files: `games/looting-legends-playtest/index.html`, `server/src/pets.mjs`, `server/src/steam.mjs`, `server/test/`, `server/handoff/M58.md`, `M59.md`, `M61.md` to `M63.md`, versions, `TASKS.md`, `HANDOVER.md`.
+- Checked: @@CHECKED@@
+- Not checked: a real Steam Deck or controller, real Steam, CM's server.
+- Rollback revision: `b31a9d51`. Branch `claude/looting-legends-v0.7.566`.
+
 ## 2027-01-02 13:10 ET · Tim · Looting Legends v0.7.565, server 0.0.256: nothing from other websites, and the way to Steam
 Seven jobs. No new rules, prices or balance.
 - **The page loads nothing from other websites any more.** Three.js, PeerJS and the fonts come from our own folder, in the same versions, with their licences. Single player now works when those websites don't (M57, [1604](https://github.com/ChocwitMirk/ChocwitMirk/pull/1604)).

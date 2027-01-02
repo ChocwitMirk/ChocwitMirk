@@ -25,7 +25,7 @@ CM's server is open to friends since December 25.
 
 ## Where it stands on December 30, 2026
 
-**On the website:** game v0.7.565 and server 0.0.256 hold every pull request that was handed in as ready before the stop on December 30. The top of [CHANGELOG.md](CHANGELOG.md) says whether one more came after it.
+**On the website:** game v0.7.566 and server 0.0.257 hold every pull request that was handed in as ready before the stop on December 30. The top of [CHANGELOG.md](CHANGELOG.md) says whether one more came after it.
 
 **On CM's server:** 0.0.252 with v0.7.561, since January 1. Everything since then reaches friends there only with the next build. **The page and the server have to go there together.**
 The next step, from there to v0.7.565 and back, has been practised on a copy with nothing lost (`server/handoff/M51.md`). Windows itself and the real tunnel were not part of that. The day is written down step by step in [server/UPDATE-DAY.md](server/UPDATE-DAY.md).
@@ -45,7 +45,7 @@ Give the jobs out again, or drop them, as you like.
 
 **What I would do next, in this order:**
 
-1. Nothing handed in is waiting: M37 to M44, M46, M48, M49, M51 to M55, M57, M60 and M64 are live with v0.7.565. Close what is left over, if CM agrees: 1264, 1275 and 1278 are in `main` already, 304 and 317 are not to be merged.
+1. Nothing handed in is waiting: M37 to M44, M46, M48, M49, and M51 to M64 are live with v0.7.566. Close what is left over, if CM agrees: 1264, 1275 and 1278 are in `main` already, 304 and 317 are not to be merged.
 2. Get answers to the first five of CM's questions.
 3. Let real people play. Nearly everything of the last days was tried by scripts and pretend phones. Nobody has yet tried a real phone or iPad, Safari on a Mac, a real controller, a real graphics card, or listened to the sound since v0.7.551.
 4. When CM asks for it, build the newest version for CM's server and go through `server/UPDATE-DAY.md`.
