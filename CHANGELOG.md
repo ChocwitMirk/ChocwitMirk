@@ -1,3 +1,16 @@
+## 2027-01-02 02:12 ET · Claude · GCA V1 v1.0.315: the world looks better
+3: "work on the overall graphics more [...] please clean up everything as much as possible"
+- **Trees and street lamps are new models.** The box and lollipop trees are leafy trees and firs that sway a little, and the big orange lanterns are slim lamp posts. Same places, same size to bump into. A tree that comes between the camera and you opens up, so it doesn't hide you.
+- **Houses and buildings:** siding, shingled roofs, dirt and shade at the foot of walls, windows that mirror the sky.
+- **Ground:** greener lawns, warmer sand, worn asphalt with cracks, soft shade under every tree and beside every house.
+- **Sky and sea:** heaped clouds with a lit side, a deeper blue, and blue water instead of milky.
+- **Garages of bought houses** have the house's siding and shingles, and the second driveway has the same slabs as the first.
+- **It draws faster in town than before:** the sky and the lawn are drawn last, only where nothing stands in front of them. Nothing new to download.
+- How: `gcaScape` (`swap`, `thin`, `dress`, `shade`), `gcaLook.skyMaterial`, `realisticGround`, `waterMaterial`.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless (software graphics): walking, driving, Nuketown and Planet matches, day, dusk, night, and a phone-sized touch screen, no errors. Time to draw a picture: 11 to 26% less in town, suburbs and woods, 1% more by the sea. Not tested: a real graphics card, phone or controller, online, the old city (`?city=old`).
+- Rollback revision: `62d46fba` (v1.0.314). Branch `claude/gca-v1.0.314-world-graphics`.
+
 ## 2027-01-02 02:10 ET · Claude · GCA V1 v1.0.314: the owner's helicopter sound
 3: "here is the helicopter sound"
 - **Every helicopter uses it:** the one you fly, the police ones and the army ones. The army's is a little slower and deeper.
