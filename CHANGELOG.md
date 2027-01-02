@@ -1,4 +1,4 @@
-## 2027-01-01 21:05 ET · Claude · GCA V1 v1.0.304: a better view in the helicopter
+## 2027-01-02 00:24 ET · Claude · GCA V1 v1.0.305: a better view in the helicopter
 3: "the view in the helicopter is really bad, it needs to be able to zoom out more away from it"
 - **Zoom, from 10 m to 75 m behind it** (it was fixed at 13 to 19 m): mouse wheel, D-pad up / down, or a pinch. V, R3 and the phone's Camera button step through near, middle, far, max and the cockpit. The distance is remembered.
 - The camera starts behind the helicopter and looks out ahead, with the helicopter in the middle. Before, it started at the nose, looked steeply down and sat off to one side.
@@ -9,7 +9,38 @@
 - How: `gcaChopper.cam`, `zoom`, `cycle`. Planes are unchanged.
 - Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
 - Checked headless: every zoom step with keyboard, a simulated controller and a phone-sized touch screen, flying, low beside buildings, looking up from under it, jumping out, crashing, the walking camera back as it was. Not tested: a real controller or phone, pinching, matches, night, online.
-- Rollback revision: `04756c8` (v1.0.303). Branch `claude/gca-v1.0.304-helicopter-view`.
+- Rollback revision: `000bdb2` (v1.0.304). Branch `claude/gca-v1.0.304-helicopter-view`.
+
+## 2027-01-01 23:45 ET · Claude · It's Just a Dream: new furniture all through Marigold House
+Author: "go ahead and post the game live to the site" (1 January 11:43 pm).
+
+- **Seventeen pieces of furniture remade:** beds with crochet blankets, armchairs, wheelchairs, walking frames, the telly, the piano, cookers, sinks, radiators, wardrobes, lamps, plants, tables, the cup trolley, drip stands and the cooking pot. Same sizes, same places.
+- The long hallway past the double doors has a handrail, like the other halls.
+- Story, words and sounds are unchanged.
+- Files: `games/its-just-a-dream/js/` (new: `made.js`; changed: `props.js`, `props2.js`, `stages.js`) and its `AGENTS.md`.
+- Checked headless: the whole game played by script to the credits with no errors and no overlapping words, usable things tried, memory flat on restarts. About 6 to 23% more detail to draw in a room. Not checked: on the author's PC, a real phone or controller.
+- Rollback revision: `9ceeab8a`. Branch `claude/furniture`.
+
+## 2027-01-01 21:56 ET · Claude · It's Just a Dream: three flashes, tidier words, a real Christmas tree
+Author's yes, 1 January 9:56 pm.
+
+- **The three ladies:** the lights flash exactly three times now.
+- **Words never sit on top of each other.** Door prompts and captions move out of the way of the handwriting, a new line waits until the last one has been read, and lines no longer read backwards from behind.
+- **Graphics:** a proper Christmas tree, steamed-up bathroom mirrors, and Nana's hair in rolled curls.
+- **Fixed:** an error when trying the far double doors on the way back to Hallway E. Memory that was never given back each time a level started again.
+- Files: `games/its-just-a-dream/` (`js/` only), its `AGENTS.md`.
+- Checked headless: the whole game played by script to the credits, all 29 transitions, a slow walk through every level, about 150 usable things tried once each, and words at desktop and phone sizes. No errors, nothing overlapping. Not checked: on the author's PC, a real phone or controller, or by ear.
+- Rollback revision: `539e91d3`. Branch `claude/dream-polish`.
+
+## 2027-01-01 21:05 ET · Claude · GCA V1 v1.0.304: riding mowers are a rare find, and have no door
+CM: "there needs to be less lawn mowers on the free map, they need to be a somehwat rare vehcile to find. [...] there is also a door animation thats happening on lawn mowers that doesnt need to happen because the lawn mowers dont have doors"
+- **Two riding mowers on the whole island** instead of nine. They stand by two different houses every day, never downtown, and far from each other. Everybody online gets the same two.
+- **They are no longer marked on the map**, so you have to find them. A wrecked one comes back after 10 minutes instead of 30 seconds.
+- **No door:** you get on and off a mower at once, without the door animation and the door sounds.
+- How: `gcaMower.build`, `gcaCarDoor` (`NO`), `Vehicles.enter` and `exit`. The Mowed Down mode and the Mow the lawn job are unchanged.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: where the mowers stand on 13 different dates (always two), getting on and off both, cars still have their doors, no page errors. Not tested: online, by hand.
+- Built on v1.0.303. Rollback revision: `04756c8` (v1.0.303). Branch `claude/gca-v1.0.304-rare-mowers`.
 
 ## 2027-01-01 20:50 ET · Claude · GCA V1 v1.0.303: a pier, a bait shop and a fish market
 CM: "There needs to be a fishing / bait shop where you can buy fishing rod and fishing license so you can fish. The fish can be sold to the fish market. the fishing should already be in here because this is all based off of an early verision of looting legends"

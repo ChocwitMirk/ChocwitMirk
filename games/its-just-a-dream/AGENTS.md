@@ -16,7 +16,9 @@ Most files start with a comment saying what they are for.
 - `js/dream.js`: `ORDER` is the order of the places. The layouts, looks and scripts of the newer places are here too.
 - `js/stages.js`: builds a place: walls, doors, materials. `js/world.js`: baked light and the shared shader, including the eyes in the wallpaper (`EYES`), veins and mist.
 - `js/way.js`: the ways from one place to the next. `js/lens.js`: everything done to the picture afterwards. `js/audio.js`: all sound.
-- `js/props.js`, `js/props2.js`, `js/pieces.js`: furniture, Nana's things, the baths. `js/models.js`: loads the author's models.
+- `js/made.js`: most of the furniture, with the detail. `js/props.js`, `js/props2.js`, `js/pieces.js`: the rest of it, Nana's things, the baths. `js/models.js`: loads the author's models.
+- Words: `tidy` in `js/main.js` keeps hand-written lines, the prompt and the captions from ever touching on screen, and `say` gives each caption time to be read. Use `X.say`, `X.floatText` and `X.inFront`, and it takes care of itself.
+- Anything made for one place has to be let go in `S.dispose`. `js/stages.js` frees what hangs in `S.group`; things attached to the camera or the scene are yours to free.
 - `js/last.js`: the last room. Don't describe it in any public place, this file included.
 - `lead` in `js/dream.js`: the light over the next door, the reminders and the line on the pause screen (`S.todo`) in the night level. Other levels can set `S.todo` too.
 - `clearOf` in `js/dream.js`: whether somebody can stand in a spot without blocking a doorway. Use it for anyone who appears in a hallway.
