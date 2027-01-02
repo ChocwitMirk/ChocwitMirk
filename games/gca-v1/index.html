@@ -5947,10 +5947,10 @@ class Appearance {
               float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
               float d = length( c / max( l, 1e-4 ) - vec3( ${SKIN_CHROMA.x}, ${SKIN_CHROMA.y}, ${SKIN_CHROMA.z} ) );
               float m = ( 1.0 - smoothstep( 0.15, 0.35, d ) ) * smoothstep( 0.03, 0.08, l ) * uSkinOn;
-              { float nb = max( smoothstep( .67, .72, vNeckY ) * step( vNeckY, 1.045 ), 1. - smoothstep( .22, .4, d ) ) * uSkinOn; l = mix( l, ${SKIN_LUM.toFixed(4)}, nb ); m = max( m, nb ); bdEven = m; }   // v1.0.302: bright scratches in the picture of the skin, on the neck and the chest
+              { float nb = max( smoothstep( .67, .72, vNeckY ) * step( vNeckY, 1.13 ), 1. - smoothstep( .22, .4, d ) ) * uSkinOn; l = mix( l, ${SKIN_LUM.toFixed(4)}, nb ); m = max( m, nb ); bdEven = m; }   // v1.0.302: bright scratches in the picture of the skin, on the neck and the chest
               diffuseColor.rgb = mix( c, uSkin * ( l / ${SKIN_LUM.toFixed(4)} ), m );
               bdHi = bdRelief( vBp ) * ( 1. - clamp( vUnder + vUnder2, 0., 1. ) ); { float ao = clamp( bdAo, 0., 1. ) * ( 1. - clamp( vUnder + vUnder2, 0., 1. ) ); { float ax = abs( vBp.x ), rd = .5 * bdG( length( vec3( ax - .396, vBp.y - .9495, ( vBp.z + .06 ) * .6 ) ), .035 ) + .35 * bdG( length( vec2( ax - .145, vBp.y - .35 ) ), .05 ) * step( 0., vBp.z ) + .18 * smoothstep( .48, .62, ax ) + .12 * smoothstep( .93, 1., vBp.y );
-                bool hd = vBp.y > 1.045; skTone( diffuseColor.rgb, hd ? vBp * .5 : vBp, hd ? .05 : rd, hd ? 1. : bdEven );
+                bool hd = vBp.y > 1.045 && length( vBp.xz + vec2( 0., .012 ) ) > .2; skTone( diffuseColor.rgb, hd ? vBp * .5 : vBp, hd ? .05 : rd, hd ? 1. : bdEven );
                 float sh1 = smoothstep( .41, .46, ax ) * step( .8, vBp.y ) + ( 1. - smoothstep( .26, .31, vBp.y ) ); if ( sh1 > 0. && ! hd ) { float px = length( fwidth( vBp ) ), nr = 1. - smoothstep( .0005, .0013, px ), an = ax > .4 && vBp.y > .8 ? atan( vBp.y - .9495, vBp.z + .0135 ) : atan( vBp.x, vBp.z ), al = ax > .4 && vBp.y > .8 ? ax : vBp.y; if ( nr > 0. ) { float h1 = skN( vec3( an * 46. + al * 30., al * 62., 3. ) ), h2 = skN( vec3( an * 52. - al * 38., al * 55., 9. ) ); diffuseColor.rgb *= 1. - .13 * nr * bdEven * sh1 * ( smoothstep( .80, .92, h1 ) + smoothstep( .82, .92, h2 ) ); } }
                 bdHi += skPore; }
               diffuseColor.rgb *= clamp( 1. + bdHi * 6., .92, 1.04 ) * pow( vec3( .5, .33, .26 ), vec3( ao ) ); }   // v1.0.313
@@ -5959,7 +5959,7 @@ class Appearance {
               diffuseColor.rgb = mix( diffuseColor.rgb, uUnder2 * clamp( l / ${SKIN_LUM.toFixed(4)}, 0.55, 1.1 ), clamp( vUnder2, 0.0, 1.0 ) );
             }`);
           sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = mix( roughnessFactor, .49, bdEven );').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n\tmetalnessFactor *= 1. - bdEven;')   // v1.0.313: the seams in the skin's pictures showed as scratches
-            .replace('#include <normal_fragment_maps>', 'vec3 bdN = normal;\n#include <normal_fragment_maps>\n\tnormal = normalize( mix( normal, bdN, bdEven ) );\n' + gcaBody.BUMP('bdHi', 'vBp', '1.'));
+            .replace('#include <normal_fragment_maps>', 'vec3 bdN = normal;\n#include <normal_fragment_maps>\n\tnormal = normalize( mix( normal, bdN, bdEven ) );\n' + gcaBody.BUMP('bdHi', 'vBp', '1.') + '\n\t{ vec3 skV = normalize( vViewPosition ); float skF = dot( normal, skV ); if ( skF < .12 ) normal = normalize( normal + skV * ( .12 - skF ) ); }');   // (no white glints along the edge)
           gcaBody.SOFT(sh);
           window.gcaInk.shader(sh, u);   // v1.0.140
         }
@@ -8890,7 +8890,7 @@ const scoop = (x, y, z) => { const b = Math.min(1, Math.max(0, 0.5 - z * 12)); r
 const round = (a, b, r) => (a < r && b < r ? r - Math.hypot(r - a, r - b) : Math.min(a, b));   // v1.0.302: a jacket's front corners
 const DD_PARTS = {
   'dd-tee': { like: 'shirt', offset: 0.016, tuck: true, field: (x, y, z) => Math.min(y - DD_TOP_LOW, 0.37 - x, crew(x, y, z)) },
-  'dd-tank': { like: 'shirt', offset: 0.016, tuck: true, armMax: 0.25, field: (x, y, z) => Math.min(y - DD_TOP_LOW, armhole(x, y, 0.2), neckTop(x) - y, scoop(x, y, z)) },
+  'dd-tank': { like: 'shirt', offset: 0.0195, tuck: true, armMax: 0.25, field: (x, y, z) => Math.min(y - DD_TOP_LOW, armhole(x, y, 0.2), neckTop(x) - y, scoop(x, y, z)) },
   'dd-long': { like: 'shirt', offset: 0.016, tuck: true, armMax: 0.36, field: (x, y, z) => Math.min(y - DD_TOP_LOW, 0.575 - x, crew(x, y, z)) },
   'dd-hoodie': { like: 'shirt', offset: 0.018, armMax: 0.36, field: (x, y, z, h) => Math.min(y - 0.672, 0.575 - x, neckField(h)) },   // v1.0.302: hangs over the trousers, no belt
   'dd-vest': { like: 'shirt', offset: 0.041, armMax: 0.25, field: (x, y, z, h) => Math.min(y - (DD_TOP_LOW + 0.012), armhole(x, y, 0.212), neckField(h, -0.04), z > 0 ? round(y - (DD_TOP_LOW + 0.012), x - 0.085, 0.025) : 1) },
@@ -43628,7 +43628,7 @@ const gcaBody = (() => {
     // the shoulders hung on the head where the two touch: with a smaller head they were pulled up and in
     const headB = bones.map(b => /^(spine005|spine006_end|headfront)/.test(b.name)), sh = [id('shoulderL'), id('shoulderR')];
     for (let i = 0; i < n; i++) { const x = P.getX(i), q = ss(-.6, .2, N.getY(i)) * (1 - ss(1.06, 1.08, P.getY(i)));   // the top of the shoulder faces up, the underside of the head down
-      if (q <= 0 || P.getY(i) < .9) continue; let w = 0; for (let k = 0; k < 4; k++) if (headB[J.getComponent(i, k)]) { const v = W.getComponent(i, k); W.setComponent(i, k, v * (1 - q)); w += v * q; } if (w <= 0) continue; if (w < .97) { let o = 0; for (let k = 0; k < 4; k++) if (!headB[J.getComponent(i, k)]) o += W.getComponent(i, k); if (o > .02) { for (let k = 0; k < 4; k++) if (!headB[J.getComponent(i, k)]) W.setComponent(i, k, W.getComponent(i, k) * (o + w) / o); continue; } }
+      if (q <= 0 || P.getY(i) < .9 || P.getY(i) > 1.044 && N.getY(i) < .1 && Math.hypot(x, P.getZ(i)) > .18) continue; let w = 0; for (let k = 0; k < 4; k++) if (headB[J.getComponent(i, k)]) { const v = W.getComponent(i, k); W.setComponent(i, k, v * (1 - q)); w += v * q; } if (w <= 0) continue; if (w < .97) { let o = 0; for (let k = 0; k < 4; k++) if (!headB[J.getComponent(i, k)]) o += W.getComponent(i, k); if (o > .02) { for (let k = 0; k < 4; k++) if (!headB[J.getComponent(i, k)]) W.setComponent(i, k, W.getComponent(i, k) * (o + w) / o); continue; } }
       const to = sh[x > 0 ? 0 : 1]; let at = -1, low = 9; for (let k = 0; k < 4; k++) { const v = W.getComponent(i, k); if (J.getComponent(i, k) === to && v > 0) { at = k; break; } if (v < low) { low = v; at = k; } } if (J.getComponent(i, at) === to) W.setComponent(i, at, W.getComponent(i, at) + w); else { J.setComponent(i, at, to); W.setComponent(i, at, W.getComponent(i, at) + w); } }
     soft(g, headB); neck(g, id, headB);
     P.needsUpdate = I.needsUpdate = N.needsUpdate = UV.needsUpdate = J.needsUpdate = W.needsUpdate = true;
@@ -43639,7 +43639,7 @@ const gcaBody = (() => {
   // the file's points on the shoulders, the upper chest and the legs lie far apart and uneven: evened out, and the light with them
   function soft(g, headB) {
     const P = g.attributes.position, N = g.attributes.normal, J = g.attributes.skinIndex, W = g.attributes.skinWeight, a = g.index.array, n = P.count, ids = new Map(), of = new Int32Array(n).fill(-1), pts = [];
-    for (let t = 0; t < a.length; t++) { const i = a[t]; if (of[i] >= 0 || a[t - t % 3] === a[t - t % 3 + 1]) continue; const k = Math.round(P.getX(i) * 700) + ',' + Math.round(P.getY(i) * 700) + ',' + Math.round(P.getZ(i) * 700); let q = ids.get(k); if (q === undefined) { ids.set(k, q = pts.length); let h = 0; for (let b = 0; b < 4; b++) if (headB[J.getComponent(i, b)]) h += W.getComponent(i, b); const p = [P.getX(i), P.getY(i), P.getZ(i)], u = Math.abs(p[0]);
+    for (let t = 0; t < a.length; t++) { const i = a[t]; if (of[i] >= 0 || a[t - t % 3] === a[t - t % 3 + 1]) continue; let h = 0; for (let b = 0; b < 4; b++) if (headB[J.getComponent(i, b)]) h += W.getComponent(i, b); const k = Math.round(P.getX(i) * 700) + ',' + Math.round(P.getY(i) * 700) + ',' + Math.round(P.getZ(i) * 700) + (h > .5 ? 'h' : ''); let q = ids.get(k); if (q === undefined) { ids.set(k, q = pts.length); const p = [P.getX(i), P.getY(i), P.getZ(i)], u = Math.abs(p[0]);
       pts.push({ p, n: [0, 0, 0], c: [0, 0, 0], nb: new Set(), m: h > .05 ? 0 : ss(.78, .86, p[1]) * (1 - ss(.28, .32, u)) * ss(.02, .1, u), l: h > .05 ? 0 : Math.max(ss(.78, .86, p[1]) * (1 - ss(.28, .33, u)), ss(.15, .2, p[1]) * (1 - ss(.44, .52, p[1])) * .9) }); } of[i] = q; }
     for (let t = 0; t < a.length; t += 3) { if (a[t] === a[t + 1]) continue; const v = [of[a[t]], of[a[t + 1]], of[a[t + 2]]]; for (let k = 0; k < 3; k++) { pts[v[k]].nb.add(v[(k + 1) % 3]); pts[v[k]].nb.add(v[(k + 2) % 3]); } }
     const relax = (f, w) => { for (const q of pts) { q.c = q[f]; if (q[w] <= 0 || !q.nb.size) continue; const s = [0, 0, 0]; for (const b of q.nb) { const e = pts[b][f]; s[0] += e[0]; s[1] += e[1]; s[2] += e[2]; } q.c = q[f].map((v, k) => v + (s[k] / q.nb.size - v) * .5 * q[w]); } for (const q of pts) q[f] = q.c; };
@@ -43676,18 +43676,23 @@ const gcaBody = (() => {
     const M = loop.length, acc = [ang(loop[0])]; for (let k = 0; k < M; k++) acc.push(acc[k] + turn(ang(loop[(k + 1) % M]) - ang(loop[k])));
     const at = (attr, i, m = 3) => Array.from({ length: m }, (_, k) => attr.getComponent(i, k)), mix = (u, v, t) => u.map((e, k) => e + (v[k] - e) * t);
     const edge = q => { const u = acc[0] + ((q - acc[0]) % TAU + TAU) % TAU; let p = [0, 0, 0], m = [0, 0, 0], c = 0, L = loop[0], d = 9; for (let k = 0; k < M; k++) { const o = acc[k], e = acc[k + 1]; for (const w of [-.12, -.06, 0, .06, .12]) { const v = acc[0] + ((u + w - acc[0]) % TAU + TAU) % TAU; if (v < Math.min(o, e) || v > Math.max(o, e)) continue; const t = e === o ? 0 : (v - o) / (e - o), g2 = 1 / (1 + 200 * w * w); p = p.map((y, x) => y + g2 * mix(at(P, loop[k]), at(P, loop[(k + 1) % M]), t)[x]); m = m.map((y, x) => y + g2 * mix(at(N, loop[k]), at(N, loop[(k + 1) % M]), t)[x]); c += g2; } const f = Math.abs(turn(o - q)); if (f < d) { d = f; L = loop[k]; } } return { p: p.map(y => y / c), n: m.map(y => y / (Math.hypot(...m) || 1)), i: L }; };
-    const pos = [], grid = [], E = [];
+    const pos = [], grid = [], E = [], hb5 = id('spine005'), low5 = []; for (let i = 0; i < n; i++) if (used[i] && head(i) && P.getY(i) < 1.16 && Math.hypot(P.getX(i), P.getZ(i)) > .15) low5.push([i, ang(i)]);
     for (let c = 0; c < COL; c++) {
       const q = c / COL * TAU, e = edge(q), s = Math.sin(q), o = Math.cos(q), sd = s * s; E.push(e);
-      const top = [s * .09, 1.125, Z + o * (o > 0 ? .083 : .088) - .004], mid = [s * (.1 + .012 * sd), 1.012 + .042 * sd, Z + o * (o > 0 ? .1 : .104)];
-      const line = []; for (let w = 0; w <= ROW; w++) { const t = .05 + .95 * w / ROW, k = 1 - t; line.push(top.map((v, x) => k * k * e.p[x] + 2 * k * t * mid[x] + t * t * v)); } grid.push(line);
+      const top = [s * .081, 1.125, Z + o * (o > 0 ? .074 : .086) - .004], mid = [s * (.085 + .012 * sd), 1.012 + .036 * sd, Z + o * (o > 0 ? .083 : .1)];
+      const line = []; for (let w = 0; w <= ROW; w++) { const t = .2 + .8 * w / ROW, k = 1 - t; line.push(top.map((v, x) => k * k * e.p[x] + 2 * k * t * mid[x] + t * t * v)); } 
+      // v1.0.316: the last rows turn outwards to the edge of the head and go with it: the underside of the jaw
+      { let m = 0, y0 = 9; const t = [0, 0, 0]; for (const [i, k] of low5) { if (Math.abs(turn(k - q)) < .11 && P.getY(i) < y0) y0 = P.getY(i); } for (const [i, k] of low5) if (Math.abs(turn(k - q)) < .11 && P.getY(i) < y0 + .012) { t[0] += P.getX(i); t[1] += P.getY(i); t[2] += P.getZ(i); m++; } if (m) { const h = t.map(v => v / m), c0 = [-.002, h[1], 0]; line[ROW] = h.map((v, x) => x === 1 ? v + .012 : c0[x] + (v - c0[x]) * .985); line[ROW - 1] = h.map((v, x) => x === 1 ? v + .004 : c0[x] + (v - c0[x]) * .8); } }
+      grid.push(line);
     }
+    // evened out round the neck: where the edge reaches the arm the rows lay over each other
+    for (let n2 = 0; n2 < 10; n2++) { const was = grid.map(l => l.map(v => v.slice())), G0 = (w, c) => was[(c + COL) % COL][w]; for (let c = 0; c < COL; c++) for (let w = 0; w < ROW - 3; w++) { const f = .5 * (1 - w / (ROW - 3)); grid[c][w] = G0(w, c).map((v, k) => v + ((G0(w, c - 1)[k] + G0(w, c + 1)[k]) / 2 - v) * f); } }
     const own = (w, c) => free[w * COL + (c + COL) % COL], G = (w, c) => grid[(c + COL) % COL][w];
     for (let c = 0; c < COL; c++) for (let w = 0; w <= ROW; w++) {
       const i = own(w, c), p = G(w, c), u = G(Math.min(ROW, w + 1), c).map((v, k) => v - (w ? G(w - 1, c) : E[c].p)[k]), v = G(w, c + 1).map((y, k) => y - G(w, c - 1)[k]), f = [v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]], l = Math.hypot(...f) || 1, t = ss(0, 6, w), m = E[c].n.map((y, k) => y * (1 - t) + f[k] / l * t), ml = Math.hypot(...m) || 1;
       P.setXYZ(i, ...p); N.setXYZ(i, m[0] / ml, m[1] / ml, m[2] / ml); UV.setXY(i, uv[0], uv[1]);
       const b = ss(-1, 9, w), all = new Map([[nb, b]]); for (let k = 0; k < 4; k++) { const j = J.getComponent(E[c].i, k), y = W.getComponent(E[c].i, k) * (1 - b); if (y > 0) all.set(j, (all.get(j) || 0) + y); }
-      const top4 = [...all].sort((x, y) => y[1] - x[1]).slice(0, 4), sum = top4.reduce((x, y) => x + y[1], 0) || 1; while (top4.length < 4) top4.push([0, 0]); J.setXYZW(i, ...top4.map(y => y[0])); W.setXYZW(i, ...top4.map(y => y[1] / sum));
+      if (w >= ROW - 1) { all.clear(); all.set(hb5, 1); } const top4 = [...all].sort((x, y) => y[1] - x[1]).slice(0, 4), sum = top4.reduce((x, y) => x + y[1], 0) || 1; while (top4.length < 4) top4.push([0, 0]); J.setXYZW(i, ...top4.map(y => y[0])); W.setXYZW(i, ...top4.map(y => y[1] / sum));
     }
     let o = 0; const put = (x, y, z) => { const t = slots[o++]; a[t] = x; a[t + 1] = y; a[t + 2] = z; };
     for (let c = 0; c < COL; c++) for (let w = 0; w < ROW; w++) { put(own(w, c), own(w, c + 1), own(w + 1, c + 1)); put(own(w, c), own(w + 1, c + 1), own(w + 1, c)); }
@@ -43720,12 +43725,18 @@ float bdHi = 0., bdAo = 0., bdEven = 0.;   // the height, and how deep in a crea
 float bdG( float d, float w ) { d /= w; return exp( - d * d ); }
 float bdRelief( vec3 p ) {
   float x = abs( p.x ), y = p.y, z = p.z, h = 0., front = smoothstep( -.02, .05, z ), back = 1. - smoothstep( -.07, -.01, z ), lean = clamp( .74 - uFat * 11., .08, 1. );
-  if ( y > 1.05 || y < .1 ) return 0.;
+  float nr = length( vec2( x, z + .012 ) );
+  if ( y > .94 && y < 1.13 && nr < .17 ) {   // v1.0.316: the neck: two cords down to the hollow between the collarbones, and the shade of the chin
+    float u = clamp( ( y - 1.0 ) / .07, 0., 1. ), cd = x - mix( .018, .066, u ), hl = bdG( length( vec2( x, ( y - .998 ) * .8 ) ), .016 ), in1 = 1. - smoothstep( .115, .165, nr );
+    h += front * in1 * ( .0024 * bdG( cd, .017 ) * smoothstep( .98, 1.01, y ) - .0045 * hl );
+    bdAo += in1 * ( front * ( .15 * hl + .05 * bdG( cd + .02, .014 ) * smoothstep( .99, 1.01, y ) ) + .5 * smoothstep( 1.03, 1.074, y ) + .16 * smoothstep( .995, 1.05, y ) );
+  }
+  if ( y > 1.05 || y < .1 ) return h;
   if ( y > .5 && x < .235 ) {
     float t = 1. - smoothstep( .175, .235, x ), py = y - .913 + .1 * max( x - .09, 0. ), pe = length( vec2( ( x - .09 ) / .094, py / ( py > 0. ? .085 : .064 ) ) );
     h += front * t * ( mix( .022 * ( 1. - smoothstep( .1, 1.12, pe ) ), .023 * max( 0., 1. - pe * pe / 1.1 ), smoothstep( .02, -.03, py ) ) - .004 * bdG( x, .012 ) * smoothstep( .85, .89, y ) * ( 1. - smoothstep( .95, .98, y ) ) ) * ( .45 + .55 * lean );
     bdAo += front * ( .45 + .55 * lean ) * t * ( .30 * bdG( pe - 1.05, .13 ) * ( 1. - smoothstep( .885, .935, y ) ) + .32 * bdG( x, .008 ) * smoothstep( .85, .88, y ) * ( 1. - smoothstep( .93, .975, y ) ) );
-    float cb = y - .985 - .12 * x; h += front * ( .0022 * bdG( cb, .012 ) - .0015 * bdG( cb + .02, .013 ) ) * smoothstep( .02, .07, x ) * ( 1. - smoothstep( .13, .19, x ) );
+    float cb = y - .985 - .12 * x; h += front * ( .0042 * bdG( cb, .012 ) - .0026 * bdG( cb + .022, .014 ) ) * smoothstep( .02, .07, x ) * ( 1. - smoothstep( .13, .19, x ) );
     float ab = front * lean * smoothstep( .655, .7, y ) * ( 1. - smoothstep( .835, .855, y ) ), w = 1. - smoothstep( .055, .098, x );
     h -= ab * ( .0052 * bdG( x, .014 ) + .0050 * w * ( bdG( y - .838 - .1 * x, .0125 ) + bdG( y - .794 - .06 * x, .0125 ) + bdG( y - .75, .0125 ) ) + .0042 * bdG( x - .082 - .1 * ( y - .75 ), .02 ) );
     bdAo += ab * ( .2 * bdG( x, .008 ) * ( 1. - smoothstep( .82, .84, y ) ) + .2 * w * ( bdG( y - .838 - .1 * x, .008 ) + bdG( y - .794 - .06 * x, .008 ) + bdG( y - .75, .008 ) ) + .16 * bdG( x - .082 - .1 * ( y - .75 ), .014 ) ) + front * .7 * bdG( length( vec2( x * .7, y - .712 ) ), .006 ) + back * .22 * bdG( x, .009 ) * smoothstep( .64, .7, y ) * ( 1. - smoothstep( .95, 1., y ) );
@@ -43860,15 +43871,38 @@ const gcaFace = (() => {
   const dir = (lon, lat) => { const c = Math.cos(lat * D); return [Math.sin(lon * D) * c, Math.sin(lat * D), Math.cos(lon * D) * c]; };
   const at = (lon, lat, up = 0) => { const d = dir(lon, lat), r = radius(lon, lat) + up; return [C[0] + d[0] * r, C[1] + d[1] * r, C[2] + d[2] * r]; };
   function plain(lon, lat) { const a = at(lon - 1.5, lat), b = at(lon + 1.5, lat), c = at(lon, lat - 1.5), d = at(lon, lat + 1.5), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1; return n.map(q => q / l); }
+  // the light on the jaw: what faces down is turned outwards, or the chin ends in a dark band
+  const jaw = (n, lat) => { if (n[1] >= 0) return n; const y = n[1] * (1 - .66 * ss(-6, -26, lat)), l = Math.hypot(n[0], y, n[2]) || 1; return [n[0] / l, y / l, n[2] / l]; };
   // the direction of the point of the face seen at x, y from the front
   function aim(x, y) { let lon = x * 170, lat = (y - C[1]) * 170; for (let n = 0; n < 12; n++) { const p = at(lon, lat); lon += (x - p[0]) * 150; lat += (y - p[1]) * 150; } return [lon, lat]; }
   const on = (x, y, up = 0) => at(...aim(x, y), up);
   const EYE = [.112, 1.338], MOUTH = 1.142;
   const sunk = (x, y) => Math.max(1 - ss(.085, .108, Math.hypot(Math.abs(x) - EYE[0], y - EYE[1])), 1 - ss(.8, 1.05, Math.hypot(x / .125, (y - MOUTH) / .06)));
 
+  // v1.0.316 (owner: "the necks / chins need some work to look better"): one round line from the cheeks under the jaw. In the file the chin has a
+  // ridge and the jaw a sharp corner
+  function chin(P, N, list) {
+    const Y = 1.175, R0 = .085, E = 2.12, LOW = 1.031, NB = 72, far = new Float32Array(NB), bin = a => (Math.round(a / (2 * Math.PI) * NB) + NB) % NB, soft = (f, n) => { for (let k = 0; k < n; k++) f = f.map((v, i) => (f[(i + NB - 1) % NB] + 2 * v + f[(i + 1) % NB]) / 4); return f; }, at1 = (f, a) => { const q = (a / (2 * Math.PI) * NB + NB) % NB, i = Math.floor(q), t = q - i; return f[i] * (1 - t) + f[(i + 1) % NB] * t; };
+    const V = []; for (const i of list) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), d = Math.hypot(x, z), a = Math.atan2(x, z), b = bin(a); if (Math.abs(y - Y) < .008 && d < .36) far[b] = Math.max(far[b], d); if (y < Y && d > R0 + .005) V.push([i, d, y, a]); }
+    for (let k = 0; k < 4; k++) for (let b = 0; b < NB; b++) { if (!far[b]) far[b] = far[(b + 1) % NB] || far[(b + NB - 1) % NB]; } const A = soft(far, 3);
+    for (const [i, d, y, a] of V) {
+      const w = at1(A, a) - R0, h = Y - LOW, u = d - R0, v = Y - y, c = Math.hypot(u, v); if (c < 1e-4) continue; const t = Math.pow(Math.pow(u / c / w, E) + Math.pow(Math.max(0, v / c) / h, E), -1 / E); if (c < t * (y < 1.066 ? .86 : .82) || d > .212 + 3 * Math.max(0, y - 1.045)) continue;
+      const k = ss(0, .065, v) * ss(R0 + .005, R0 + .03, d), q = 1 + (t / c - 1) * k, D2 = R0 + u * q, f = D2 / d; P.setXYZ(i, P.getX(i) * f, Y - v * q, P.getZ(i) * f);
+      const nr = Math.pow(u / c * t / w, E - 1) / w, ny = Math.pow(Math.max(0, v / c * t / h), E - 1) / h, nl = Math.hypot(nr, ny) || 1, x = N.getX(i), z = N.getZ(i), hl = Math.hypot(x, z), hx = hl > .3 ? x / hl : Math.sin(a), hz = hl > .3 ? z / hl : Math.cos(a), y0 = N.getY(i), nx = [hx * nr / nl, -ny / nl, hz * nr / nl]; if (nx[0] * x + nx[1] * y0 + nx[2] * z < 0) continue;
+      const m = [x + (nx[0] - x) * k, y0 + (nx[1] - y0) * k, z + (nx[2] - z) * k], l = Math.hypot(...m) || 1; N.setXYZ(i, m[0] / l, m[1] / l, m[2] / l);
+    }
+    // how far this surface is from the middle of the head, for the face that lies on it
+    return (lon, lat, was) => {
+      const d = dir(lon, lat); if (d[1] >= 0) return was; const w = at1(A, lon * D) - R0, h = Y - LOW, ch = Math.hypot(d[0], d[2]), inside = q => { const v = Y - (C[1] + d[1] * q), u = ch * q - R0; return v <= 0 || u <= 0 && v < h || u > 0 && Math.pow(u / w, E) + Math.pow(v / h, E) < 1; };
+      let a = .1, b = .6; for (let k = 0; k < 30; k++) { const m = (a + b) / 2; if (inside(m)) a = m; else b = m; } const k = ss(0, .065, Y - (C[1] + d[1] * a)); return was + (a - was) * k;
+    };
+  }
   function prep(body) {
     const g = body.geometry, P = g.attributes.position, UV = g.attributes.uv, J = g.attributes.skinIndex, W = g.attributes.skinWeight, bones = body.skeleton.bones;
     if (!P || !J) return;
+    let under = null; { const ih = bones.map(b => /^(spine00[56]|headfront)/.test(b.name)), L = []; for (let i = 0; i < P.count; i++) { if (P.getY(i) > 1.6 || P.getY(i) < 1.024) continue; let w = 0; for (let k = 0; k < 4; k++) if (ih[J.getComponent(i, k)]) w += W.getComponent(i, k); if (w < .5) continue; if (P.getY(i) < 1.2) L.push(i); const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+      // the jaw turns with the head alone: a little of the neck's weight in it left a step when the head got smaller
+      if (w < .999 && (y > 1.044 ? Math.hypot(x, z) < .36 : Math.hypot(x, z) < .212 && g.attributes.normal.getY(i) < -.3)) for (let k = 0; k < 4; k++) W.setComponent(i, k, ih[J.getComponent(i, k)] ? W.getComponent(i, k) / w : 0); } under = chin(P, g.attributes.normal, L); }
     const isHead = bones.map(b => /^(spine00[56]|headfront)/.test(b.name)), list = [], far = new Float32Array(NX * NY), sum = new Float32Array(NX * NY), wt = new Float32Array(NX * NY);
     for (let i = 0; i < P.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (isHead[J.getComponent(i, k)]) w += W.getComponent(i, k); if (w < .5) continue;
       const x = P.getX(i) - C[0], y = P.getY(i) - C[1], z = P.getZ(i) - C[2], r = Math.hypot(x, y, z); if (r < .1) continue; const e = [i, Math.atan2(x, z) / D, Math.asin(y / r) / D, r]; list.push(e);
@@ -43876,14 +43910,14 @@ const gcaFace = (() => {
     if (list.length < 1000) return;
     if (!R) { for (const [, lon, lat, r] of list) { const x = (lon + 180) / STEP, y = (lat + 84) / STEP, i0 = Math.round(x), j0 = Math.round(y); if (r < .85 * far[j0 * NX + i0 % NX]) continue;
       for (let j = Math.max(0, j0 - 3); j <= Math.min(NY - 1, j0 + 3); j++) for (let i = i0 - 4; i <= i0 + 4; i++) { const c = j * NX + (i + NX) % NX, k = Math.exp(-(((i - x) * Math.cos(lat * D)) ** 2 + (j - y) ** 2) * 1.6); sum[c] += k * r; wt[c] += k; } }
-    R = new Float32Array(NX * NY); for (let c = 0; c < R.length; c++) R[c] = wt[c] > 1e-4 ? sum[c] / wt[c] : .33; }
+    R = new Float32Array(NX * NY); for (let c = 0; c < R.length; c++) R[c] = under(c % NX * STEP - 180, Math.floor(c / NX) * STEP - 84, wt[c] > 1e-4 ? sum[c] / wt[c] : .33); }
     // a plain bit of skin for the painted eyes, and room behind the face
     let uv = null, near = 9; for (const [i] of list) { const d = Math.abs(P.getX(i)) + Math.abs(P.getY(i) - 1.5) + Math.abs(P.getZ(i) - .28); if (d < near) { near = d; uv = [UV.getX(i), UV.getY(i)]; } }
     for (const [i, lon, lat, r] of list) { const x = P.getX(i), y = P.getY(i); if (P.getZ(i) < .1) continue;
       if (Math.hypot((Math.abs(x) - .1) / .06, (y - 1.343) / .1) < 1) UV.setXY(i, uv[0], uv[1]);
       const k = sunk(x, y) * .034 / r; if (k > 0) P.setXYZ(i, x - (x - C[0]) * k, y - (y - C[1]) * k, P.getZ(i) * (1 - k)); }
     // v1.0.316: the head's light is as even as the face's that lies on it, so the edge of the face can't be seen
-    const N = g.attributes.normal; for (const [i, lon, lat, r] of list) { if (Math.abs(r - radius(lon, lat)) > .012 || lat > 78 || lat < (Math.abs(lon) < 70 ? -48 : -34)) continue; const n = plain(lon, lat), k = (Math.abs(lon) < 70 ? ss(-48, -38, lat) : ss(-34, -20, lat)) * ss(78, 66, lat), x = N.getX(i), y = N.getY(i), z = N.getZ(i); if (n[0] * x + n[1] * y + n[2] * z < .7) continue; N.setXYZ(i, x + (n[0] - x) * k, y + (n[1] - y) * k, z + (n[2] - z) * k); } N.needsUpdate = true;
+    const N = g.attributes.normal; for (const [i, lon, lat, r] of list) { if (Math.abs(r - radius(lon, lat)) > .012 || lat > 78 || lat < (Math.abs(lon) < 70 ? -48 : -34)) continue; const n = plain(lon, lat), k = (Math.abs(lon) < 70 ? ss(-48, -38, lat) : ss(-34, -20, lat)) * ss(78, 66, lat), x = N.getX(i), y = N.getY(i), z = N.getZ(i); if (n[0] * x + n[1] * y + n[2] * z < .7) continue; N.setXYZ(i, x + (n[0] - x) * k, y + (n[1] - y) * k, z + (n[2] - z) * k); } for (const [i, , lat] of list) if (lat < -6) N.setXYZ(i, ...jaw([N.getX(i), N.getY(i), N.getZ(i)], lat)); N.needsUpdate = true;
     P.needsUpdate = UV.needsUpdate = true;
     const h = bones.findIndex(b => b.name === 'spine005'); toBone = new THREE.Matrix4().multiplyMatrices(body.skeleton.boneInverses[h], body.bindMatrix);
   }
@@ -43959,12 +43993,13 @@ const gcaFace = (() => {
   const WY = (() => { const a = [0]; for (let i = 1; i <= 200; i++) a.push(a[i - 1] + .5 + 1.2 * Math.min(1, (Math.abs(i / 200 - .37) / .4) ** 2)); return a.map(v => v / a[200]); })(), warpY = u => { const i = Math.min(199, Math.floor(u * 200)); return WY[i] + (WY[i + 1] - WY[i]) * (u * 200 - i); };
   function skinGeo(p, fine) {
     const o = pack(); o.tex = true;
-    sheet(o, -LON, LON, LAT0, LAT1, fine ? .8 : 1.25, (x, y, lon, lat) => { const e = Math.min(LON - Math.abs(lon), lat - LAT0, LAT1 - lat); return -.0014 + .0024 * ss(0, 9, e) + p.skin(x, y) * ss(3, 9, e); }, () => [1, 1, 1], null, u => .5 + (u - .5) * (.55 + 1.8 * (u - .5) ** 2), warpY);
+    sheet(o, -LON, LON, LAT0, LAT1, fine ? .8 : 1.25, (x, y, lon, lat) => { const e = Math.min(LON - Math.abs(lon), lat - LAT0, LAT1 - lat); return -.0014 + .0024 * ss(0, 9, e) - .014 * (1 - ss(0, 6, lat - LAT0)) + p.skin(x, y) * ss(3, 9, e); }, () => [1, 1, 1], null, u => .5 + (u - .5) * (.55 + 1.8 * (u - .5) ** 2), warpY);
     const rim = o.p.length / 3;
     if (p.f.ears !== 'none') { ear(o, p.f.ears, 1); ear(o, p.f.ears, -1); }
     // at the rim the light must fall on it just as on the head beside it
     const g = finishGeo(o), N = g.attributes.normal, U = g.attributes.uv;
     for (let i = 0; i < rim; i++) { const lon = -LON + 2 * LON * U.getX(i), lat = LAT0 + (LAT1 - LAT0) * U.getY(i), k = ss(5, 12, Math.min(LON - Math.abs(lon), lat - LAT0, LAT1 - lat)); if (k >= 1) continue; const n = plain(lon, lat); N.setXYZ(i, n[0] + (N.getX(i) - n[0]) * k, n[1] + (N.getY(i) - n[1]) * k, n[2] + (N.getZ(i) - n[2]) * k); }
+    for (let i = 0; i < rim; i++) { const lat = LAT0 + (LAT1 - LAT0) * U.getY(i); if (lat < -6) N.setXYZ(i, ...jaw([N.getX(i), N.getY(i), N.getZ(i)], lat)); }
     return g;
   }
   // lip colour, nostrils, freckles and the rest, multiplied with the skin colour
