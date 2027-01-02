@@ -108,6 +108,9 @@ test('catching, taming and riding every kind, and keeping them', async (t) => {
   await ready(); pet({ op: 'ride', nid: wolf2().nid }); await until('up', riding);
   await ready(); p.got.length = 0; p.send({ t: 'pet', op: 'off' }); p.send({ t: 'pet', op: 'ride', nid: wolf2().nid }); await until('up again', riding); assert.ok(wolf2().ridden);
   await ready(); pet({ op: 'ride', nid: wolf2().nid }); await until('told again', riding);
+  // M63: another class while you ride (you may, on a town's square): you stay in the saddle, as fast as before, and there is still one wolf
+  const swift = session.swift.mul;
+  for (const key of ['knight', 'none', 'druid']) { await ready(); changeClass(key); await new Promise((r) => setTimeout(r, 300)); assert.ok(wolf2()?.ridden, key); assert.equal(session.swift?.mul, swift, key); assert.equal(mine().filter((r) => r.def.name === 'Wolf').length, 1, key); }
   await ready(); pet({ op: 'off' }); await until('down', () => !wolf2().ridden);
   // an empty shard takes the nearest that fits, not a wolf that stands closer
   give(SOUL_SHARD); Object.assign(wolf2(), { x: P.x + 0.5, z: P.z }); C.sim._petThink = () => {};

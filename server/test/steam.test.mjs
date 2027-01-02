@@ -167,3 +167,24 @@ test('M51: the table for Steam needs no new version of the database, so an older
   for (let n = 0; n < 2; n++) { const db = openDb(file); assert.ok(!db.steam.byId('1')); db.close(); }
   const raw = new DatabaseSync(file); assert.equal(raw.prepare('SELECT version FROM schema_version').get().version, 1); raw.close(); fs.rmSync(dir, { recursive: true });
 });
+
+test('M59: whoever reloads while the server is still asking Steam gets in, and a second window of the same browser is told to press again', async (t) => {
+  const { S, browser } = await server(t), A = browser(); await A.begin(); const url = (await A.begin()).url;      // (the second press counts)
+  const real = S.provider.login, slow = http.createServer(async (req, res) => { let b = ''; for await (const d of req) b += d; await new Promise((y) => setTimeout(y, 700)); res.end(await (await fetch(real, { method: 'POST', body: b, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })).text()); });
+  const at = `http://127.0.0.1:${await listen(slow)}/openid/login`; t.after(() => slow.close());
+  const to = S.signIn(url, ANN); S.provider.login = at; const answer = to.replace(encodeURIComponent(real), encodeURIComponent(at));
+  const first = A.ask('GET', answer); await new Promise((y) => setTimeout(y, 200));
+  assert.equal((await A.ask('GET', answer)).status, 303, 'the reload goes on to the game at once'); assert.equal((await A.ask('POST', '/api/steam/finish', {})).new, true); await first;
+  S.provider.login = real; const one = (await A.begin()).url, cookie = A.cookie, two = (await A.begin()).url; assert.notEqual(A.cookie, cookie);
+  await A.ask('GET', S.signIn(one, ANN)); assert.equal((await A.ask('POST', '/api/steam/finish', {})).error, 'steam_expired', 'the first window');
+  await A.ask('GET', S.signIn(two, ANN)); assert.equal((await A.ask('POST', '/api/steam/finish', {})).new, true, 'the second one');
+});
+
+test('M59: what Steam confirmed counts until it worked, and when it ran out the page sends you to Steam again', async () => {
+  const { GAME_PAGE } = await import('../shared/game-modules.mjs'), page = (await import('node:fs')).readFileSync(GAME_PAGE, 'utf8');
+  const src = page.slice(page.indexOf('  async _sure(f, send, again) {'), page.indexOf('  // ---------- a new password (v0.7.424)')), C = new Function(`return class { ${src} }`)();
+  const L = Object.assign(new C(), { proof: 'p', _say: (m) => { L.said = m; } }), no = (code) => () => Promise.reject(Object.assign(new Error('x'), { code })); let asked = 0;
+  await assert.rejects(L._sure(null, no('offline'))); assert.equal(L.proof, 'p', 'the line broke: it is still good');
+  await assert.rejects(L._sure(null, no('bad_login'), () => { asked++; }), (e) => { e.onward(); return asked === 1 && L.said === 'x'; }); assert.equal(L.proof, null);
+  L.proof = 'q'; assert.deepEqual(await L._sure(null, async (w) => w), { proof: 'q' }); assert.equal(L.proof, null); assert.deepEqual(await L._sure({ elements: { password: { value: 'w' } } }, async (w) => w), { password: 'w' });
+});
