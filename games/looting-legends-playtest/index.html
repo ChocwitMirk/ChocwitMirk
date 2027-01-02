@@ -609,6 +609,14 @@ table.layout td { padding: 3px 14px 3px 0; }
 #mp #mp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 1px; }   /* v0.7.290: class and level */
 #mp #mp-class { font: 17px/1.1 var(--f-display); color: var(--gold); letter-spacing: .3px; text-shadow: 0 1px 0 rgba(40, 20, 0, .45); }
 #mp #mp-lvl { font: 800 12.5px var(--f-body); color: var(--cream); white-space: nowrap; }
+/* M58: a controller on a small screen, as on a Steam Deck (7 inch, 1280 x 800): what is smaller than 12 points there can't be read at arm's length. Set in the frame loop */
+body.deck #mp { zoom: 1.25; } body.deck #mp .sp-btn .pad { min-width: 17px; height: 17px; font-size: 10px; } body.deck #mp .sp-btn small { font-size: 9.6px; } body.deck #mp .slot .sp-name.long { font-size: 10.5px; }
+body.deck #vitals { zoom: 1.15; } body.deck #hints:not(.side) { bottom: 74px; }
+body.deck :is(#hints, #hints.side) { font-size: 13px; } body.deck #hints .pad, body.deck #hints .eyebrow, body.deck .hint-title { font-size: 12px; } body.deck #hints.side { font-size: 12px; } body.deck #hints.side .pad { font-size: 11px; }
+body.deck .brand small, body.deck #inv .inv-area, body.deck #inv .islot b, body.deck #inv .star-tip :is(small, em), body.deck #inv .tree-how, body.deck .item-row small, body.deck .spawn-card small { font-size: 12.5px; }
+body.deck #inv .pd-stat small { font-size: 12px; } body.deck #inv .pd-stat.two small { font-size: 11px; letter-spacing: 0; } body.deck #inv .container .inv-hint { font-size: 13px; }
+body.deck #swheel .slot { scale: 1.12; }
+body.deck #party-hud .pm small { font-size: 12px; }
 body.touch #hp { left: calc(max(16px, env(safe-area-inset-left, 0px)) + 86px); top: calc(env(safe-area-inset-top, 0px) + 84px); }
 body.touch #mp { left: calc(max(16px, env(safe-area-inset-left, 0px)) + 86px); top: calc(env(safe-area-inset-top, 0px) + 144px); }
 .spawn-cycle { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -58984,8 +58992,7 @@ const CSS = `
 #home .ol .pw{position:relative;display:block}
 #home .ol .pw input{padding-right:64px}
 #home .ol .pw button{position:absolute;right:3px;top:3px;bottom:3px;min-width:54px;padding:0 8px;border:0;border-radius:3px;background:#2c3039;color:#ffe08a;font:700 13px Nunito,system-ui,sans-serif;cursor:pointer}
-#home .ol .via{margin:0}#home .ol .via[hidden]{display:none}
-#home .ol .via button{width:100%;min-height:40px;border:0;border-radius:4px;background:#1b2838;box-shadow:inset 0 0 0 1px #66c0f455;color:#e4f1fb;font:700 15px Nunito,system-ui,sans-serif;cursor:pointer}body.touch #home .ol .via button{min-height:44px}
+#home .ol .via[hidden]{display:none}
 #home .ol .err{min-height:20px;margin:0;color:#ffa08a;font-size:16px;text-align:center}
 #home .ol .err.ok{color:#a8e08a}
 #home .ol .small{font-size:14.5px;margin:0;opacity:.85}
@@ -59061,7 +59068,7 @@ class OnlineLogin {
   open() { if (this.s) this.characters(); else this.login(); }
   close() { if (this.busy) return; this.view = ''; this.box.classList.remove('ol'); this.o.setButtons([]); this.o.shut(); }
 
-  _remember(s) { this.s = s; try { if (s) sessionStorage.setItem(KEY, JSON.stringify(s)); else sessionStorage.removeItem(KEY); } catch (_) { /* no tab storage */ } }
+  _remember(s) { this.s = s; if (!s) this.proof = null; try { if (s) sessionStorage.setItem(KEY, JSON.stringify(s)); else sessionStorage.removeItem(KEY); } catch (_) { /* no tab storage */ } }
   _show(view, html, back) {
     this.view = view; this.back = back; this.box.classList.add('ol'); this.box.dataset.view = view; this.box.innerHTML = html; this.box.scrollTop = 0; this.o.open();
     this.o.setButtons([...this.box.querySelectorAll('.row button')]);
@@ -59085,7 +59092,7 @@ class OnlineLogin {
     let after = null;
     try { after = await fn(); } catch (e) {
       if (e.code === 'bad_token') { this._remember(null); after = () => { this.login(); this._say('Please log in again.'); }; }
-      else after = () => { this._say(e.message || String(e)); this._again(e.code); if (e.code === 'old_version') this.net.lost(e.message, e.code); };   // L67: with a button to reload
+      else after = e.onward || (() => { this._say(e.message || String(e)); this._again(e.code); if (e.code === 'old_version') this.net.lost(e.message, e.code); });   // L67: with a button to reload
     } finally { this.busy = false; L.forEach((b) => { b.disabled = false; }); }
     if (after) after();
   }
@@ -59140,8 +59147,7 @@ class OnlineLogin {
       <label>Password<input name="password" type="password" maxlength="72" autocomplete="current-password" required ${name ? 'data-first' : ''}></label>${this._join(typed.join)}
       <p class="err" role="alert"></p>
       <p class="small" data-lost hidden>New here? Press Create Account. Forgot your name or password? Tell whoever runs the server what your character is called: they can give you a new password.</p>
-      <p class="via"${this._steamHere() ? '' : ' hidden'}><button data-go="steam">Sign in through Steam</button></p>
-      <div class="row"><button type="submit">Log In</button><button data-go="register">Create Account</button><button data-go="close">Back</button></div></form>`);
+      <div class="row"><button type="submit">Log In</button><button data-go="steam" class="via"${this._steamHere() ? '' : ' hidden'}>Sign in through Steam</button><button data-go="register">Create Account</button><button data-go="close">Back</button></div></form>`);
     this._info();
   }
 
@@ -59301,8 +59307,12 @@ class OnlineLogin {
     });
   }
 
-  /** the password, or what Steam said in its place. That counts once */
-  _who(f) { const proof = this.proof; this.proof = null; return proof ? { proof } : { password: f.elements.password.value }; }
+  /** What needs the password: send(the password, or what Steam said in its place). Steam's word counts once and for five minutes: when it has run out, on to Steam again */
+  async _sure(f, send, again) {
+    if (!this.proof) return send({ password: f.elements.password.value });
+    try { const r = await send({ proof: this.proof }); this.proof = null; return r; }
+    catch (e) { if (e.code !== 'bad_login') throw e; this.proof = null; throw Object.assign(e, { onward: () => { again(); this._say(e.message); } }); }
+  }
 
   // ---------- a new password (v0.7.424)
   passwd() {
@@ -59319,7 +59329,7 @@ class OnlineLogin {
     const v = f.elements, newPassword = v.fresh.value;
     if (newPassword !== v.again.value) { this._say('The two new passwords are not the same.'); return; }
     return this._do('Changing your password…', async () => {
-      const r = await this.net.api('POST', '/api/password', { ...this._who(f), newPassword }, this.s.token), first = this.s.noPassword;
+      const r = await this._sure(f, (who) => this.net.api('POST', '/api/password', { ...who, newPassword }, this.s.token), () => this.passwd()), first = this.s.noPassword;
       this._remember({ ...this.s, token: r.token, noPassword: false });
       return () => this._list(first ? 'Your password is set.' : 'Your password was changed.');
     });
@@ -59337,7 +59347,7 @@ class OnlineLogin {
   do_remove(f) {
     const c = this.chars.find((x) => x.id === this.pick);
     return this._do('Deleting…', async () => {
-      await this.net.api('DELETE', '/api/characters/' + encodeURIComponent(c.id), this._who(f), this.s.token);
+      await this._sure(f, (who) => this.net.api('DELETE', '/api/characters/' + encodeURIComponent(c.id), who, this.s.token), () => this.remove());
       this.chars = this.chars.filter((x) => x !== c);
       return () => (this.chars.length ? this._list(c.name + ' was deleted.') : this.create());
     });
@@ -76806,7 +76816,7 @@ function showCrash(e) {
 window.addEventListener('error', (ev) => showCrash(ev.error || ev.message));
 window.addEventListener('unhandledrejection', (ev) => { const r = ev.reason; if (r && /abort/i.test(String(r.name || r))) return; showCrash(r); });
 const npcStick = { t: 0, first: true };   // L41: kept from picture to picture. It used to start again in each one, so the stick raced through the answers
-let lastDevice = '';
+let lastDevice = '', onDeck = false;
 // L41: a question, a report, the Quest Log, the Decor Book, the sleep screen or "the connection was lost" with a controller:
 // the ring goes over its buttons, A presses, B (or Menu) closes, and either stick scrolls. You stand still meanwhile
 const cardFocus = new PadFocus(() => input.readPad()), cardPresses = new PadPresses();
@@ -76854,6 +76864,7 @@ function frameBody(now) {
   // UI-level presses
   let menuPressed = input.takeUiEdge('menu');
   const questHeld = input.takeUiEdge('questLog');
+  const small = input.device === 'gamepad' && !TOUCH && innerWidth <= 1280 && innerHeight <= 800; if (small !== onDeck) document.body.classList.toggle('deck', onDeck = small);   // M58
   if (input.device !== lastDevice) { lastDevice = input.device; if (net && net._renderUi) net._renderUi(); }   // L41: its line names the button
   if (padKeys.busy) { input.takeEdges(); renderFrame(dt); acc = 0; return; }   // L41: the letter board is up
   if (input.device === 'gamepad' && !menu.open) {

@@ -602,6 +602,11 @@ test('a mage with the seals of all seven magic shops pays half for mana potions 
   assert.match(talk('Azurine', 'potions', 'mana potion'), /for 25 gold/); a.to('Azurine', 'yes'); assert.equal(gold - a.inv.gold, 50, 'and by asking for it');
   as('druid'); assert.equal(shop(MANA), 25, 'the character is a member, as a Druid too');
   as('paladin'); assert.equal(shop(MANA), 50, 'not as a Ranger');
+  // M63: another class while the shop is open, or between the question and the yes: who pays is who you are then
+  as('sorcerer'); a.to('Azurine', { buy: { item: MANA } }); let had = a.inv.gold; change(ctx, [a], () => becomeClass(ctx, a, 'knight'));
+  a.to('Azurine', { buy: { item: MANA } }); assert.equal(had - a.inv.gold, 50, 'the window is still the sorcerer\'s'); had = a.inv.gold;
+  change(ctx, [a], () => becomeClass(ctx, a, 'sorcerer')); a.to('Azurine', 'hi'); a.to('Azurine', 'potions'); a.to('Azurine', 'mana potion'); change(ctx, [a], () => becomeClass(ctx, a, 'knight')); a.to('Azurine', 'yes'); assert.equal(had - a.inv.gold, 50, 'asked as a sorcerer');
+  had = a.inv.gold; change(ctx, [a], () => becomeClass(ctx, a, 'sorcerer')); a.to('Azurine', { buy: { item: MANA } }); assert.equal(had - a.inv.gold, 25);
   // nobody buys a potion for more than a member pays
   for (const n of Object.values(NPCS)) for (const r of n.sellList || []) if ([7620, 7589, 7590].includes(r.item)) assert.fail(`${n.name} buys mana potions`);
 });

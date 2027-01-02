@@ -108,7 +108,8 @@ const gone = (ctx, t, answer) => { stateOf(ctx).tries.delete(t.in); return { ...
 /** What came of it. {}: you're in, or `new` when this Steam account has none here yet. { account }: make one with this name. { account, password }: link the one you have. */
 async function finish(req, body, ctx) {
   mustBeOn(ctx); atHome(req, ctx);
-  const t = mine(req, ctx); if (!t || t.step === 'sent' || t.step === 'asking') throw old();
+  const t = mine(req, ctx); for (let i = 0; i < 60 && t?.step === 'asking'; i++) await new Promise((y) => setTimeout(y, 200));      // somebody reloaded while we were asking Steam
+  if (!t || t.step === 'sent' || t.step === 'asking') throw old();
   if (t.step === 'no') { const why = t.why; stateOf(ctx).tries.delete(t.in); throw why; }
   if (t.confirm !== null) {
     const account = requireAccount(req, ctx), link = ctx.db.steam.forAccount(account.id);
