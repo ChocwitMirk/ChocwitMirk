@@ -1,3 +1,14 @@
+## 2027-01-02 00:53 ET · Claude · GCA V1 v1.0.313: smaller heads and more detailed bodies
+3: "please make the characters have smaller heads and more detailed bodies"
+- **Heads are about 28% smaller again** (`gcaBody.HEAD` .69 to .5, a little narrower than tall), and sit on a real neck. **People in town never got the smaller heads of v1.0.137 and v1.0.302**: theirs were still full size. They have them now (`gcaBody.head()`, called where a town body is handed out).
+- **Bodies:** collarbones, chest, stomach, ribs, navel, shoulder blades, spine, elbows, knees, shins and calves, drawn in the skin's shader (`gcaBody.RELIEF`). Heavy people show less of it. The shape itself has a chest, slimmer arms, and legs with a knee, calf and ankle (`gcaBody.build`, `LEG`, `THICK`).
+- **Clothes** have folds at the elbows, armpits, belt, knees and over the shoes (`clFold` in `gcaTrim`).
+- Fixed on the way: teeth in the skin on the shoulders, bits of shirt beside the neck, the gold chain sinking into the shirt on heavy people, the badge of a police officer (it was inside the big head).
+- The part of a person that counts as a headshot is as big as the new head.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: outfits on thin, normal and heavy people, standing and running, 11 costumes, hairstyles, two guns in hand, riding a motorbike, police, soldiers and people in town, no page errors. Not tested: a real phone, online, by hand, speed on a real graphics card.
+- Rollback revision: `fd9cea62` (v1.0.307). Branch `claude/gca-v1.0.313-detailed-bodies`.
+
 ## 2027-01-01 21:20 ET · Claude · GCA V1 v1.0.307: no body under you when you swim in first person
 CM: "The body of your character shouldnt be seen when swimming if youre in first person because right now you see you back below you"
 - **Swimming in first person** shows only the water. The swim stroke lies flat right under the camera, so you were looking at your own back.

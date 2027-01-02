@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.307</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.313</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -5944,7 +5944,7 @@ class Appearance {
       for (let k = 0; k < 4; k++) s += W.getComponent(i, k) * (bones[J.getComponent(i, k)] || 0);
       m[i] = s;
     }
-    if (mesh.material && !mesh.userData.outfit) { const P = g.attributes.position; for (let i = 0; i < n; i++) { const y = P.getY(i); if (y > .98) m[i] *= 1 - .7 * Math.min(1, (y - .98) / .03) * Math.min(1, Math.max(0, (.2 - Math.hypot(P.getX(i), P.getZ(i))) / .04)); } }   // v1.0.NEXT: the neck grows by itself (set())
+    if (mesh.material && !mesh.userData.outfit) { const P = g.attributes.position; for (let i = 0; i < n; i++) { const y = P.getY(i); if (y > .98) m[i] *= 1 - .7 * Math.min(1, (y - .98) / .03) * Math.min(1, Math.max(0, (.2 - Math.hypot(P.getX(i), P.getZ(i))) / .04)); } }   // v1.0.313: the neck grows by itself (set())
     g.setAttribute('fatMask', new THREE.BufferAttribute(m, 1));
     // push direction: normals averaged over vertices that share a position, so seams don't open up
     const P = g.attributes.position, N = g.attributes.normal, dir = new Float32Array(n * 3), sum = new Map(), keys = new Array(n);
@@ -5986,7 +5986,7 @@ class Appearance {
               float m = ( 1.0 - smoothstep( 0.15, 0.35, d ) ) * smoothstep( 0.03, 0.08, l ) * uSkinOn;
               { float nk = step( 0.9, vNeckY ) * step( vNeckY, 1.045 ) * ( uSkinOn - m ); l = mix( l, ${SKIN_LUM.toFixed(4)}, nk ); m += nk; }   // v1.0.302: bright scratches in the picture of the skin, on the neck
               diffuseColor.rgb = mix( c, uSkin * ( l / ${SKIN_LUM.toFixed(4)} ), m );
-              bdHi = bdRelief( vBp ) * ( 1. - clamp( vUnder + vUnder2, 0., 1. ) ); diffuseColor.rgb *= clamp( 1. + bdHi * 13., .84, 1.05 );   // v1.0.NEXT
+              bdHi = bdRelief( vBp ) * ( 1. - clamp( vUnder + vUnder2, 0., 1. ) ); diffuseColor.rgb *= clamp( 1. + bdHi * 13., .84, 1.05 );   // v1.0.313
               // undergarment painted on by the worn outfit (keeps the body's shading)
               diffuseColor.rgb = mix( diffuseColor.rgb, uUnder * clamp( l / ${SKIN_LUM.toFixed(4)}, 0.55, 1.1 ), clamp( vUnder, 0.0, 1.0 ) );
               diffuseColor.rgb = mix( diffuseColor.rgb, uUnder2 * clamp( l / ${SKIN_LUM.toFixed(4)}, 0.55, 1.1 ), clamp( vUnder2, 0.0, 1.0 ) );
@@ -6021,7 +6021,7 @@ class Appearance {
     this.u.uFat.value = (v.build >= 0 ? v.build * FAT_MAX : v.build * THIN_MAX) / v.height;
     this.u.uSkin.value.set(v.skin);
     this.u.uSkinOn.value = v.skin.toLowerCase() === APPEARANCE_DEFAULTS.skin ? 0 : 1;
-    if (model) { model.scale.setScalar(v.height); const nk = model.getObjectByName('gca-neck'); if (nk) nk.scale.set(1 + (v.build > 0 ? .3 : .08) * v.build, 1, 1 + (v.build > 0 ? .3 : .08) * v.build); }   // v1.0.NEXT
+    if (model) { model.scale.setScalar(v.height); const nk = model.getObjectByName('gca-neck'); if (nk) nk.scale.set(1 + (v.build > 0 ? .3 : .08) * v.build, 1, 1 + (v.build > 0 ? .3 : .08) * v.build); }   // v1.0.313
     return v;
   }
 }
@@ -6083,7 +6083,7 @@ float clBox( vec2 p, vec2 b, float r ) { vec2 q = abs( p ) - b + r; return r - l
 float clCrew( vec3 p ) { float b = clamp( .5 - p.z * 12., 0., 1. ); return .957 + .032 * b + pow( min( abs( p.x ), .2 ) / .13, 2.6 ) * .085 - p.y; }   // a crew neckline, as crew() in the wardrobe
 float clFo;
 float clWave( float a ) { a = .5 + .5 * sin( a ); return a * a * ( 3. - 2. * a ) - .5; }
-// v1.0.NEXT: the folds cloth falls into: where it hangs over the belt, at elbows, armpits and knees, and stacked on the shoes. Height in metres
+// v1.0.313: the folds cloth falls into: where it hangs over the belt, at elbows, armpits and knees, and stacked on the shoes. Height in metres
 float clFold( vec3 p, bool arm, bool top ) {
   float x = abs( p.x ), y = p.y, z = p.z, h = 0., sd = p.x < 0. ? 1.7 : 0., w = .35 * sin( p.x * 31. + y * 23. + 1.3 ) + .3 * sin( z * 37. - y * 17. + sd );
   if ( arm ) {
@@ -6414,7 +6414,7 @@ const side = (n) => n.replace(/(?:[._])?[LR]$/, '');
 // looked torn). Fields mix metres (heights, widths) and bone weights (head, foot): only the 0 line matters.
 const NECKLINE = 0.85;        // v0.7.89: the shirt comes up to where the skin is mostly the head's
 // v1.0.302: a crew neck: low enough in front to show its collar, up to the crease under the head at the sides
-// (v1.0.NEXT: lower beside the neck, where the cloth stood up round it, and over the top of the shoulders, which rise when he runs)
+// (v1.0.313: lower beside the neck, where the cloth stood up round it, and over the top of the shoulders, which rise when he runs)
 const neckTop = x => { const t = Math.min(1, Math.max(0, (Math.abs(x) - .12) / .035)); return 1.032 + .032 * t * t * (3 - 2 * t); }, crew = (x, y, z) => Math.min(neckTop(x) - y, 0.957 + 0.032 * Math.min(1, Math.max(0, 0.5 - z * 12)) + Math.pow(Math.min(Math.abs(x), 0.2) / 0.13, 2.6) * 0.085 - y);
 const SHOE_TOP = HEM + 0.01;  // v0.7.81 (owner's sketch): low shoes; the trousers come down over them
 function field(part, x, y, head, foot, z = 0) {
@@ -6462,7 +6462,7 @@ function vertexField(body, part) {
     let head = 0, foot = 0;
     for (let k = 0; k < 4; k++) { const b = bones[J.getComponent(i, k)] || '', w = W.getComponent(i, k); if (HEAD.includes(b)) head += w; else if (FOOT.includes(b)) foot += w; }
     F[i] = field(part, P.getX(i), P.getY(i), head, foot, P.getZ(i));
-    if (shirt && P.getY(i) > 1) { let t = 0; for (let k = 0; k < 4; k++) if (/^(spine005|spine006_end|headfront)$/.test(bones[J.getComponent(i, k)])) t += W.getComponent(i, k); if (t > .3) F[i] = Math.min(F[i], (.3 - t) * .03); }   // v1.0.NEXT: nothing is cut from under the chin
+    if (shirt && P.getY(i) > 1) { let t = 0; for (let k = 0; k < 4; k++) if (/^(spine005|spine006_end|headfront)$/.test(bones[J.getComponent(i, k)])) t += W.getComponent(i, k); if (t > .3) F[i] = Math.min(F[i], (.3 - t) * .03); }   // v1.0.313: nothing is cut from under the chin
   }
   return F;
 }
@@ -36438,7 +36438,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.307';   // v1.0.307: swimming in first person no longer shows your own back. v1.0.306: walls and roofs no longer flash, in the city and on the match maps. v1.0.305: a new view in the helicopter: further back, and you can zoom from close up to very far. v1.0.304: riding mowers are a rare find and have no door to open. v1.0.303: a pier, a bait shop that sells rods, worms and fishing licenses, and a fish market that buys your catch. v1.0.302: smaller heads, a waist and slimmer legs, clean collars, belts, hems and prints; new dogs, cats and farm animals. v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.301: new planes, and boats on the island that drive like boats. // v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.295: all the cars modelled anew in one style: pillars and glass, lamps and grilles in the bodywork, deep wheels, lacquer. v1.0.294: God Mode has a Versus game, 2 to 4 teams. // v1.0.293: the lobby and the pictures of the modes. // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
+const VERSION = '1.0.313';   // v1.0.313: much smaller heads on a real neck, for people in town too; muscles and bones under the skin, a chest, knees and ankles, folds in the clothes. v1.0.307: swimming in first person no longer shows your own back. v1.0.306: walls and roofs no longer flash, in the city and on the match maps. v1.0.305: a new view in the helicopter: further back, and you can zoom from close up to very far. v1.0.304: riding mowers are a rare find and have no door to open. v1.0.303: a pier, a bait shop that sells rods, worms and fishing licenses, and a fish market that buys your catch. v1.0.302: smaller heads, a waist and slimmer legs, clean collars, belts, hems and prints; new dogs, cats and farm animals. v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.301: new planes, and boats on the island that drive like boats. // v1.0.300: damage looks real: dents, cracked and broken windows, burnt wrecks, holes blown in walls, houses that come apart. v1.0.299: Amsterdam is solid all over and has its own race course. v1.0.295: all the cars modelled anew in one style: pillars and glass, lamps and grilles in the bodywork, deep wheels, lacquer. v1.0.294: God Mode has a Versus game, 2 to 4 teams. // v1.0.293: the lobby and the pictures of the modes. // v1.0.291: you can go into the buildings of Planet. v1.0.290: the planet is a city almost all the way round, and no more reload sounds over and over. v1.0.288: Battle Royale's darkness is a storm of dark clouds. v1.0.286: friends online get back up on your screen after they are knocked out. v1.0.285: buildings are solid when you fall or parachute in. v1.0.284: pick day, night or both for a match. v1.0.283: shield rechargers: pick them up, carry five, and use one to charge your shield. v1.0.282: a flashlight on D-pad left (L on a keyboard); holding D-pad left picks the next grenade. v1.0.281: the jet skis are the owner's Blue Thunder model, and they are on the new island's beaches. v1.0.280: falls hurt less and go by storeys, and low health never slows you down. v1.0.279: your own sounds for hits, headshots, shields breaking, the heartbeat, bullets, explosions, losing a match, reloads, the minigun, the Volt pistol and the Buzz disc launcher
 // v1.0.196: night is 5 minutes from dark to light, and the ghouls in free roam are only out at night. v1.0.195: power-ups are very rare, and the Rocket Gloves fly like Santa's Slay: fast, with a superhero landing. v1.0.192: Nuketown's windows are clear glass you can shoot out and climb through. v1.0.190: Gun Game, Gunfight, Sticks and Stones and Fiesta, under one pick (Arcade) in the mode menu, with a crossbow and a throwing stone. v1.0.189: Oddball, Capture the Flag and Griffball are one pick in the mode menu; Capture the Flag and Griffball (its court, the Slam hammer, the Light sword) are new. v1.0.188: machine guns on the jets at the airport (RB, click or the attack button). v1.0.187: every car in one art style: the street cars, police, vans and trucks rebuilt to match the uploaded ones. v1.0.186: the sidewalks, corners, parking lots and building steps are solid under your feet. v1.0.185: the airport's pad: beside the runway instead of across it, level with it, with taxiways, paint and stands. v1.0.183: switching guns is one press: Y, D-pad up / down, tap LB, the mouse wheel or the phone's gun button, with a row of gun pictures. v1.0.182: motorcycle tyres lean, steer and roll with the bike. v1.0.181: the Play, Locker and Settings tabs on the first screen are bigger and on a solid bar. v1.0.180: Zombies: rounds of the dead in Rosewood Theater, with windows to board up
 // v1.0.179: the nine updates v1.0.167 to v1.0.175 below, live together
 // v1.0.178: Giant Bosses: Stitchasaurus and Big Baby, and shields you break (was 1.0.177: v1.0.177: Battle Royale in squads of 4, duos or solo, with revives)
@@ -43113,7 +43113,7 @@ function gcaSculpt(parts, melt = .0042, cell = .0026, k = 1) {
 //   finish(model)   the smaller head, and the hands in the colour of that body's skin
 //   tick()          each frame: open, a fist, or closed round what is held
 const gcaBody = (() => {
-  // v1.0.NEXT (owner: "please make the characters have smaller heads and more detailed bodies"): .69 was still a third of the body. Narrower
+  // v1.0.313 (owner: "please make the characters have smaller heads and more detailed bodies"): .69 was still a third of the body. Narrower
   // than it is tall, and a little higher, on a neck
   const HEAD = .5, SLIM = [.93, 1, .98], LIFT = .036, K = 1.95, GRIP = .115;
   function head(b, on = true) { if (!b) return; if (b.userData.gcaY === undefined) b.userData.gcaY = b.position.y; b.position.y = b.userData.gcaY + LIFT; if (on) b.scale.set(HEAD * SLIM[0], HEAD * SLIM[1], HEAD * SLIM[2]); else b.scale.setScalar(.0001); }
@@ -43184,7 +43184,7 @@ const gcaBody = (() => {
   function build(x, y, z) {
     const u = Math.abs(x), t = ss(.54, .70, y) * (1 - ss(.75, .93, y)) * (1 - ss(.2, .26, u) * ss(.79, .84, y)), l = 1 - ss(.34, .5, y);
     x *= 1 - .125 * t; z = -.014 + (z + .014) * (1 - .15 * t);
-    // v1.0.NEXT: a chest, and legs with a knee, a calf and an ankle instead of two posts
+    // v1.0.313: a chest, and legs with a knee, a calf and an ankle instead of two posts
     if (z > .03) z += .013 * bell(u - .082, .058) * bell(y - .882, .034) * ss(.03, .1, z); else if (z < -.05) z -= .008 * bell(u - .1, .05) * bell(y - .875, .035);
     if (l > 0) { const q = even(LEG, y, .005); x = legX(x, y) + (x - legX(x, y)) * q; z = -.006 + (z + .006) * q; if (z < 0) z *= 1 + .1 * bell(y - .265, .05); else z *= 1 + .05 * bell(y - .44, .05); }
     if (l > 0) { const c = (x < 0 ? -1 : 1) * (.11 + .105 * Math.min(1, Math.max(0, (.545 - y) / .417))); x = c + (x - c) * (1 - .12 * l); z *= 1 - .11 * l; }
@@ -43230,7 +43230,7 @@ const gcaBody = (() => {
       const near3 = [...mixed].filter(e => e[0] !== up && e[0] !== fo && e[0] !== ha).sort((x, y) => y[1] - x[1]).slice(0, 3); while (near3.length < 3) near3.push([0, 0]);
       const same = new Set(loop.map(key)), wn = near3.map(e => e[1]);   // the ring moves as one, or the skin folds over itself at the shoulder
       if (loop.length) for (let i = 0; i < n; i++) if (Math.abs(P.getX(i) * sg - X0) < .02 && same.has(key(i))) { J.setXYZW(i, up, near3[0][0], near3[1][0], near3[2][0]); W.setXYZW(i, 1 - wn[0] - wn[1] - wn[2], ...wn); }
-      // v1.0.NEXT: and the shoulder up to it eases into the way the ring moves; its points each went their own way and stood up like teeth
+      // v1.0.313: and the shoulder up to it eases into the way the ring moves; its points each went their own way and stood up like teeth
       if (loop.length) for (let i = 0; i < n; i++) { const x = P.getX(i) * sg, t = ss(.212, X0 - .008, x); if (t <= 0 || x > X0 || Math.hypot(P.getY(i) - CY, P.getZ(i) - CZ) > .125 || arm[i] === side && !kept[i] || same.has(key(i)) || ofHead(i)) continue;
         const m = new Map([[up, (1 - wn[0] - wn[1] - wn[2]) * t], ...near3.map((e, k) => [e[0], wn[k] * t])].filter(e => e[1] > 0)); for (let k = 0; k < 4; k++) { const j = J.getComponent(i, k), w = W.getComponent(i, k) * (1 - t); if (w > 0) m.set(j, (m.get(j) || 0) + w); }
         const e = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4), l = e.reduce((a, b) => a + b[1], 0) || 1; while (e.length < 4) e.push([0, 0]); J.setXYZW(i, ...e.map(v => v[0])); W.setXYZW(i, ...e.map(v => v[1] / l)); }
@@ -43269,7 +43269,7 @@ const gcaBody = (() => {
     for (let i = 0; i < n; i++) { const y = P.getY(i); if (y > 1.06 || y < .99) continue; let w = 0; for (let k = 0; k < 4; k++) if (headB[J.getComponent(i, k)]) w += W.getComponent(i, k); if (w < .3) continue; const k = .4 + .6 * ss(1.04, 1.06, y); P.setX(i, P.getX(i) * k); P.setZ(i, -.01 + (P.getZ(i) + .01) * k); }
     P.needsUpdate = I.needsUpdate = N.needsUpdate = UV.needsUpdate = J.needsUpdate = W.needsUpdate = true;
   }
-  // v1.0.NEXT: the neck. In the file the head sits straight on the shoulders. [height, in front, at the sides, behind]: how far from its middle
+  // v1.0.313: the neck. In the file the head sits straight on the shoulders. [height, in front, at the sides, behind]: how far from its middle
   const NECK = [[.985, .112, .115, .112], [1.0, .112, .135, .116], [1.015, .103, .158, .116], [1.03, .092, .168, .112], [1.045, .084, .155, .105], [1.065, .078, .122, .094], [1.085, .076, .094, .085], [1.11, .075, .08, .082], [1.16, .066, .068, .068]];
   let NG = null;
   function neckGeo(inv) {
@@ -43303,7 +43303,7 @@ const gcaBody = (() => {
   }
   // your skin colour, live: the hands share the colour the body's shader reads
   function skin(body, color) { for (const b of body.skeleton.bones) for (const m of b.children) if (m.userData.gcaHand) m.material.color = color; else if (m.name === 'gca-face') for (const o of m.children) if (o.userData.gcaSkin) o.material.color = color; }
-  // v1.0.NEXT: muscles and bones under the skin, drawn in the skin's shader by where a point is in the bind pose: height in metres.
+  // v1.0.313: muscles and bones under the skin, drawn in the skin's shader by where a point is in the bind pose: height in metres.
   // The heavier somebody is, the less of it shows
   const RELIEF = `uniform float uFat;
 varying vec3 vBp;
@@ -45623,7 +45623,7 @@ const gcaAim = (() => {
     const cx = t.x - o.x, cy = t.y + h * .5 - o.y, cz = t.z - o.z, al = cx * d.x + cy * d.y + cz * d.z, R = 1.5; if (al < -R || al > max + R || cx * cx + cy * cy + cz * cz - al * al > R * R) return null;
     const root = rootOf(t), r = root && root.parent && root.visible ? rig(root) : null, k = h / 1.72; let best = Infinity, head = false;
     if (r) {
-      if (!t.headGone) { const e = r.head.matrixWorld.elements, l = Math.hypot(e[4], e[5], e[6]) || 1; a.set(e[12], e[13], e[14]); hu.set(e[4] / l, e[5] / l, e[6] / l); b.copy(a).addScaledVector(hu, .17 * k); a.addScaledVector(hu, .08 * k); const q = capsule(o, d, .195 * k + pad);   // v1.0.NEXT: as big as the head is now (a little over)
+      if (!t.headGone) { const e = r.head.matrixWorld.elements, l = Math.hypot(e[4], e[5], e[6]) || 1; a.set(e[12], e[13], e[14]); hu.set(e[4] / l, e[5] / l, e[6] / l); b.copy(a).addScaledVector(hu, .17 * k); a.addScaledVector(hu, .08 * k); const q = capsule(o, d, .195 * k + pad);   // v1.0.313: as big as the head is now (a little over)
         if (q < best) { best = q; head = true; } }
       for (const p of r.parts) { a.setFromMatrixPosition(p[0].matrixWorld); b.setFromMatrixPosition(p[1].matrixWorld); if (p[3]) b.addScaledVector(ba.subVectors(b, a).normalize(), p[3] * k); const q = capsule(o, d, p[2] * k + pad); if (q < best) { best = q; head = false; } }
     } else {   // no body to look at (still loading): an upright stand-in
@@ -72364,7 +72364,7 @@ const gcaBots = (() => {
     let l = stock.filter(p => !p.busy); if (!l.length && now && base && cosmeticAnchor) { for (const _ of tailor()); l = [stock[stock.length - 1]]; } if (!l.length) return null;
     const p = l[Math.floor(Math.random() * Math.min(l.length, 6))]; stock.splice(stock.indexOf(p), 1); stock.push(p);   // the longest unused come first
     p.busy = true; p.used = who; const was = p.was = new Map(), hair = p.ddP;
-    gcaBody.head(p.model.getObjectByName('spine005'));   // v1.0.NEXT: people in town still had the head in its full size
+    gcaBody.head(p.model.getObjectByName('spine005'));   // v1.0.313: people in town still had the head in its full size
     p.model.traverse(o => { const r = { v: o.visible }; if (o.isBone) { r.p = o.position.clone(); r.q = o.quaternion.clone(); r.s = o.scale.clone(); } if (o.isMesh) r.m = [].concat(o.material).map(m => [m, m.color && m.color.getHex(), m.map, m.metalness, m.roughness, m.emissive && m.emissive.getHex(), m.emissiveIntensity]); was.set(o, r); });
     p.keepHair = hair; return p;
   }
