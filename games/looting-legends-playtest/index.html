@@ -7246,6 +7246,8 @@ const CATALOG = ITEMS.map(([id, name, slotType, weaponType, attack, defense, arm
 });
 // potions, tools and materials: used, not worn. Potions and materials stack in one slot.
 const GOOD_ICON = { potion: '🧪', tool: '🛠️', material: '💎' };
+/** M40: the captain's first ware, a torch, showed a parcel, as everything without a picture does */
+function lightIcon(name) { return /torch/i.test(name) ? '🔥' : /candle|candelabrum/i.test(name) ? '🕯️' : /\blamp\b/i.test(name) ? '🏮' : null; }
 for (const g of GOODS) {
   const it = { ...g, slotType: '', weaponType: '', attack: 0, defense: 0, armor: 0, extradef: 0, range: 0, cap: 0, element: '' };
   it.slot = g.use === 'fish' ? 'weapon' : null; it.icon = g.icon || GOOD_ICON[g.kind] || '📦'; it.stack = g.kind !== 'tool';   // v0.7.247: a fishing rod goes in your hand slot
@@ -7342,7 +7344,7 @@ function iconOf(it) {
   if (w === 'distance') return /bow|bolter|arbalest|devileye|ironworker|thorn spitter/.test(n) ? '🏹' : '🔱';
   if (w === 'wand') return /rod/.test(n) ? '🌿' : '🪄';
   if (w === 'shield') return /spellbook/.test(n) ? '📕' : '🛡️';
-  return { head: /crown/.test(n) ? '👑' : '⛑️', body: '🥋', legs: '👖', feet: '👢', ring: '💍', neck: '📿', pack: /bag/.test(n) ? '👝' : '🎒' }[it.slot] || '📦';
+  return { head: /crown/.test(n) ? '👑' : '⛑️', body: '🥋', legs: '👖', feet: '👢', ring: '💍', neck: '📿', pack: /bag/.test(n) ? '👝' : '🎒' }[it.slot] || lightIcon(n) || '📦';
 }
 // v0.7.135: the game can add a line in front (a farm tool's tier and blessing, main.js)
 const describeHook = { fn: null, words: (t) => t };   // words: what the text calls the buttons of what you play on (L224)
@@ -64350,7 +64352,8 @@ function quietMoment() {
 }
 // how many seconds it has been quiet. From 0 again with a new level: the server's word of the blow that brought it comes up to a second later
 let noteQuiet = 0;
-function noticeStep() { noteQuiet = quietMoment() ? noteQuiet + 1 : 0; levelNotices(); }
+let noteSaw = false;   // M40: the news of an old save opened before there was anything to see of the island, under "Travelling to…" and "Getting … ready"
+function noticeStep() { noteSaw ||= !hud.seeing || hud.seeing(); noteQuiet = noteSaw && quietMoment() ? noteQuiet + 1 : 0; levelNotices(); }
 // L202: an old friend's first minute after the update: first what became of their things, then some time to look round, then the rules
 const NOTE_REST = 20;   // seconds
 let noteAfter = 3;
