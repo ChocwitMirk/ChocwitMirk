@@ -159,3 +159,11 @@ test('M54: the page shows the button only where it works, and keeps what Steam t
   const part = page.slice(page.indexOf('sign in through Steam (M54)'), page.indexOf('// ---------- create an account\n'));
   assert.doesNotMatch(part, /location\.(?:href|assign)[^;]*token|localStorage\.setItem\([^)]*(?:token|proof)/); assert.match(page, /hash === '#steam'\) \{ try \{ history\.replaceState/);
 });
+
+test('M51: the table for Steam needs no new version of the database, so an older server still opens it', async () => {
+  const { MIGRATIONS } = await import('../src/db/migrations.mjs'), { DatabaseSync } = await import('node:sqlite'), fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-beside-')), file = path.join(dir, 'world.db');
+  const old = new DatabaseSync(file); old.exec(MIGRATIONS[0].sql); old.close();   // as server 0.0.252 makes it
+  for (let n = 0; n < 2; n++) { const db = openDb(file); assert.ok(!db.steam.byId('1')); db.close(); }
+  const raw = new DatabaseSync(file); assert.equal(raw.prepare('SELECT version FROM schema_version').get().version, 1); raw.close(); fs.rmSync(dir, { recursive: true });
+});
