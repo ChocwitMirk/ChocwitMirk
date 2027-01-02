@@ -21,3 +21,10 @@ test('everything it names in lib/ is there, and what those files ask for as well
   const css = fs.readFileSync(path.join(dir, 'lib/fonts/fonts.css'), 'utf8'), fonts = [...css.matchAll(/url\(([^)]+)\)/g)].map((m) => m[1]); assert.equal(fonts.length, 20); for (const f of fonts) assert.ok(has('lib/fonts/' + f), f);
   for (const f of ['three/LICENSE', 'peerjs/LICENSE', ...['lilita-one', 'nunito', 'jetbrains-mono', 'cinzel', 'cormorant-garamond'].map((n) => `fonts/LICENSE-${n}.txt`)]) assert.ok(has('lib/' + f), f);
 });
+
+test('M60: models that want a credit have it on the Info page', async () => {
+  const fs = await import('node:fs'), { GAME_PAGE } = await import('../shared/game-modules.mjs'), page = fs.readFileSync(GAME_PAGE, 'utf8'), info = page.slice(page.indexOf('info: () => dialog(`<h2>Looting Legends</h2>'), page.indexOf('    exit: () => {'));
+  const dir = new URL('../../games/looting-legends-playtest/assets/creatures/', import.meta.url); let n = 0;
+  for (const f of fs.readdirSync(dir)) { const b = fs.readFileSync(new URL(f, dir)), x = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))).asset.extras; if (!/^CC-BY/.test(x?.license || '')) continue; n++; assert.ok(info.includes(x.source), f); assert.ok(info.includes(x.author.split(' ')[0]), f); }
+  assert.ok(n >= 2);
+});
