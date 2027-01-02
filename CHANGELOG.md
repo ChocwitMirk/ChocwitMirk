@@ -1,3 +1,16 @@
+## 2027-01-02 00:55 ET · Claude · GCA V1 v1.0.310: vehicle sounds untangled
+3: "The vehicle sounds are all mixed up too it seems the start engine happens a lot when its not supposed to"
+- **The engine start plays once, when you turn on a parked vehicle.** Not when you pull away, change gear, close the menu, take a car from its driver or line up for a race.
+- What was wrong: the driving sound was a three-second rev-up dying away, over and over; every gear change played nine seconds of another engine; getting into a truck played eight engine starts in a row (81 seconds).
+- **Every kind of vehicle has its own engine:** small cars, cars, police cars, sports cars, pickups, monster trucks, big trucks, the tank, diggers, the forklift, motorcycles and dirt bikes. It follows the revs and drops at each gear. Inside the car it is the same engine, duller.
+- Tyres screech for as long as you slide, and stop when you do. Before, the clip began with five seconds of engine. The tank and diggers don't screech.
+- The door no longer opens again after you have shut it.
+- The helicopter's rotor is steady. It used to spin up and run down every eight seconds.
+- How: `streetSound` (`ENGINES`, `LOOPS`), clips cut from the recordings already in the game by `tools/gca-engines/bake.py`.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/gca-audio/` (`eng_*`, `start_*`, `tyre_skid`, `heli_rotor`), `tools/gca-engines/`, `CHANGELOG.md`.
+- Checked headless: all 13 kinds of vehicle, driving, gears, sliding, braking, stopping, the menu, getting out, taking a car from traffic, and a recording of a drive. Not checked: by ear, a real phone or controller, online.
+- Rollback revision: `7a31a2f` (v1.0.305). Branch `claude/gca-v1.0.310-vehicle-sounds`.
+
 ## 2027-01-02 00:24 ET · Claude · GCA V1 v1.0.305: a better view in the helicopter
 3: "the view in the helicopter is really bad, it needs to be able to zoom out more away from it"
 - **Zoom, from 10 m to 75 m behind it** (it was fixed at 13 to 19 m): mouse wheel, D-pad up / down, or a pinch. V, R3 and the phone's Camera button step through near, middle, far, max and the cockpit. The distance is remembered.
