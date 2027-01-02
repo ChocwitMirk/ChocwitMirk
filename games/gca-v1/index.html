@@ -29816,13 +29816,13 @@ function monsterParts({FAR,S,rbox,lathe,both,hw,skin}){const y=S.mt.r,top=S.sill
     both(s=>rbox(s*.6,1.44+S.lift,-1.06,.12,.6,.08,.03,'dark',{rx:.5}));
     const hy=1.12+S.lift;rbox(0,hy+.06,1.55,.46,.16,.5,.03,'chrome');rbox(0,hy+.2,1.58,.56,.15,.56,.05,'dark');rbox(0,hy+.2,1.86,.48,.09,.02,.01,'under');for(let i=0;i<4;i++)both(s=>rod([s*.26,hy+.04,1.38+i*.13],[s*.4,hy-.03,1.38+i*.13],.025,'chrome'));}}
 /** flames from the front wheels back over the doors, and over the bonnet */
-function flames({a,S,Y,T,hw,C}){const V=Y.side,lick=(P,f)=>{a.beginPath();a.moveTo(...P[0]);for(let i=1;i<P.length;i+=2)a.quadraticCurveTo(...P[i],...P[i+1]);a.closePath();a.fillStyle=f;a.fill();};
-  const g=a.createLinearGradient(V(hw,0)[0],0,V(-1.3,0)[0],0);g.addColorStop(0,'#ffd33a');g.addColorStop(.45,'#ff9a24');g.addColorStop(1,'#f0531c');
+function flames({a,S,Y,T,hw,C,pcol}){const V=Y.side,lick=(P,f)=>{a.beginPath();a.moveTo(...P[0]);for(let i=1;i<P.length;i+=2)a.quadraticCurveTo(...P[i],...P[i+1]);a.closePath();a.fillStyle=f;a.fill();};
+  const g=a.createLinearGradient(V(hw,0)[0],0,V(-1.3,0)[0],0);if(pcol!=null&&pcol!==0xf4f4f2){g.addColorStop(0,tint(pcol,.45));g.addColorStop(1,tint(pcol,-.1));}else{g.addColorStop(0,'#ffd33a');g.addColorStop(.45,'#ff9a24');g.addColorStop(1,'#f0531c');}const core=pcol!=null&&pcol!==0xf4f4f2?tint(pcol,.6):'#ffd94f',edge=pcol!=null&&pcol!==0xf4f4f2?tint(pcol,-.75):'#3a0d06';   // v1.0.310: flames in any colour
   const body=(k,fill,o)=>{const z=u=>lerp(hw+.1,-1.25,u),y=v=>lerp(S.sill,C.y0-.02,v),p=(u,v)=>{const c=[.3,.45],q=V(z(c[0]+(u-c[0])*k),y(c[1]+(v-c[1])*(k*.9+.1)));return [q[0],q[1]];};
     lick([p(-.05,.1),p(-.05,.5),p(-.02,.82),p(.12,.95),p(.28,.8),p(.4,.66),p(.52,.9),p(.5,.74),p(.43,.6),p(.6,.72),p(.78,.66),p(.62,.58),p(.5,.46),p(.75,.56),p(1,.36),p(.72,.42),p(.55,.3),p(.7,.3),p(.86,.14),p(.6,.18),p(.4,.1),p(.2,.0),p(-.05,.1)],fill);};
-  a.save();a.beginPath();const c0=V(-hw,C.y0),c1=V(hw+.1,S.sill);a.rect(c0[0],c0[1],c1[0]-c0[0]+20,c1[1]-c0[1]);a.clip();body(1.05,'#3a0d06');body(1,g);body(.66,'#ffd94f');a.restore();
+  a.save();a.beginPath();const c0=V(-hw,C.y0),c1=V(hw+.1,S.sill);a.rect(c0[0],c0[1],c1[0]-c0[0]+20,c1[1]-c0[1]);a.clip();body(1.05,edge);body(1,g);body(.66,core);a.restore();
   const q0=T(C.f0+.1,0),q1=T(hw,S.W*.62);a.save();a.beginPath();a.rect(q0[0],q0[1]+1,q1[0]-q0[0],q1[1]-q0[1]);a.clip();
-  const h=(k,fill)=>{const p=(u,v)=>T(lerp(hw+.05,C.f0+.05,u*k),v*.6);lick([p(0,0),p(.5,.02),p(.5,.1),p(.35,.16),p(.5,.22),p(.7,.3),p(.95,.34),p(.6,.36),p(.5,.5),p(.7,.6),p(.85,.72),p(.5,.68),p(.4,.84),p(.5,.96),p(.62,1.05),p(.2,1.1),p(0,1)],fill);};h(1.06,'#3a0d06');h(1,g);h(.62,'#ffd94f');a.restore();}
+  const h=(k,fill)=>{const p=(u,v)=>T(lerp(hw+.05,C.f0+.05,u*k),v*.6);lick([p(0,0),p(.5,.02),p(.5,.1),p(.35,.16),p(.5,.22),p(.7,.3),p(.95,.34),p(.6,.36),p(.5,.5),p(.7,.6),p(.85,.72),p(.5,.68),p(.4,.84),p(.5,.96),p(.62,1.05),p(.2,1.1),p(0,1)],fill);};h(1.06,edge);h(1,g);h(.62,core);a.restore();}
 /** the mixer's drum with its stripes, the hopper, the chute and the frame that carries them */
 function mixerParts({S,rbox,both,smooth,lathe,lamps}){const tilt=.2,c=Math.cos(tilt),d=Math.sin(tilt),O=[0,2.02,-1.06],n=24,prof=[[-1.72,.34],[-1.66,.44],[-1.5,.52],[-.95,.9],[-.3,1.1],[.35,1.1],[.95,.9],[1.42,.62],[1.5,.5],[1.52,.001]],at=(l,r,t)=>{const y=Math.cos(t)*r,x=Math.sin(t)*r;return [x,O[1]+y*c-l*d,O[2]+l*c+y*d];};
   const T=[];for(let i=0;i<prof.length-1;i++)for(let j=0;j<n;j++){const tw=l=>l*.55,t0=j/n*Math.PI*2,t1=(j+1)/n*Math.PI*2,a=at(...prof[i],t0+tw(prof[i][0])),b=at(...prof[i],t1+tw(prof[i][0])),e=at(...prof[i+1],t1+tw(prof[i+1][0])),f=at(...prof[i+1],t0+tw(prof[i+1][0])),m=i>=3&&i<6&&j%6<2?'accent':i===2||i===6?'paint':'paint';for(const q of [[a,e,b],[a,f,e]]){q.mode=m;T.push(q);}}
@@ -30112,8 +30112,21 @@ function solid(name,det){const LITE=det>0,FAR=det>1;
 const hexOf=c=>'#'+(c&0xffffff).toString(16).padStart(6,'0');
 function tint(c,k){const f=v=>Math.round(k<0?v*(1+k):v+(255-v)*k);return 'rgb('+f(c>>16&255)+','+f(c>>8&255)+','+f(c&255)+')';}
 /** the picture for one shape in one colour (map), and how shiny each bit is (orm: red lacquer, green rough, blue metal) */
-function paintCar(name,col,liv){
-  const key=name+'|'+col+'|'+(liv||'');if(texs.has(key))return texs.get(key);
+/** v1.0.310: a custom paint job (gcaTune, the car garage): the finish, and the pattern drawn over the plain coat before the seams, the glass and the lamps */
+function customArt(a,put,line,S,Y,o){
+  const C=S.cab,hw=S.L/2,c=hexOf(o.pcol),top=C.y0+.02,sd=(z0,y0,z1,y1)=>x=>{const p=Y.side(z0,y1),q=Y.side(z1,y0);x.rect(p[0],p[1],q[0]-p[0],q[1]-p[1]);},T=(z,x)=>Y.top(z,x),[r,m,k]=o.fin;
+  const along=(x0,x1)=>{put(x=>{const p=T(-hw-.12,x0),q=T(hw+.12,x1);x.rect(p[0],p[1]-(x0?0:2.5),q[0]-p[0],q[1]-p[1]+(x0?0:2.5));},c,r,m,k);for(const V of [Y.front,Y.rear])put(x=>{const p=V(x0,C.h+.4),q=V(x1,S.sill);x.rect(p[0]-(x0?0:2),p[1],q[0]-p[0]+(x0?0:2),q[1]-p[1]);},c,r,m,k);};
+  if(o.pat===1)along(.09,.33);
+  else if(o.pat===2)along(0,.3);
+  else if(o.pat===3){const y=S.sill+(top-S.sill)*.56;put(sd(-hw-.1,y-.045,hw+.1,y+.05),c,r,m,k);put(sd(-hw-.1,y-.1,hw+.1,y-.07),c,r,m,k);}
+  else if(o.pat===4){const y=S.sill+(top-S.sill)*.52;put(sd(-hw-.1,S.sill-.05,hw+.1,y),c,r,m,k);for(const V of [Y.front,Y.rear])put(x=>{const p=V(0,y),q=V(S.W+.14,S.sill-.1);x.rect(p[0]-2,p[1],q[0]-p[0]+2,q[1]-p[1]);},c,r,m,k);const e=Y.side(-hw-.1,y),f=Y.side(hw+.1,y);line(x=>{x.moveTo(...e);x.lineTo(...f);},tint(o.pcol,-.45),2.5);}
+  else if(o.pat===6)flames({a,S,Y,T,hw,C,pcol:o.pcol});
+  else if(o.pat===7){const y=S.sill+(top-S.sill)*.34,h=.085;for(let j=0;j<3;j++)for(let i=0,z=-hw-.1;z<hw+.1;z+=h,i++)put(sd(z,y+j*h,z+h+.002,y+(j+1)*h+.002),(i+j)%2?c:tint(o.pcol,o.pcol>0x777777?-.86:.9),r,m,k);}
+}
+/** the picture for a custom paint job. Not kept: whoever asks for it throws it away again */
+const custom=(name,col,liv,o)=>paintCar(name,col,liv,o);
+function paintCar(name,col,liv,o){
+  const key=name+'|'+col+'|'+(liv||'');if(!o&&texs.has(key))return texs.get(key);const fin=o?o.fin:[.34,.18];
   const S=SHAPES[name],Y=layout(S),C=S.cab,hw=S.L/2,mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
   const ca=mk(TW*Q,TH*Q),cb=mk(TW/2,TH/2),a=ca.getContext('2d'),b=cb.getContext('2d');a.scale(Q,Q);b.scale(.5,.5);
   const put=(fn,fill,rough=.34,metal=.18,coat)=>{a.fillStyle=fill;a.beginPath();fn(a);a.fill();if(rough!=null){b.fillStyle='rgb('+((coat??rough<.4)?255:0)+','+Math.round(rough*255)+','+Math.round(metal*255)+')';b.beginPath();fn(b);b.fill();}};
@@ -30121,11 +30134,11 @@ function paintCar(name,col,liv){
   const base=hexOf(col),seam=tint(col,-.72),hi=tint(col,.3),lo=tint(col,-.2);
   // a gap between two panels: soft shade either side, a dark line, the far edge catching the light
   const gap=(fn,w=2)=>{a.save();a.globalAlpha=.16;line(fn,'#000',w*3.4);a.globalAlpha=1;line(fn,seam,w);a.translate(1.5,1.5);a.globalAlpha=.55;line(fn,hi,.9);a.restore();};
-  put(x=>x.rect(0,0,TW,TH),base);
+  put(x=>x.rect(0,0,TW,TH),base,...fin);
   const shY=z=>curve(S.sh,z),sd=(z0,y0,z1,y1)=>x=>{const p=Y.side(z0,y1),q=Y.side(z1,y0);x.rect(p[0],p[1],q[0]-p[0],q[1]-p[1]);};
   // the flanks: lighter on the shoulder, falling off into the hollow of the doors
   {const p=Y.side(-hw-.1,shY(0)+.1),q=Y.side(hw+.1,S.sill),g=a.createLinearGradient(0,p[1],0,q[1]);g.addColorStop(0,base);g.addColorStop(.16,tint(col,.1));g.addColorStop(.3,base);g.addColorStop(1,lo);a.fillStyle=g;a.fillRect(p[0],p[1],q[0]-p[0],q[1]-p[1]);}
-  const nv=S.neon&&NEON[name];if(nv)neonArt(a,put,line,name,S,Y,base,nv);
+  const nv=S.neon&&(!o||liv)&&NEON[name];if(nv)neonArt(a,put,line,name,S,Y,base,nv);if(o&&o.pat)customArt(a,put,line,S,Y,o);
   put(sd(-hw-.1,0,hw+.1,S.sill+(S.clad?.13:.045)),'#1a1c20',.7,0);
   // glass: windscreens, then side windows; the sky along the top, the seats' headrests and the wheel showing dark behind it
   for(const k of [0,1]){const x0=GX+k*GW,y0=TH-60,g=a.createLinearGradient(0,y0,0,TH-4);g.addColorStop(0,'#0a121b');g.addColorStop(.25,'#122130');g.addColorStop(.7,'#1d3447');g.addColorStop(1,'#101c27');put(x=>x.rect(x0,y0,GW,60),g,.05,.35,1);
@@ -30147,7 +30160,8 @@ function paintCar(name,col,liv){
   put(x=>{const p=T(C.f0-.03,0),q=T(C.f0+.075,C.w0-.02);x.rect(p[0],p[1]-2.5,q[0]-p[0],q[1]-p[1]+2.5);},'#121418',.7,0);
   if(!S.bed&&!S.box&&C.r0>-hw+.3)gap(x=>{x.moveTo(...T(C.r0-.02,S.W-.24));x.lineTo(...T(-hw+.16,S.W-.25));x.lineTo(...T(-hw+.1,0));},2);
   // the roof: two gutters, or all black, or a glass panel
-  if(S.roof&&!liv)put(x=>{const p=T(C.r1-.4,0),q=T(C.f1+.14,C.w1+.02);x.rect(p[0],p[1]-2.5,q[0]-p[0],q[1]-p[1]+2.5);},'#15171b',.16,.1,1);
+  if(o&&o.pat===5)put(x=>{const p=T(C.r1-.4,0),q=T(C.f1+.14,C.w1+.02);x.rect(p[0],p[1]-2.5,q[0]-p[0],q[1]-p[1]+2.5);},hexOf(o.pcol),...fin);
+  else if(S.roof&&!liv&&!(o&&(o.pat===1||o.pat===2)))put(x=>{const p=T(C.r1-.4,0),q=T(C.f1+.14,C.w1+.02);x.rect(p[0],p[1]-2.5,q[0]-p[0],q[1]-p[1]+2.5);},'#15171b',.16,.1,1);
   else gap(x=>{x.moveTo(...T(C.r1+.06,C.w1-.17));x.lineTo(...T(C.f1-.1,C.w1-.17));},1.5);
   // the cargo box: white panels with a stripe
   if(S.box){const q=S.box,p0=Y.side(q.z0-.06,q.y1+.04),p1=Y.side(q.z1+.06,q.y0-.02),r=x=>x.rect(p0[0],p0[1],p1[0]-p0[0],p1[1]-p0[1]);put(r,'#e9ecee',.42,.05,1);
@@ -30166,12 +30180,12 @@ function paintCar(name,col,liv){
   if(S.art)S.art({a,b,put,line,gap,S,Y,T,sd,col,base,hw,C,shY});
   // the word on a police car's doors, and the flat colours for tyres, rims, lamps and trim
   if(liv==='police'){a.fillStyle='#f2f2ee';a.fillRect(400,TH-DECAL,250,DECAL);a.fillStyle='#16233f';a.font='900 46px "Arial Black",Impact,sans-serif';a.textAlign='center';a.textBaseline='middle';a.fillText('POLICE',525,TH-DECAL/2+2,236);b.fillStyle='rgb(255,82,30)';b.fillRect(400,TH-DECAL,250,DECAL);}
-  const F={tyre:['#1b1c1f',.9,0],rim:['#c9ced6',.28,.7],dark:['#1e2025',.55,.05],chrome:['#e3e7ec',.13,.92],lamp:['#fbf8ea',.08,.0],amber:['#ff9d1f',.18,0],red:['#d3101f',.12,0],glass:['#2b4359',.08,.3],under:['#0b0c0e',.95,0],paint:[base,.34,.18],plate:['#f3f1e4',.5,0],white:['#f6f8fa',.3,0]};
-  F.accent=[nv?nv.ac:base,.34,.15];F.ring=[nv?nv.ring:'#c9ced6',.25,.3];if(nv)F.rim=[nv.rim,.28,.45];if(S.rimc)F.rim=[S.rimc,.3,.3];if(S.acc)F.accent=[S.acc,.3,.4];
+  const F={tyre:['#1b1c1f',.9,0],rim:['#c9ced6',.28,.7],dark:['#1e2025',.55,.05],chrome:['#e3e7ec',.13,.92],lamp:['#fbf8ea',.08,.0],amber:['#ff9d1f',.18,0],red:['#d3101f',.12,0],glass:['#2b4359',.08,.3],under:['#0b0c0e',.95,0],paint:[base,...fin],plate:['#f3f1e4',.5,0],white:['#f6f8fa',.3,0]};
+  F.accent=o&&!nv?[base,...fin]:[nv?nv.ac:base,.34,.15];F.ring=[nv?nv.ring:'#c9ced6',.25,.3];if(nv)F.rim=[nv.rim,.28,.45];if(S.rimc)F.rim=[S.rimc,.3,.3];if(S.acc)F.accent=[S.acc,.3,.4];
   if(liv==='police')F.paint=['#14171c',.3,.15];
   for(const k in F){const [u,v]=swUV(k);put(x=>x.rect(u-9,v-14,18,28),...F[k]);}
   const map=new THREE.CanvasTexture(ca);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;
-  const orm=new THREE.CanvasTexture(cb);texs.set(key,{map,orm});return texs.get(key);}
+  const orm=new THREE.CanvasTexture(cb);if(o)return {map,orm};texs.set(key,{map,orm});return texs.get(key);}
 /** v1.0.258: the neon cars' pictures: a sunset over mountains and a grid, palms, stripes. The sides, the nose and the tail fade by height alike, so they meet at the corners */
 function neonArt(a,put,line,name,S,Y,base,nv){
   const C=S.cab,hw=S.L/2,cy='#6ff2f0',pk='#ff5fd0',top=C.y0+.02,bot=S.sill+.02,sw=768,sideH=Y.H*Y.s;
@@ -30232,7 +30246,7 @@ function lod(g,far){const a=g.index.array,n=a.length,ix=new (g.attributes.positi
 const mats=new Map();
 function material(name,col,liv){const k=name+'|'+col+'|'+(liv||'');let m=mats.get(k);if(m)return m;const t=paintCar(name,col,liv);
   m=new THREE.MeshPhysicalMaterial({map:t.map,roughnessMap:t.orm,metalnessMap:t.orm,roughness:1,metalness:1,clearcoat:1,clearcoatRoughness:.05,clearcoatMap:t.orm,vertexColors:true,name:'gca car'});   // v1.0.295: lacquer over the paint, the glass and the lamps
-  m.userData={gcaPolish:1,gcaKit:name,liv:liv||''};mats.set(k,m);return m;}
+  m.userData={gcaPolish:1,gcaKit:name,liv:liv||'',col};mats.set(k,m);return m;}
 /** a car: a Group with one mesh, nose toward +z */
 function make(name,col,liv){const g=shape(name),m=new CarMesh(g,material(name,col,liv)),o=new THREE.Group();m.name='gca car body';m.castShadow=m.receiveShadow=true;o.add(m);o.name='gca car '+name;
   if(liv==='police'){   // the word on both sides, the right way round
@@ -30256,7 +30270,7 @@ function box(w,h,d,r){const key=[w,h,d,r].map(v=>v.toFixed(3)).join();if(boxes.h
 function stand(id,info){const L=STAND[id];if(!L||!info||info.gcaKit)return info;info.gcaKit=true;
   for(const k in L)try{const o=make(...L[k]);o.name=(info.roots[k]&&info.roots[k].name)||o.name;info.roots[k]=o;}catch(e){console.warn('GCA car kit:',k,e);}
   return info;}
-return {lod,SHAPES,STAND,NEON,neon,make,box,stand,repaint,shape,layout};
+return {lod,SHAPES,STAND,NEON,neon,make,box,stand,repaint,custom,shape,layout};
 })();
 globalThis.gcaCarKit=gcaCarKit;
 
@@ -30584,6 +30598,7 @@ class Vehicles {
   /** library-objects.js hands over each car it draws: { obj (THREE.Group), x, y, z, yaw, len, wid, axisYaw } */
   add(c) {
     const car = { ...c, netKey: Math.round(c.x) + ',' + Math.round(c.z), heading: c.yaw + (c.axisYaw || 0), speed: 0, steerNow: 0, vx:0, vz:0, yawRate:0, drift:0, roll:0, pitch:0 };
+    for (const k of ['ownId', 'tk', 'tankK', 'fusion', 'tune', '_tp', '_tSig', '_nSig', '_ownMats', '_sprayU', '_bodyCol']) delete car[k];   // v1.0.310: a copy of your own car starts out as a plain one
     Object.assign(car,{shockPitch:0,shockRoll:0,pitchImpulse:0,rollImpulse:0,collisionAge:99,coasting:false});
     if (!car.isMower) try { gcaPolishCar(car); } catch (e) { console.warn('GCA car polish:', e); }
     this.list.push(car);
@@ -30744,7 +30759,7 @@ class Vehicles {
     // Arcade help on top: speed-sensitive steering, a gentle counter-steer while sliding, and a drift that holds its angle on the
     // throttle (handbrake or left trigger + steer to start one). Below walking pace it falls back to plain kinematic steering.
     const {world}=this.ctx;
-    const tune=roadTune[c.family]||roadTune.sedan,fam=c.family||'sedan';
+    const tk=c.tk,base=roadTune[c.family]||roadTune.sedan,tune=tk?{...base,power:base.power*tk.p,top:base.top*tk.t,grip:base.grip*tk.g,brakes:base.brakes*tk.b}:base,fam=c.family||'sedan';   // v1.0.310: what you bought at the car garage
     const sea=this._water(c,dt),dead=!!c.flooded,wet=sea?sea.k:0;   // v1.0.154
     const gas=dead?0:clamp(f.carGas ?? f.moveY ?? 0,-1,1),steer=clamp(f.moveX||0,-1,1);
     const hb=!!(f.carHandbrake??f.jumpHeld),boost=!!f.carBoost&&gas>.1&&!hb&&wet<.3;c.boosting=boost;c.hbOn=hb;
@@ -41356,6 +41371,7 @@ const gcaDowntown = (() => {
   const LOTS = {
     big: { car: true, poly: [[12, 36], [88, 36], [88, 60], [70, 60], [70, 82], [12, 82]] },        // the large parking lot
     bigIn: { car: true, poly: box(3, 45, 12.2, 53) }, bigOut: { car: true, poly: box(60, 3, 68, 36.2) },
+    garage: { car: true, poly: box(13, 81.9, 40.8, 84.8) },   // v1.0.310: the drive up to the car garage
     bowl: { car: true, poly: box(-46, 37, -13, 52) }, bowlIn: { car: true, poly: box(-13.2, 45, -3, 53) },
     back: { car: true, poly: box(12, -62, 86, -46) }, backIn: { car: true, poly: box(3, -58, 12.2, -50) },   // behind the hospital and the police station
   };
@@ -41372,12 +41388,12 @@ const gcaDowntown = (() => {
     [[-74, 8], [-81, 12], [-84, 17]], [[-66, 5], [-61, 14], [-60, 34], [-62, 52], [-70, 66], [-77, 77]], [[-60, 34], [-54, 40], [-46, 44]], [[-62, 52], [-54, 62], [-51, 78], [-52, 95]],
     [[-30, 6], [-30.5, 18], [-30.5, 34.4], [-12, 34.4], [-6, 34.4]], [[-12, 34.4], [-12.4, 38]],
     [[23.5, 14], [23.5, 5]], [[14, 23.5], [5, 23.5]], [[30, 30], [33, 37]], [[24.5, -18], [24.5, -5]], [[19, -24.5], [5, -24.5]],
-    [[40, -84], [40, -96], [54, -94]], [[5, -76], [22, -78], [33, -77]], [[40, -69], [40, -61]], [[78, 60], [78, 74]], [[92, -14], [98, -30], [102, -40]], [[5, 92], [30, 90], [52, 93]], [[41, 82], [41, 91]],
+    [[40, -84], [40, -96], [54, -94]], [[5, -76], [22, -78], [33, -77]], [[40, -69], [40, -61]], [[78, 60], [78, 74]], [[92, -14], [98, -30], [102, -40]], [[5, 98.5], [30, 98.5], [45, 97], [52, 93]], [[42.4, 82], [42.4, 97]],
   ];
   const HELI = { u: 40, v: -77, r: 7.5 };
   // where the six buildings stand: the outside walls (door on side n or s, dx its middle)
   const PLOTS = {
-    bank: { u0: -54, v0: 12, u1: -32, v1: 31 }, club: { u0: 72, v0: 14, u1: 96, v1: 32 }, bowl: { u0: -46, v0: 57, u1: -14, v1: 94.2 },
+    bank: { u0: -54, v0: 12, u1: -32, v1: 31 }, club: { u0: 72, v0: 14, u1: 96, v1: 32 }, bowl: { u0: -46, v0: 57, u1: -14, v1: 94.2 }, garage: { u0: 14, v0: 84.6, u1: 39, v1: 96 },
     shop: { u0: 34, v0: 14, u1: 56, v1: 29 }, hospital: { u0: 30, v0: -40, u1: 60, v1: -16 }, station: { u0: 71, v0: -26, u1: 85, v1: -14 }, jail: { u0: 66, v0: -43, u1: 91, v1: -26 },
     office: { u0: -27.5, v0: -44, u1: -10.5, v1: -26 }, tower1: { u0: 8.6, v0: -41, u1: 20.4, v1: -29 }, tower2: { u0: -29, v0: 20.5, u1: -16.5, v1: 33 }, bait: { u0: 356, v0: -23, u1: 369, v1: -12 }, fishmarket: { u0: 356, v0: 12, u1: 369, v1: 21 },   // the office building and the two skyscrapers
   };
@@ -41540,7 +41556,7 @@ const gcaDowntown = (() => {
   // parking stalls: a car every few of them; the rest are free
   const STALLS = [];
   { const row = (u0, u1, v, turn, every, skip) => { for (let u = u0, i = 0; u <= u1; u += 2.8, i++) if (!skip || !skip(u)) STALLS.push({ u, v, turn, car: every ? (i * 5 + Math.round(v)) % every === 0 : false }); };
-    row(15.4, 57, 38.8, 0, 3); row(71, 86.5, 38.8, 0, 4); row(16.8, 68, 57, Math.PI, 4); row(16.8, 68, 62.2, 0, 3); row(15.4, 67, 79.2, Math.PI, 4);
+    row(15.4, 57, 38.8, 0, 3); row(71, 86.5, 38.8, 0, 4); row(16.8, 68, 57, Math.PI, 4); row(16.8, 68, 62.2, 0, 3); row(15.4, 67, 79.2, Math.PI, 4, (u) => u < 42);
     row(-44, -15, 39.8, 0, 4); row(15.4, 84, -59.2, 0, 3, (u) => u > 37 && u < 43); STALLS[0].car = false; }
 
   // ---------- drawing ----------
@@ -41644,7 +41660,7 @@ const gcaDowntown = (() => {
     { const u = -97, v = 17, w = 26, d = 18; c.fillStyle = plain ? '#7d8790' : '#c9ced3'; c.fillRect((X(u) - x0) * sc, (Z(v) - z0) * sc, w * sc, d * sc); if (!plain) { c.fillStyle = '#b48ae0'; c.fillRect((X(-89) - x0) * sc, (Z(23) - z0) * sc, 10 * sc, 6 * sc); c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = Math.max(1, .5 * sc); c.strokeRect((X(u) - x0) * sc, (Z(v) - z0) * sc, w * sc, d * sc); } }
     c.fillStyle = plain ? '#5b6b78' : '#8d9298'; c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = Math.max(.5, .3 * sc);
     for (const h of gcaIsle.HOUSES) { c.save(); c.translate((X(h.u) - x0) * sc, (Z(h.v) - z0) * sc); c.rotate(h.t); c.fillRect(-h.w / 2 * sc, -h.d / 2 * sc, h.w * sc, h.d * sc); if (!plain) c.strokeRect(-h.w / 2 * sc, -h.d / 2 * sc, h.w * sc, h.d * sc); c.restore(); }
-    const COL = { bank: '#d8c79a', club: '#c23fa6', bowl: '#2aa0a0', shop: '#e8730c', hospital: '#f2f4f6', station: '#4d7fc9', jail: '#8b9096', office: '#96533f', tower1: '#5f93bf', tower2: '#cbb795', bait: '#2f8f96', fishmarket: '#31568c' };
+    const COL = { bank: '#d8c79a', club: '#c23fa6', bowl: '#2aa0a0', garage: '#d62f32', shop: '#e8730c', hospital: '#f2f4f6', station: '#4d7fc9', jail: '#8b9096', office: '#96533f', tower1: '#5f93bf', tower2: '#cbb795', bait: '#2f8f96', fishmarket: '#31568c' };
     for (const [k, col] of [['golf', '#5cb84a'], ['football', '#4d9a3f'], ['baseball', '#b9835a'], ['farm', '#7fae55']]) { const r = gcaIsle.PLACES[k]; c.fillStyle = plain ? '#3f5a45' : col; c.fillRect((X(r[0]) - x0) * sc, (Z(r[1]) - z0) * sc, (r[2] - r[0]) * sc, (r[3] - r[1]) * sc); if (plain) continue; c.strokeStyle = '#f4f1ea'; c.lineWidth = Math.max(1, 1.4 * sc); c.strokeRect((X(r[0]) - x0) * sc, (Z(r[1]) - z0) * sc, (r[2] - r[0]) * sc, (r[3] - r[1]) * sc); if (k === 'football') for (let i = 1; i < 10; i++) { const u = X(r[0] + (r[2] - r[0]) * i / 10); c.beginPath(); c.moveTo((u - x0) * sc, (Z(r[1]) - z0) * sc); c.lineTo((u - x0) * sc, (Z(r[3]) - z0) * sc); c.stroke(); } if (k === 'golf') for (const h of gcaGolf.HOLES) { c.fillStyle = '#2f7a35'; c.beginPath(); c.arc((X(r[0] + h.pin[0]) - x0) * sc, (Z(r[1] + h.pin[1]) - z0) * sc, h.gr * sc, 0, 7); c.fill(); } if (k === 'baseball') { c.fillStyle = '#54a345'; c.save(); c.translate((X(-144) - x0) * sc, (Z(-22) - z0) * sc); c.fillRect(-5 * sc, -5 * sc, 10 * sc, 10 * sc); c.restore(); } }
     if (!plain) { const [a, b] = gcaIsle.FARM_AT; c.fillStyle = '#c0392b'; c.fillRect((X(a - 22.3) - x0) * sc, (Z(b - 18) - z0) * sc, 14.4 * sc, 12 * sc); }   // Moonie's barn
     if (!plain) { const F = gcaIsle.FENCE, t = gcaIsle.TUNNEL, u = gcaIsleTown.T.tunnel ? gcaIsleTown.T.tunnel.u : 340; c.strokeStyle = '#c9ced3'; c.lineWidth = Math.max(1, 1.2 * sc); c.strokeRect((X(F[0]) - x0) * sc, (Z(F[1]) - z0) * sc, (F[2] - F[0]) * sc, (F[3] - F[1]) * sc); c.fillStyle = '#8fa86a'; c.fillRect((X(u - 13) - x0) * sc, (Z(t.v0) - z0) * sc, 26 * sc, (t.v1 - t.v0) * sc); c.fillStyle = '#a7a39a'; for (const v of [t.v0, t.v1]) c.fillRect((X(u - 15) - x0) * sc, (Z(v) - 2 - z0) * sc, 30 * sc, 4 * sc); }
@@ -50823,7 +50839,7 @@ function interaction() {
   { const pl = window.gcaPlanes && gcaPlanes.interaction(); if (pl) return pl; if (window.gcaPlanes && gcaPlanes.flying) return null; }   // v1.0.72: planes
   if (gcaBank.inside) return gcaBank.interaction();   // v1.0.39: inside a bank
   { const bw = gcaBowl.interaction(); if (bw) return bw; if (gcaBowl.inside) return null; }   // v1.0.49: Glitch Lanes
-  if (gcaDowntown.on) { const dt = gcaDowntownTown.interaction() || gcaWharf.shop() || gcaIsleTown.interaction(); if (dt) return dt; }
+  if (gcaDowntown.on) { const dt = gcaDowntownTown.interaction() || gcaWharf.shop() || gcaGarage.interaction() || gcaIsleTown.interaction(); if (dt) return dt; }
   { const gf = gcaGolf.interaction(); if (gf) return gf; if (gcaGolf.inside) return null; }   // v1.0.51: Glitch Greens
   { const jk = gcaJunk.interaction(); if (jk) return jk; if (gcaJunk.crane) return null; }
   { const wk = window.gcaWork && gcaWork.interaction(); if (wk) return wk; }   // v1.0.85: the fire truck ladder, the excavator arm
@@ -51668,7 +51684,7 @@ input.onLockFailed = () => { if (!lockTipShown) { lockTipShown = true; hud.toast
 let lockTipShown = false;
 input.onLockChange = (locked) => {
   hud.setLocked(locked);
-  if (!locked && !armory.open && !menu.open && hud.started && !(window.gcaBR && gcaBR.S.ended) && !invUI.open && !npcs.talking && !voyage && reportEl.hidden) menu.show(true);
+  if (!locked && !armory.open && !menu.open && hud.started && !(window.gcaBR && gcaBR.S.ended) && !invUI.open && !npcs.talking && !gcaGarage.on && !voyage && reportEl.hidden) menu.show(true);
 };
 // a name is needed before you play: typed once, remembered, and editable on this screen next time
 function nameReady() {
@@ -52580,6 +52596,7 @@ function frameBody(now) {
 
   // UI-level presses
   const menuPressed = input.takeUiEdge('menu');
+  if (gcaGarage.on) { gcaGarage.frame(f, dt); acc = 0; renderFrame(dt); return; }   // v1.0.310: the car garage's screen
   if (!reportEl.hidden && reportEl.dataset.kind === 'quest') {
     if (menuPressed) reportEl.hidden = true;
     input.takeEdges();
@@ -61758,7 +61775,7 @@ const gcaNet=(()=>{
   // what we send, 10 times a second
   function mine(){
     const o={},d=vehicles.driving;
-    if(d&&d.netKey){o.car=d.netKey;o.cp=[r2(d.x),r2(d.y),r2(d.z),r2(d.heading),r2(d.speed||0)];}
+    if(d&&d.netKey){o.car=d.netKey;o.cp=[r2(d.x),r2(d.y),r2(d.z),r2(d.heading),r2(d.speed||0)];if(d.ownId)o.cv=gcaTune.net(d);}
     try{if(gcaSkate.on)o.sk=1;}catch(_){}
     try{const H=gcaChopper.H,p=gcaPlanes.P.cur;if(H.flying)o.hc=[H.x,H.y,H.z,H.yaw,H.pitch,H.roll].map(r2);else if(p)o.pl=[gcaPlanes.P.list.indexOf(p),...[p.x,p.y,p.z,p.yaw,p.pitch,p.roll].map(r2)];}catch(_){}   // v1.0.141
     try{const u=gcaUfo.net();if(u)o.uf=u;}catch(_){}   // v1.0.212: flying the UFO
@@ -61795,7 +61812,7 @@ const gcaNet=(()=>{
     if(m.jk){try{gcaJunk.netApply(m.jk,t);}catch(e){console.warn('GCA net crane:',e);}}   // v1.0.88
     if(m.golf){const P=g.golf.position,[x,y,z]=m.golf;g.golf.visible=true;if(P.distanceTo(new THREE.Vector3(x,y,z))>25)P.set(x,y+.09,z);else{P.x+=(x-P.x)*k;P.y+=(y+.09-P.y)*k;P.z+=(z-P.z)*k;}}
     if(m.hc||m.pl){try{if(m.hc)gcaChopper.net(m.hc,t);else gcaPlanes.net(m.pl,t);}catch(_){}R.visible=false;return;}   // v1.0.141
-    if(m.car&&m.cp){const c=carByKey(m.car);if(!c)gcaRides.want(m.car);
+    if(m.car&&m.cp){const c=m.cv?gcaTune.seen(m.car,m.cv,m.cp):carByKey(m.car);if(!c&&!m.cv)gcaRides.want(m.car);
       if(c&&c!==vehicles.driving){let [x,y,z,h,sp]=m.cp;const fresh=!c.netT||t-c.netT>1;x=gcaBend.near(x,c.x);z=gcaBend.near(z,c.z);
         c.x=fresh?x:c.x+(x-c.x)*k;c.y=fresh?y:c.y+(y-c.y)*k;c.z=fresh?z:c.z+(z-c.z)*k;const dh=Math.atan2(Math.sin(h-c.heading),Math.cos(h-c.heading));c.heading=fresh?h:c.heading+dh*k;c.speed=sp;c.netT=t;
         try{vehicles._place(c);}catch(_){}R.visible=false;if(c.mow){c.vx=Math.sin(c.heading)*sp;c.vz=Math.cos(c.heading)*sp;try{gcaMower.sit(v,c.mow);}catch(_){}rp.satMow=true;}return;}}
@@ -63802,7 +63819,7 @@ const gcaDowntownTown = (() => {
     for (const [u, v] of [[-72, 44], [-78, 49], [-71, 55]]) { K.box(u - 1, .7, v - .4, u + 1, .78, v + .4, L.wood); for (const s of [-1, 1]) { K.box(u - 1, .42, v + s * .75 - .15, u + 1, .48, v + s * .75 + .15, L.wood); K.box(u + s * .7 - .05, 0, v - .75, u + s * .7 + .05, .7, v + .75, L.wood); } K.solid(u - 1, 0, v - .85, u + 1, .78, v + .85); }
     for (const [u, v, w] of [[-91.6, -44, 0], [-61.5, 27, 0], [-28.4, -52, 0], [-64, -75.2, 1], [24.5, -28.8, 1], [38, -99, 1], [-50, 86, 0]]) bench(K, u, v, !!w);
     // hedges: they close off the backs of the buildings and edge the lots, so every strip of ground belongs to something
-    const hedge = (u0, v0, u1, v1) => K.box(u0, 0, v0, u1, .95, v1, L.hedge, true); hedge(-55, 33.2, -31, 34); hedge(-47.2, 38, -46.4, 51.5); hedge(-46, 35.8, -14, 36.6); hedge(12, 34.6, 31, 35.4); hedge(36, 34.6, 59.5, 35.4); hedge(68.6, 34.8, 88, 35.6); hedge(88.4, 36, 89.2, 59.5); hedge(70.4, 60.6, 76.4, 61.4); hedge(79.6, 60.6, 88, 61.4); hedge(70.4, 61.4, 71.2, 82); hedge(12, 82.4, 39.4, 83.2); hedge(42.6, 82.4, 70, 83.2); hedge(10.6, 54, 11.4, 82); hedge(12, -63.6, 38.4, -62.8); hedge(41.6, -63.6, 82, -62.8); hedge(10.6, -49.4, 11.4, -46); hedge(29.5, -45, 64, -44.4); hedge(92, -44, 92.6, -31);
+    const hedge = (u0, v0, u1, v1) => K.box(u0, 0, v0, u1, .95, v1, L.hedge, true); hedge(-55, 33.2, -31, 34); hedge(-47.2, 38, -46.4, 51.5); hedge(-46, 35.8, -14, 36.6); hedge(12, 34.6, 31, 35.4); hedge(36, 34.6, 59.5, 35.4); hedge(68.6, 34.8, 88, 35.6); hedge(88.4, 36, 89.2, 59.5); hedge(70.4, 60.6, 76.4, 61.4); hedge(79.6, 60.6, 88, 61.4); hedge(70.4, 61.4, 71.2, 82); hedge(43.8, 82.4, 70, 83.2); hedge(10.6, 54, 11.4, 82); hedge(12, -63.6, 38.4, -62.8); hedge(41.6, -63.6, 82, -62.8); hedge(10.6, -49.4, 11.4, -46); hedge(29.5, -45, 64, -44.4); hedge(92, -44, 92.6, -31);
     // flower beds round the gazebo and the garden by the hospital
     for (let i = 0; i < 10; i++) { const a = (i + .5) / 10 * Math.PI * 2; if (Math.abs(Math.sin(a)) < .35 || Math.abs(Math.cos(a)) < .3) continue; K.mesh(new THREE.IcosahedronGeometry(.45, 1), M([0xff6b9d, 0xffd43b, 0xff922b, 0xffffff][i % 4], { roughness: 1 }), -74 + Math.cos(a) * 9, .3, Math.sin(a) * 9); }
     K.mesh(new THREE.CylinderGeometry(1.5, 1.6, .55, 20), L.stone, 24.5, .27, -24.5, 1.4, .55); K.mesh(new THREE.CylinderGeometry(1.35, 1.35, .1, 20), L.soil, 24.5, .55, -24.5); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .25 + i * .1; K.mesh(new THREE.IcosahedronGeometry(.32, 1), M([0xff6b9d, 0xffd43b, 0xffffff][i % 3], { roughness: 1 }), 24.5 + Math.cos(a) * r, .75, -24.5 + Math.sin(a) * r); }
@@ -63823,7 +63840,7 @@ const gcaDowntownTown = (() => {
     if (T.builtFor === world || world.rook !== cityData) return; T.builtFor = world; if (T.g) T.g.removeFromParent();
     T.g = new THREE.Group(); T.g.name = 'gca new downtown'; T.doors = []; T.staff = []; T.fount = []; areaGroup.add(T.g);
     for (const f of [monument, bank, club, bowl, alley, jail, hospital, sports, furniture]) try { f(); } catch (e) { console.warn('GCA downtown ' + f.name + ':', e); }
-    gcaIsleTown.build(gcaDowntownTown, T.g); try { gcaFarm.build(gcaDowntownTown, T.g); } catch (e) { console.warn('GCA Moonie\'s farm:', e); } try { gcaWharf.build(gcaDowntownTown, T.g); } catch (e) { console.warn('GCA pier:', e); }
+    gcaIsleTown.build(gcaDowntownTown, T.g); try { gcaFarm.build(gcaDowntownTown, T.g); } catch (e) { console.warn('GCA Moonie\'s farm:', e); } try { gcaWharf.build(gcaDowntownTown, T.g); } catch (e) { console.warn('GCA pier:', e); } try { gcaGarage.build(gcaDowntownTown, T.g); } catch (e) { console.warn('GCA car garage:', e); }
     for (const m of [gcaBank, gcaJail, gcaTown]) try { m.raise(); } catch (e) { console.warn('GCA downtown inside:', e); }
     world._grid = null;
   }
@@ -66901,6 +66918,251 @@ const gcaSpray=(()=>{
 })();
 window.gcaSpray=gcaSpray;
 
+// ===================== v1.0.310: your own cars: paint, upgrades and the list they are saved in (gcaTune) =====================
+// (owner: "There needs to be a garage you can take cars to and have custom paint jobs done and upgrades to them to make them faster or run
+// longer without needing gas (eventually you can buy a fusion core that will power your vehcile without needing to buy gas but they are $100k)")
+// The one way a car is saved, for this garage and for the garages at home (gcaHomes):
+//   settings.data.gcaMyCars = [{ id, carId, name, family, police, tune, home, fuel }]
+//   tune: col paint (number, null = as it came), fin finish, pat pattern, pcol its colour; eng, brk, tank: 0 to 3; fus: fusion core
+//   home: null = kept at Glitch Customs, or the key of a house
+//   own(c)            the record of a live car, made if there is none yet
+//   spawn(rec, at)    puts it in the world ({x, y, z, heading}) with its paint and upgrades: the car, or null when its model isn't there
+//   bring(rec, at)    the same as a promise; it can also wait for a model that has to be loaded (bikes, tank)
+//   park(c)           takes it out of the world and keeps the record;  out(rec) the live car, or null;  list(home) the cars of a place
+// A car that is wrecked or sunk stays in the list, so it can come back.
+const gcaTune = (() => {
+  const T = { live: new Map(), tpl: new Map(), guests: new Set(), t: 0 };
+  // what each stage does, times the car's own numbers. Paint: [name, price, roughness, metal, lacquer]
+  const ENG = [[1, 1], [1.2, 1.07], [1.42, 1.14], [1.7, 1.22]], BRK = [[1, 1], [1.06, 1.12], [1.13, 1.26], [1.2, 1.42]], TANK = [1, 1.5, 2.2, 3];
+  const FIN = [['Gloss', 0, .34, .18, 1], ['Metallic', 150, .27, .62, 1], ['Matte', 150, .84, .02, 0], ['Pearl', 400, .2, .42, 1], ['Chrome', 1500, .07, 1, 1]];
+  const PAT = [['None', 0], ['Racing stripes', 250], ['Wide stripe', 250], ['Side stripe', 200], ['Two-tone', 300], ['Painted roof', 200], ['Flames', 500], ['Checkers', 400]];
+  const stock = () => ({ col: null, fin: 0, pat: 0, pcol: 0xf4f4f2, eng: 0, brk: 0, tank: 0, fus: false });
+  const int = (v, n) => Math.max(0, Math.min(n, v | 0)), hex = (v) => v == null || !Number.isFinite(+v) ? null : +v & 0xffffff;
+  const clean = (t) => { t = t || {}; return { col: hex(t.col), fin: int(t.fin, FIN.length - 1), pat: int(t.pat, PAT.length - 1), pcol: hex(t.pcol) ?? 0xf4f4f2, eng: int(t.eng, 3), brk: int(t.brk, 3), tank: int(t.tank, 3), fus: !!t.fus }; };
+  const all = () => { const d = settings.data; if (!Array.isArray(d.gcaMyCars)) d.gcaMyCars = []; return d.gcaMyCars; }, save = () => { try { settings.save(); } catch (_) {} };
+  const list = (home) => home === undefined ? all() : all().filter((r) => (r.home ?? null) === home), rec = (id) => all().find((r) => r.id === id) || null;
+  const out = (r) => { const c = r && T.live.get(r.id); return c && c.ownId === r.id && !c.wrecked && !c.crushed && !(c.flooded && c !== vehicles.driving) && vehicles.list.includes(c) ? c : null; };
+  // ---------- paint ----------
+  const kitOf = (c) => { let k = null; c.obj.traverse((m) => { const u = !k && m.isMesh && !Array.isArray(m.material) && m.material && m.material.userData; if (u && u.gcaKit) k = u; }); return k; };
+  const plain = (t) => t.col == null && !t.fin && !t.pat;
+  function bare(c) {   // back to the paint it came with
+    const P = c._tp; if (!P) return; c._tp = null; for (const [m, mt] of P.was) m.material = mt; for (const t of P.tex) t.dispose(); for (const m of P.mine) m.dispose(); c._ownMats = false; c._sprayU = null;
+  }
+  function paint(c, t) {
+    try { gcaWreck.heal(c); } catch (_) {}
+    bare(c); if (plain(t)) return; const P = c._tp = { was: [], tex: [], mine: [] }, kit = kitOf(c); c.obj.traverse((m) => { if (m.isMesh && m.material) P.was.push([m, m.material]); });
+    if (!kit) { if (t.col != null) gcaSpray.recolor(c, t.col); return; }
+    const F = FIN[t.fin], L = t.col == null ? kit.liv : '', tx = gcaCarKit.custom(kit.gcaKit, t.col ?? kit.col, L, { fin: F.slice(2), pat: t.pat, pcol: t.pcol }), mine = new Map(); P.tex.push(tx.map, tx.orm);
+    for (const [m, was] of P.was) { if (Array.isArray(was) || !was.userData.gcaKit) continue; let k = mine.get(was); if (!k) { k = was.clone(); Object.assign(k, { map: tx.map, roughnessMap: tx.orm, metalnessMap: tx.orm, clearcoatMap: tx.orm }); if (t.fin === 3) { k.iridescence = 1; k.iridescenceIOR = 1.7; k.iridescenceThicknessRange = [180, 420]; } mine.set(was, k); P.mine.push(k); } m.material = k; }
+  }
+  /** paint and upgrades onto a car */
+  function apply(c, tune, look) {
+    const t = clean(tune), sig = [t.col, t.fin, t.pat, t.pcol].join(); c.tune = t; const e = ENG[t.eng], b = BRK[t.brk];
+    c.tk = t.eng || t.brk ? { p: e[0], t: e[1], g: b[0], b: b[1] } : null; c.tankK = TANK[t.tank]; c.fusion = t.fus; if (t.fus) { c.fuel = 1; c.eeGlitch = false; }
+    if (look !== false && (c._tSig ?? 'null,0,0,' + 0xf4f4f2) !== sig && !(plain(t) && !c._tp)) { try { paint(c, t); } catch (err) { console.warn('GCA paint:', err); } } c._tSig = sig;
+  }
+  // ---------- names ----------
+  const BODY = { sedan: 'sedan', coupe: 'coupe', hatch: 'hatchback', van: 'van', truck: 'box truck', pickup: 'pickup', sport: 'sports car', sunset_racer: 'Sunset Racer', turbo_sunset: 'Turbo Sunset', neon_drift: 'Neon Drift', vaporwave: 'Vaporwave', samurai: 'Samurai pickup' };
+  function nameOf(c) { const n = String(c.name || '').replace(/\s*\(start\)/i, ''); if (c.police || c.policeModel) return 'Police cruiser'; if (n && !/^(parked |sports |sports car|truck$)?\s*(car)?$/i.test(n)) return n.slice(0, 40); const k = kitOf(c), b = k && BODY[k.gcaKit] || { sport: 'sports car', utility: 'van', bus: 'truck', compact: 'hatchback' }[c.family] || 'sedan'; return b[0].toUpperCase() + b.slice(1); }
+  // ---------- the cars ----------
+  const SPECIAL = { 'gca-motorcycle': ['b', 'moto'], 'gca-dirtbike': ['b', 'dirt'], 'gca-bulldozer': ['w', 'dozer'], 'gca-excavator': ['w', 'digger'], 'gca-firetruck': ['w', 'fire'], 'gca-forklift': ['w', 'fork'] };
+  const shape = (c) => ({ obj: c.obj, name: c.name, family: c.family, len: c.len, wid: c.wid, axisYaw: c.axisYaw || 0, carId: c.carId, trueWid: c.trueWid, vclass: c.vclass, hgt: c._hgt });
+  function keepShape(c) { if (T.tpl.has(c.carId) || c.moto || c.work || SPECIAL[c.carId]) return; const P = c._tp, s = shape(c); if (P || c.armyPaint || c.wrecked) return; s.obj = c.obj.clone(true); s.obj.position.set(0, 0, 0); s.obj.rotation.set(0, 0, 0); s.obj.traverse((o) => { if (o.isMesh) o.userData.sharedMapItem = true; }); T.tpl.set(c.carId, s); }
+  function model(carId, police) {
+    if (T.tpl.has(carId)) return T.tpl.get(carId); const c = vehicles.list.find((c) => c.carId === carId && c.obj && !c.ownId && !c._tp && !c.moto && !c.work && !c.armyPaint && !c.policeDeco && !c.junkFixed && !c.wrecked && !c.crushed); if (c) { keepShape(c); return T.tpl.get(carId); }
+    if (police) try { const m = gcaPolice.cruiserModel(); if (m) return m; } catch (_) {} return null;
+  }
+  function put(s, r, at) {
+    const obj = s.obj.clone(true); obj.traverse((o) => { if (o.isMesh) o.userData.sharedMapItem = true; }); areaGroup.add(obj);
+    const c = vehicles.add({ obj, x: at.x, y: at.y, z: at.z, yaw: at.heading - (s.axisYaw || 0), name: r.name, family: r.family || s.family || 'sedan', len: s.len, wid: s.wid, axisYaw: s.axisYaw || 0, carId: r.carId, trueWid: s.trueWid, policeModel: !!r.police, ambient: false, traffic: false, noTraffic: true, path: null }); if (s.hgt) c._hgt = s.hgt; return c;
+  }
+  function adopt(c, r, at) {   // a car just made becomes the one in the record
+    const was = T.live.get(r.id); if (was && was !== c) { was.ownId = null; if (!was.wrecked && was !== vehicles.driving) remove(was); }
+    Object.assign(c, { ownId: r.id, name: r.name, noTraffic: true, ambient: false, traffic: false, path: null, speed: 0, vx: 0, vz: 0, netKey: 'own-' + r.id }); if (at) { c.x = at.x; c.y = at.y; c.z = at.z; c.heading = at.heading; } T.live.set(r.id, c);
+    try { gcaCars && gcaCars.ensure(c); } catch (_) {} c.fuel = Math.max(.05, Math.min(1, r.fuel ?? 1)); apply(c, r.tune); vehicles._place(c); gcaNet.recar(); return c;
+  }
+  function spawn(r, at) {
+    const S = SPECIAL[r.carId]; let c = null; if (S) c = S[0] === 'b' ? gcaMoto.make(S[1], at.x, at.y, at.z, at.heading) : gcaWork.make(S[1], at.x, at.y, at.z, at.heading); else { const s = model(r.carId, r.police); if (s) c = put(s, r, at); } return c ? adopt(c, r, at) : null;
+  }
+  async function bring(r, at) { const c = spawn(r, at); if (c) return c; const m = /^gca-meshy-(.+)$/.exec(r.carId || ''), q = m && await gcaRides.make('m:' + m[1], at.x, at.y, at.z, at.heading); return q ? adopt(q, r, at) : null; }
+  function remove(c) { bare(c); gcaRides.remove(c); }
+  function own(c) {
+    if (!c || c.isMower || c.match || c.race) return null; let r = c.ownId && rec(c.ownId); if (r) return r; keepShape(c); T.guests.delete(c);
+    r = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), carId: c.carId, name: nameOf(c), family: c.family, police: !!(c.policeModel || c.police), tune: clean(c.tune), home: null, fuel: c.fuel }; all().push(r);
+    Object.assign(c, { ownId: r.id, noTraffic: true, ambient: false, traffic: false, path: null }); T.live.set(r.id, c); save(); return r;
+  }
+  function park(c) { const r = own(c); if (!r) return null; r.fuel = +(c.fuel || 0).toFixed(3); r.tune = clean(c.tune); T.live.delete(r.id); c.ownId = null; remove(c); save(); return r; }
+  /** new paint or a new part: on the car and in its record */
+  function set(c, part) { const r = own(c); if (!r) return null; r.tune = clean(Object.assign({}, c.tune, part)); apply(c, r.tune); r.fuel = c.fuel; save(); return r; }
+  // ---------- online: what somebody else's own car looks like ----------
+  const net = (c) => { const t = c.tune || stock(); return [c.carId, c.policeModel ? 1 : 0, t.col, t.fin, t.pat, t.pcol]; };
+  function seen(key, v, at) {
+    let c = gcaNet.carByKey(key); if (!Array.isArray(v) || typeof v[0] !== 'string') return c;
+    if (!c && Array.isArray(at) && at.slice(0, 4).every(Number.isFinite) && T.guests.size < 12) { const s = model(v[0], v[1]); if (s) { c = put(s, { carId: v[0], name: 'Car', family: s.family, police: v[1] }, { x: at[0], y: at[1], z: at[2], heading: at[3] }); c.netKey = key; c.netT = performance.now() / 1000; T.guests.add(c); gcaNet.recar(); } }
+    if (c && !c.ownId) { const sig = v.slice(2).join(); if (c._nSig !== sig) { c._nSig = sig; apply(c, { col: v[2], fin: v[3], pat: v[4], pcol: v[5] }); } } return c;
+  }
+  function tick(dt) {
+    if ((T.t += dt) < 3) return; T.t = 0; const now = performance.now() / 1000;
+    for (const [id, c] of T.live) { const r = rec(id); if (!r || !vehicles.list.includes(c)) T.live.delete(id); else if (c.fuel > 0 && !c.wrecked) r.fuel = +c.fuel.toFixed(3); }
+    for (const c of T.guests) if (!vehicles.list.includes(c)) T.guests.delete(c); else if (c !== vehicles.driving && now - (c.netT || 0) > 120) { T.guests.delete(c); remove(c); }   // its owner has been gone for two minutes
+  }
+  return { T, ENG, BRK, TANK, FIN, PAT, stock, clean, list, rec, out, own, spawn, bring, park, set, apply, paint, bare, kitOf, plain, nameOf, net, seen, tick, save };
+})();
+window.gcaTune = gcaTune;
+
+// ===================== v1.0.310: Glitch Customs, the car garage (gcaGarage) =====================
+// South side of the big parking lot, three bays and an office. Drive into any bay and stop, press Use (X on a controller): paint, upgrades
+// and your own cars, with the car turning in front of you. On foot the counter in the office gives back any car of yours, lost ones too.
+const gcaGarage = (() => {
+  const D = gcaDowntown, X = D.X, Z = D.Z, Y = D.Y, P = D.PLOTS.garage, BAYS = [17.9, 24.5, 31.1], DESK = [36.9, 91.2];
+  const G = { on: false, car: null, tab: 'paint', row: 0, want: null, el: null, a: 0, drag: 0, rep: 0, dir: '', fog: 0 };
+  const ENGINE = [2500, 6000, 12000], GRIP = [1500, 3500, 8000], FUEL = [1000, 2500, 6000], CORE = 100000, FIX = 150, BODY = 200;
+  const COLS = [['Racing red', 0xc8141c], ['Deep red', 0x6e0d16], ['Orange', 0xf26a12], ['Gold', 0xc9952c], ['Yellow', 0xf2c200], ['Lime', 0x8fd61b], ['Green', 0x1f8a3b], ['Forest green', 0x12432a], ['Teal', 0x0e8f8a], ['Sky blue', 0x4db2f0], ['Blue', 0x1d4ed8], ['Midnight blue', 0x0c1d47], ['Purple', 0x6a2bbf], ['Violet', 0xa46bff], ['Hot pink', 0xff3d9a], ['Light pink', 0xffb3d1], ['White', 0xf4f4f2], ['Silver', 0xaeb5bd], ['Grey', 0x5d646d], ['Black', 0x0e0f12], ['Brown', 0x56361f], ['Sand', 0xcdb78c]];
+  const $ = (n) => '$' + Math.round(n).toLocaleString('en-US'), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), css = (c) => '#' + c.toString(16).padStart(6, '0'), cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  const tc = new THREE.Color(), hsl = (c) => { const o = {}; tc.set(c).getHSL(o, THREE.SRGBColorSpace); return o; }, fromHsl = (o) => tc.setHSL(((o.h % 1) + 1) % 1, cl(o.s, 0, 1), cl(o.l, .04, .96), THREE.SRGBColorSpace).getHex(THREE.SRGBColorSpace);
+  const inBay = (x, z) => { const u = x - X(0), v = z - Z(0); return u > P.u0 + .5 && u < 34.3 && v > P.v0 - .6 && v < P.v1 - .4; }, inMatch = () => !!(window.gcaBR && gcaBR.on);
+  const ready = () => D.here() && G.built && !health.dead && !inMatch() && !(window.gcaJail && gcaJail.inside);
+  function interaction() {
+    if (G.on || !ready()) return null; const c = vehicles.driving;
+    if (c) return !c.isMower && !c.wrecked && inBay(c.x, c.z) && Math.abs(c.speed || 0) < 2 ? { xDoor: true, label: 'Paint and upgrade this car', run: () => open(c) } : null;
+    return Math.hypot(ctrl.pos.x - X(DESK[0]), ctrl.pos.z - Z(DESK[1])) < 1.7 && Math.abs(ctrl.pos.y - Y) < 1.5 ? { label: 'Get one of your cars', run: () => open(null) } : null;
+  }
+  // ---------- opening and closing ----------
+  function open(c) {
+    ui(); G.on = true; G.car = c; G.tab = c ? 'paint' : 'cars'; G.row = 0; G.a = .7; G.drag = 0; G.dir = ''; G.want = c ? { ...gcaTune.stock(), ...c.tune } : null; if (c) { c.speed = c.vx = c.vz = 0; c.coasting = false; }
+    try { if (document.pointerLockElement) document.exitPointerLock(); input.keys.clear(); input.takeEdges(); } catch (_) {} document.body.classList.add('gca-garage-on'); G.el.hidden = false; draw();
+  }
+  function close() { if (!G.on) return; G.on = false; if (G.car) gcaTune.apply(G.car, G.car.ownId ? gcaTune.rec(G.car.ownId).tune : G.was || null); G.was = null; G.car = null; G.el.hidden = true; document.body.classList.remove('gca-garage-on'); try { input.keys.clear(); input.takeEdges(); } catch (_) {} }
+  const mine = () => { const c = G.car; return c.ownId ? gcaTune.rec(c.ownId).tune : G.was || (G.was = gcaTune.clean(c.tune)); };   // what it really has, not what you are trying on
+  const pay = (n) => { if (inv.spendGold(n)) return true; hud.toast(`That costs ${$(n)}. You have ${$(inv.gold)}.`, 2); return false; };
+  const sound = (id, v) => { try { streetSound.play(id, v); } catch (_) {} };
+  // ---------- the paint ----------
+  function cost() { const w = G.want, t = mine(); let n = 0; if (w.col !== t.col && w.col != null) n += BODY; if (w.fin !== t.fin) n += gcaTune.FIN[w.fin][1]; if (w.pat !== t.pat || w.pat && w.pcol !== t.pcol) n += gcaTune.PAT[w.pat][1]; return n; }
+  const differs = () => { const w = G.want, t = mine(); return w.col !== t.col || w.fin !== t.fin || w.pat !== t.pat || !!w.pat && w.pcol !== t.pcol; };
+  const preview = () => { mine(); gcaTune.apply(G.car, { ...mine(), col: G.want.col, fin: G.want.fin, pat: G.want.pat, pcol: G.want.pcol }); draw(); };
+  function buyPaint() {
+    if (!differs()) { hud.toast('Pick a new look first.', 1.4); return; } const n = cost(); if (!pay(n)) return; const w = G.want; gcaTune.set(G.car, { col: w.col, fin: w.fin, pat: w.pat, pcol: w.pcol });
+    let lost = false; try { if (gcaPolice.level > 0) { gcaPolice.state.heat = 0; gcaPolice.state.fine = 0; gcaPolice.setWanted(0); lost = true; } } catch (_) {}
+    sound('376874', .2); G.fog = 1; hud.toast(`🎨 New paint!${n ? ` (-${$(n)})` : ''}${lost ? ' The cops lost track of your car.' : ''}`, 2.6); draw();
+  }
+  const turn = (list, i, d) => (i + d + list.length) % list.length;
+  function colourRow(label, key) { const w = G.want, c = w[key], i = COLS.findIndex((q) => q[1] === c), name = c == null ? 'As it came' : i < 0 ? 'Your own mix' : COLS[i][0]; return { label, val: `<i class="sw" style="background:${c == null ? 'linear-gradient(135deg,#777,#ddd)' : css(c)}"></i>${name}`, go: (d) => { w[key] = COLS[i < 0 ? (d > 0 ? 0 : COLS.length - 1) : turn(COLS, i, d)][1]; preview(); } }; }
+  function mixRow(label, key, part, step) { const w = G.want, o = hsl(w[key] ?? 0x888888); return { label, sub: true, bar: o[part], hue: part === 'h', val: '', go: (d) => { const q = G.mix && G.mix.c === w[key] ? G.mix.o : o; q[part] = part === 'h' ? q.h + d * step : cl(q[part] + d * step, part === 'l' ? .04 : 0, part === 'l' ? .96 : 1); if (part === 'h' && q.s < .05) q.s = .7; w[key] = fromHsl(q); G.mix = { c: w[key], o: q }; preview(); } }; }
+  function paintRows() {
+    const w = G.want, kit = !!gcaTune.kitOf(G.car), F = gcaTune.FIN, A = gcaTune.PAT, R = [colourRow('Colour', 'col'), mixRow('Mix: shade', 'col', 'h', .02), mixRow('Mix: strength', 'col', 's', .06), mixRow('Mix: light', 'col', 'l', .04)];
+    if (kit) { R.push({ label: 'Finish', val: F[w.fin][0], price: w.fin ? $(F[w.fin][1]) : '', go: (d) => { w.fin = turn(F, w.fin, d); preview(); } }, { label: 'Pattern', val: A[w.pat][0], price: w.pat ? $(A[w.pat][1]) : '', go: (d) => { w.pat = turn(A, w.pat, d); preview(); } }); if (w.pat) R.push(colourRow('Pattern colour', 'pcol')); }
+    R.push({ label: differs() ? 'Paint it' : 'Pick a new look', btn: true, price: differs() ? cost() ? $(cost()) : 'free' : '', act: buyPaint }); if (!gcaTune.plain(w)) R.push({ label: 'Back to how it came', btn: true, soft: true, act: () => { Object.assign(w, { col: null, fin: 0, pat: 0 }); G.row = 0; preview(); } }); return R;
+  }
+  // ---------- the upgrades ----------
+  const up = (v) => Math.round((v - 1) * 100) + '%';
+  function part(label, key, prices, say, done) { const n = mine()[key], top = n >= prices.length; return { label, pips: [n, prices.length], note: top ? 'As good as it gets: ' + say(n) : 'Next: ' + say(n + 1), price: top ? 'MAX' : $(prices[n]), act: () => { if (top) { hud.toast('That is the best there is.', 1.4); return; } if (!pay(prices[n])) return; const r = gcaTune.set(G.car, { [key]: n + 1 }); G.want[key] = n + 1; sound('376874', .2); hud.toast(`🔧 ${label}, stage ${n + 1}. ${done(n + 1)}`, 2.6); draw(); return r; } }; }
+  function upgradeRows() {
+    const t = mine(), c = G.car, hurt = c.maxHp && c.hp < c.maxHp - .5, full = (n) => gcaTune.TANK[n].toFixed(1).replace('.0', '') + ' times as far on a tank';
+    return [part('Engine', 'eng', ENGINE, (n) => `+${up(gcaTune.ENG[n][0])} pull, +${up(gcaTune.ENG[n][1])} top speed`, () => 'You will feel that one.'), part('Tires and brakes', 'brk', GRIP, (n) => `+${up(gcaTune.BRK[n][0])} grip, +${up(gcaTune.BRK[n][1])} braking`, () => 'It sticks to the road.'),
+      part('Fuel tank', 'tank', FUEL, full, (n) => full(n)[0].toUpperCase() + full(n).slice(1) + '.'),
+      { label: 'Fusion core', core: true, note: t.fus ? 'Installed. This car never needs gas again' : 'Never buy gas for this car again', price: t.fus ? 'INSTALLED' : $(CORE), act: () => { if (t.fus) { hud.toast('This one already runs on fusion.', 1.6); return; } if (!pay(CORE)) return; gcaTune.set(G.car, { fus: true }); G.want.fus = true; sound('376874', .2); hud.toast('⚛ Fusion core installed. No more gas stations for this car.', 3.4); draw(); } },
+      { label: 'Fix the damage', note: hurt ? `The car is at ${Math.max(0, Math.round(c.hp / c.maxHp * 100))}%` : 'Nothing to fix', price: hurt ? $(FIX) : '', act: () => { if (!hurt) { hud.toast('There is nothing to fix.', 1.4); return; } if (!pay(FIX)) return; c.hp = c.maxHp; c.burning = false; try { gcaWreck.heal(c); } catch (_) {} hud.toast('🔧 Good as new.', 1.8); draw(); } }];
+  }
+  // ---------- your cars ----------
+  const about = (r) => { const t = gcaTune.clean(r.tune), b = []; if (t.fus) b.push('fusion core'); if (t.eng) b.push('engine ' + t.eng); if (t.brk) b.push('tires ' + t.brk); if (t.tank) b.push('tank ' + t.tank); return b.join(' · ') || 'no upgrades'; };
+  function spot(keep) { const free = (u, v) => vehicles.list.every((c) => c === keep || Math.hypot(c.x - X(u), c.z - Z(v)) > 3.4); for (const v of [90.4, 79.6]) for (const u of [31.1, 24.5, 17.9]) if (free(u, v)) return { x: X(u), y: Y + .04, z: Z(v), heading: Math.PI }; return null; }
+  function carRows() {
+    const L = gcaTune.list(); if (!L.length) return [{ label: 'No cars yet', note: 'Drive any car into a bay. Once you buy paint or a part for it, it is yours for good.', act: () => {} }];
+    return L.map((r) => { const o = gcaTune.out(r), here = o && o === vehicles.driving, col = r.tune && r.tune.col; return { label: esc(r.name), sw: col, note: about(r), price: here ? 'You are in it' : o ? 'Out in town' : r.home ? 'At your house' : 'Here', act: () => bringHere(r, here) }; });
+  }
+  async function bringHere(r, here) {
+    if (here) { hud.toast('You are sitting in it.', 1.4); return; } const at = spot(gcaTune.out(r)); if (!at) { hud.toast('All the bays are full. Move a car first.', 2); return; } const o = gcaTune.out(r);
+    if (o) { Object.assign(o, at, { speed: 0, vx: 0, vz: 0, yawRate: 0, coasting: false, air: false, pitch: 0, roll: 0, gP: 0, gR: 0, soak: 0, flooded: false, _inW: null, _vis: null }); vehicles._place(o); }
+    else { let c = null; try { c = await gcaTune.bring(r, at); } catch (e) { console.warn('GCA garage:', e); } if (!c) { hud.toast('We could not find that model right now.', 2); return; } c.y = world.surfaceAt(at.x, at.z, Y + 1).h; vehicles._place(c); }
+    gcaTune.save(); hud.toast(`Your ${r.name} is ready${at.z > Z(84) ? ' in the bay' : ' out front'}.`, 2.2); if (G.on) { if (G.car) draw(); else close(); }
+  }
+  // ---------- the panel ----------
+  const rows = () => G.tab === 'paint' ? paintRows() : G.tab === 'up' ? upgradeRows() : carRows(), TABS = () => G.car ? [['paint', 'Paint'], ['up', 'Upgrades'], ['cars', 'Your cars']] : [['cars', 'Your cars']];
+  function ui() {
+    if (G.el) return; const st = document.createElement('style'); st.textContent = `
+#gca-garage{position:fixed;inset:0;z-index:58;font:600 15px/1.25 system-ui,sans-serif;color:#f3f4f6;user-select:none;touch-action:none;cursor:grab}#gca-garage[hidden]{display:none}
+#gca-garage .pn{position:absolute;left:max(20px,env(safe-area-inset-left));top:20px;bottom:20px;width:min(400px,48vw);display:flex;flex-direction:column;background:rgba(18,20,25,.93);border-radius:12px;overflow:hidden;cursor:default;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+#gca-garage header{display:flex;align-items:center;padding:14px 16px 10px;gap:10px}#gca-garage header b{font:900 21px/1 system-ui,sans-serif;letter-spacing:.02em}#gca-garage header span{margin-left:auto;color:#8ff0a4;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+#gca-garage button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;text-align:left}#gca-garage .x{width:34px;height:34px;border-radius:8px;background:#2b2f38;text-align:center;font-size:17px}
+#gca-garage nav{display:flex;gap:6px;padding:0 16px 10px}#gca-garage nav button{flex:1;text-align:center;padding:9px 4px;border-radius:8px;background:#252932;color:#b9bfca}#gca-garage nav button.on{background:#e5383b;color:#fff}
+#gca-garage .rs{flex:1;overflow-y:auto;padding:0 10px 8px;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#4a505c transparent}
+#gca-garage .r{display:flex;align-items:center;gap:8px;min-height:46px;padding:6px 8px 6px 12px;border-radius:8px;cursor:pointer;border:2px solid transparent}#gca-garage .r.on{background:#2b303a;border-color:#e5383b}#gca-garage .r.sub{min-height:34px;padding-top:2px;padding-bottom:2px;color:#b9bfca;font-size:14px}
+#gca-garage .r .l{flex:1;min-width:0}#gca-garage .r small{display:block;color:#aab1bd;font-weight:500;font-size:13px;margin-top:2px}#gca-garage .r .p{color:#8ff0a4;font-weight:800;white-space:nowrap}
+#gca-garage .r.btn{background:#e5383b;margin-top:8px;justify-content:center}#gca-garage .r.btn .p{color:#fff}#gca-garage .r.btn.on{background:#f0484b;border-color:#fff}#gca-garage .r.btn.soft{background:#2b303a}
+#gca-garage .ar{display:flex;align-items:center;gap:4px;width:56%}#gca-garage .ar button{width:32px;height:32px;border-radius:7px;background:#3a404c;text-align:center;flex:none}#gca-garage .ar .v{flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gca-garage .r.sub .ar button{height:26px}
+#gca-garage .sw{display:inline-block;width:16px;height:16px;border-radius:5px;margin-right:7px;vertical-align:-2px;border:1px solid rgba(255,255,255,.35)}
+#gca-garage .bar{flex:1;height:8px;border-radius:4px;background:#3a404c;position:relative}#gca-garage .bar.hue{background:linear-gradient(90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red)}#gca-garage .bar i{position:absolute;top:-4px;width:6px;height:16px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 0 1px #0006}
+#gca-garage .pip{display:inline-block;width:20px;height:7px;border-radius:3px;background:#444b58;margin-left:4px;vertical-align:2px}#gca-garage .pip.y{background:#ffb703}#gca-garage .r.core .l b{color:#7fe3ff}
+#gca-garage footer{padding:9px 16px 11px;color:#aab1bd;font-size:13px;font-weight:500;background:#14161b}
+#gca-garage .fog{position:absolute;inset:0;pointer-events:none;opacity:0}
+body.gca-garage-on #gca-gauges,body.gca-garage-on #gca-radio,body.gca-garage-on #gca-carname,body.gca-garage-on .touch-ui{visibility:hidden}
+@media (max-height:480px){#gca-garage .pn{top:8px;bottom:8px}#gca-garage header{padding:8px 12px 6px}#gca-garage nav{padding:0 12px 6px}#gca-garage nav button{padding:6px 4px}#gca-garage .r{min-height:40px}#gca-garage footer{display:none}}`; document.head.append(st);
+    const el = G.el = document.createElement('div'); el.id = 'gca-garage'; el.hidden = true; el.innerHTML = '<div class="fog"></div><div class="pn"><header><b>GLITCH CUSTOMS</b><span></span><button class="x" data-a="close" aria-label="Close">✕</button></header><nav></nav><div class="rs"></div><footer></footer></div>'; document.body.append(el);
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; e.stopPropagation(); const a = b.dataset.a, n = +b.dataset.n; if (a === 'close') close(); else if (a === 'tab') tab(b.dataset.t); else { G.row = n; const r = rows()[n]; if (!r) return; if (a === 'dec' || a === 'inc') r.go(a === 'inc' ? 1 : -1); else if (r.act) r.act(); else draw(); } });
+    let px = null; el.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pn')) px = e.clientX; }); window.addEventListener('pointermove', (e) => { if (px === null || !G.on) return; G.drag -= (e.clientX - px) * .008; px = e.clientX; }); window.addEventListener('pointerup', () => { px = null; });
+    window.addEventListener('keydown', (e) => { if (!G.on || e.ctrlKey || e.metaKey || e.altKey) return; const K = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Enter: 'ok', Space: 'ok', KeyE: 'next', KeyQ: 'prev', Escape: 'back' }[e.code]; e.stopImmediatePropagation(); e.preventDefault(); if (K && !(e.repeat && !/left|right|up|down/.test(K))) press(K); }, true);
+  }
+  function tab(t) { if (G.tab === t) return; G.tab = t; G.row = 0; draw(); }
+  function press(k) {
+    const R = rows(), r = R[G.row = cl(G.row, 0, R.length - 1)]; if (k === 'back') { close(); return; } if (k === 'up' || k === 'down') { G.row = turn(R, G.row, k === 'up' ? -1 : 1); draw(); return; }
+    if (k === 'next' || k === 'prev') { const T = TABS(), i = T.findIndex((q) => q[0] === G.tab); tab(T[turn(T, i, k === 'next' ? 1 : -1)][0]); return; } if (k === 'left' || k === 'right') { if (r.go) r.go(k === 'right' ? 1 : -1); return; } if (r.act) r.act(); else if (r.go && !r.sub) r.go(1);
+  }
+  function draw() {
+    if (!G.on) return; const R = rows(), el = G.el, Q = (s) => el.querySelector(s); G.row = cl(G.row, 0, R.length - 1); Q('header span').textContent = $(inv.gold); Q('nav').innerHTML = TABS().map(([k, n]) => `<button data-a="tab" data-t="${k}" class="${k === G.tab ? 'on' : ''}">${n}</button>`).join('');
+    Q('.rs').innerHTML = R.map((r, i) => `<div class="r${i === G.row ? ' on' : ''}${r.sub ? ' sub' : ''}${r.btn ? ' btn' : ''}${r.soft ? ' soft' : ''}${r.core ? ' core' : ''}" data-a="row" data-n="${i}">${r.btn ? '' : '<div class="l">'}${r.sw != null ? `<i class="sw" style="background:${css(r.sw)}"></i>` : ''}<b>${r.label}</b>${r.pips ? Array.from({ length: r.pips[1] }, (_, k) => `<i class="pip${k < r.pips[0] ? ' y' : ''}"></i>`).join('') : ''}${r.note ? `<small>${r.note}</small>` : ''}${r.btn ? '' : '</div>'}${r.price && !r.go ? `<span class="p">${r.price}</span>` : ''}${r.go ? `<div class="ar"><button data-a="dec" data-n="${i}" aria-label="Previous">◀</button>${r.bar != null ? `<div class="bar${r.hue ? ' hue' : ''}"><i style="left:${(r.bar * 100).toFixed(1)}%"></i></div>` : `<div class="v">${r.val}</div>`}<button data-a="inc" data-n="${i}" aria-label="Next">▶</button></div>` : ''}</div>`).join('');
+    const on = Q('.r.on'); if (on) on.scrollIntoView({ block: 'nearest' }); const d = input.device; Q('footer').textContent = d === 'gamepad' ? 'D-pad: choose and change · A: buy · LB RB: tabs · B: leave' : d === 'touch' ? 'Drag beside the panel to look round the car' : 'Arrows: choose and change · Enter: buy · Q E: tabs · Esc: leave · Drag to look round';
+  }
+  /** once a frame while it is open: the controller, and the car that turns (the world stands still) */
+  function frame(f, dt) {
+    for (const [b, k] of [['padUp', 'up'], ['padDown', 'down'], ['padLeft', 'left'], ['padRight', 'right'], ['pad:A', 'ok'], ['pad:B', 'back'], ['pad:LB', 'prev'], ['pad:RB', 'next'], ['pad:MENU', 'back']]) if (G.on && input.takeUiEdge(b)) { press(k); G.rep = .35; }
+    if (!G.on) { input.takeEdges(); return; } const s = input.device === 'gamepad' ? f.dpadHeld || (Math.abs(f.moveY) > .6 ? f.moveY > 0 ? 'up' : 'down' : Math.abs(f.moveX) > .6 ? f.moveX > 0 ? 'right' : 'left' : '') : '';
+    if (!s) { G.dir = ''; } else if (s !== G.dir) { G.dir = s; if (!f.dpadHeld) press(s); G.rep = .35; } else if ((G.rep -= dt) <= 0) { G.rep = .1; press(s); }
+    if (!G.on) return; if (input.device === 'gamepad') G.drag -= (f.lookX || 0) * -1; input.takeEdges(); const c = G.car; if (c) { c.speed = c.vx = c.vz = 0; }
+    if (G.fog > 0) { G.fog = Math.max(0, G.fog - dt / 1.1); const g = G.el.querySelector('.fog'), w = gcaTune.clean(c && c.tune); g.style.background = `radial-gradient(circle at 65% 55%,${css(w.col ?? 0xdddddd)} 0,transparent 62%)`; g.style.opacity = (G.fog * .85).toFixed(3); }
+  }
+  /** the view while it is open: round the car, never through a wall */
+  const eye = new THREE.Vector3(), at = new THREE.Vector3(), side = new THREE.Vector3();
+  function cam(camera, dt) {
+    if (!G.on || !G.car) return; const c = G.car, h = Math.min(3.2, c._hgt || 1.5), L = Math.max(4.2, (c.len || 4.4) * .62 + 3), portrait = camera.aspect < 1; G.a += dt * (Math.abs(G.drag) < .001 ? .12 : 0); if (G.a + G.drag > 90) G.a -= Math.PI * 2;
+    const a = c.heading + .55 + Math.sin(G.a) * .55 + G.drag; eye.set(c.x + Math.sin(a) * L, c.y + h * .55 + .75, c.z + Math.cos(a) * L); eye.x = cl(eye.x, X(P.u0 + .6), X(P.u1 - .6)); eye.z = cl(eye.z, Z(P.v0 - 9), Z(P.v1 - .6)); at.set(c.x, c.y + h * .42, c.z);
+    side.subVectors(at, eye).setY(0).normalize(); camera.up.set(0, 1, 0); camera.position.copy(eye); camera.lookAt(at); camera.fov = portrait ? 78 : 58; camera.setViewOffset(innerWidth, innerHeight, -innerWidth * .16, 0, innerWidth, innerHeight); G.off = true;
+  }
+  function uncam(camera) { if (G.off && !(G.on && G.car)) { G.off = false; camera.clearViewOffset(); } }
+  // ---------- the building. u east, v south of the monument ----------
+  function build(K) {
+    const L = K.look(), M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .75 }, o || {})), glow = (c, k) => M(c, { emissive: c, emissiveIntensity: k }), k = K.kit('gca car garage', 'shop'), { u0, v0, u1, v1 } = P, H = 4.5, T = 5.7, cv = (r, h, n = 14) => new THREE.CylinderGeometry(r, r, h, n);
+    const wall = M(0x31353d, { roughness: .8 }), trim = M(0xd62f32, { roughness: .5 }), white = M(0xeceef0, { roughness: .6 }), steel = L.steel, dark = L.dark, yellow = M(0xf2b705), rubber = M(0x17181b, { roughness: .95 }), lamp = glow(0xfff6e0, 1.3), blue = M(0x2463c9, { roughness: .45 });
+    const floor = M(0xffffff, { roughness: .32, map: D.tex(256, (c) => { c.fillStyle = '#8d9299'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { c.fillStyle = Math.random() < .5 ? 'rgba(0,0,0,.05)' : 'rgba(255,255,255,.07)'; c.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); } c.strokeStyle = 'rgba(40,44,50,.35)'; c.lineWidth = 2; c.strokeRect(0, 0, 256, 256); }, 3) });
+    const sign = (t, w, h, bg, fg, e, u, y, v, a) => k.sign(K.board(t, w, h, bg, fg, e), u, y, v, a);
+    k.box(u0, -.3, v0, u1, .03, v1, floor); k.solid(u0, -.3, v0, u1, .03, v1);
+    // walls, pillars between the bays, the beam over the doors, the roof
+    k.box(u0, 0, v1 - .3, u1, T, v1, wall, true); k.box(u0, 0, v0, u0 + .3, T, v1, wall, true); k.box(u1 - .3, 0, v0, u1, T, v1, wall, true); k.box(u0 + .3, 0, v1 - .34, u1 - .3, H, v1 - .3, white); k.box(u0 + .3, 0, v0, u0 + .34, H, v1 - .3, white); k.box(u1 - .34, 0, v0, u1 - .3, H, v1 - .3, white);
+    for (const u of [21.2, 27.8, 34.4]) { k.box(u - .3, 0, v0, u + .3, H, v0 + .4, trim, true); k.box(u - .34, 0, v0 - .04, u + .34, .9, v0 + .44, yellow); } k.box(u0 - .05, 3.95, v0 - .06, u1 + .05, T, v0 + .3, wall, true); k.box(u0 - .08, 3.9, v0 - .1, u1 + .08, 4.06, v0 + .3, trim); k.box(u0, H, v0, u1, H + .1, v1, M(0xeceef0, { emissive: 0x8d9094, emissiveIntensity: .55 })); k.solid(u0, H, v0, u1, T, v1); k.box(u0, T - .25, v0, u1, T, v1, L.roof); for (const b of [[u0 - .1, v0 - .1, u1 + .1, v0 + .2], [u0 - .1, v1 - .2, u1 + .1, v1 + .1], [u0 - .1, v0, u0 + .2, v1], [u1 - .2, v0, u1 + .1, v1]]) k.box(b[0], T - .05, b[1], b[2], T + .25, b[3], trim);
+    for (const u of BAYS) { k.box(u - 2.98, 3.6, v0 + .32, u + 2.98, 4.05, v0 + .72, steel); for (const s of [-1, 1]) { k.box(u + s * 2.75 - .05, .03, v0 + 1, u + s * 2.75 + .05, .036, v1 - 1.2, yellow); } k.box(u - 1.6, H - .06, 87, u - 1.3, H - .01, 94, lamp); k.box(u + 1.3, H - .06, 87, u + 1.6, H - .01, 94, lamp); k.light(u, 4.1, 90, 0xfff4e2, 16, 15); }
+    sign([{ t: 'GLITCH CUSTOMS', k: 1.3, c: '#ffffff' }, { t: 'PAINT · ENGINES · FUSION CORES', k: .55, c: '#ffd43b' }], 13, 2.3, '#d62f32', '#fff', .6, 24.5, 6.9, v0 - .02, Math.PI); k.box(17.8, T, v0, 31.2, 8.15, v0 + .2, dark, true); for (const [i, t] of ['3', '2', '1'].entries()) sign(t, .8, .8, '#31353d', '#ffd43b', .5, BAYS[i], 4.85, v0 - .08, Math.PI);
+    // bay 1: paint. Hoses, cans and a rack of colours on the wall
+    sign('PAINT', 2.6, .7, '#ffffff', '#d62f32', .35, 17.9, 3.4, v1 - .36, Math.PI); k.box(15, .03, v1 - .9, 20.8, 1, v1 - .36, steel, true); for (let i = 0; i < 14; i++) { const c = COLS[(i * 3) % COLS.length][1], u = 15.3 + i * .4; k.mesh(cv(.14, .3), M(c, { roughness: .4 }), u, 1.16, v1 - .62); k.mesh(cv(.142, .05), steel, u, 1.33, v1 - .62); } for (let j = 0; j < 2; j++) for (let i = 0; i < 11; i++) k.box(15.25 + i * .5, 1.9 + j * .5, v1 - .38, 15.65 + i * .5, 2.3 + j * .5, v1 - .36, M(COLS[i + j * 11][1], { roughness: .3 }));
+    for (const v of [88, 92]) { k.mesh(new THREE.TorusGeometry(.32, .05, 8, 24).rotateY(Math.PI / 2), trim, u0 + .45, 1.9, v); k.box(u0 + .34, 1.75, v - .1, u0 + .5, 2.05, v + .1, dark); }
+    // bay 2: a lift let into the floor, tool chests, a workbench
+    sign('ENGINES', 3, .7, '#ffffff', '#d62f32', .35, 24.5, 3.4, v1 - .36, Math.PI); for (const s of [-1, 1]) { k.box(24.5 + s * .85 - .22, .03, 87.6, 24.5 + s * .85 + .22, .05, 93.2, steel); k.box(24.5 + s * 2.95 - .12, .03, 90, 24.5 + s * 2.95 + .12, 3.2, 90.3, blue, true); k.box(24.5 + s * 2.6 - .35, .6, 90.05, 24.5 + s * 2.6 + .35, .72, 90.25, blue); }
+    for (const [u, c] of [[22.4, trim], [23.7, trim], [26.6, blue]]) { k.box(u - .55, .03, v1 - 1, u + .55, 1.1, v1 - .4, c, true); for (let i = 0; i < 5; i++) k.box(u - .48, .2 + i * .18, v1 - 1.02, u + .48, .34 + i * .18, v1 - 1, steel); } k.box(24.5, .8, v1 - .95, 25.9, .88, v1 - .4, L.wood); k.solid(24.5, 0, v1 - .95, 25.9, .88, v1 - .4); k.box(24.8, .88, v1 - .8, 25.5, 1.3, v1 - .45, dark); for (let i = 0; i < 7; i++) k.box(22 + i * .32, 1.7, v1 - .38, 22.07 + i * .32, 2.2 + (i % 3) * .12, v1 - .35, steel);
+    // bay 3: tires
+    sign('YOUR CARS', 3.4, .7, '#ffffff', '#d62f32', .35, 31.1, 3.4, v1 - .36, Math.PI); for (const [u, n] of [[28.7, 4], [29.5, 3], [32.6, 4], [33.4, 2]]) { for (let i = 0; i < n; i++) k.mesh(new THREE.TorusGeometry(.26, .12, 9, 22).rotateX(Math.PI / 2), rubber, u, .15 + i * .23, v1 - .8); k.solid(u - .38, 0, v1 - 1.18, u + .38, n * .23, v1 - .42); } for (let i = 0; i < 4; i++) { k.mesh(new THREE.TorusGeometry(.3, .11, 9, 24), rubber, 29.6 + i * 1, 2.3, v1 - .5); k.mesh(cv(.2, .12, 18).rotateX(Math.PI / 2), steel, 29.6 + i * 1, 2.3, v1 - .48); }
+    // the office: a counter, a wall towards the bays with a window in it, and the fusion core behind glass
+    k.box(34.3, 0, 88.2, 34.5, 1.1, v1 - .3, white, true); k.box(34.3, 1.1, 88.2, 34.5, 2.9, v1 - .3, L.clear); k.box(34.3, 2.9, 88.2, 34.5, H, v1 - .3, white); k.solid(34.3, 1.1, 88.2, 34.5, H, v1 - .3); k.box(34.25, 0, 88.05, 34.55, H, 88.25, trim, true);
+    k.box(35.4, .03, 92.3, 38.5, 1.02, 92.9, trim, true); k.box(35.3, 1.02, 92.2, 38.6, 1.08, 93, white); k.box(36.2, 1.08, 92.5, 36.8, 1.5, 92.56, dark); sign([{ t: 'YOUR CARS', c: '#fff' }], 2, .42, '#31353d', '#fff', .5, DESK[0], .58, 92.28, Math.PI); k.box(u0 + 20.6, .03, 85.4, u0 + 24.4, .034, 88, rubber);
+    const core = glow(0x22b8f0, 1.1); k.box(37.3, .03, 86.2, 38.5, .9, 87.4, dark, true); k.box(37.35, .9, 86.25, 38.45, 2.3, 87.35, L.clear); k.solid(37.3, .9, 86.2, 38.5, 2.4, 87.4); k.box(37.3, 2.3, 86.2, 38.5, 2.4, 87.4, dark); k.mesh(new THREE.SphereGeometry(.2, 20, 14), core, 37.9, 1.6, 86.8); for (const r of [0, 1, 2]) { const o = k.mesh(new THREE.TorusGeometry(.36, .03, 8, 30), steel, 37.9, 1.6, 86.8); o.rotation.set(r * 1.05, r * .8, 0); } for (const y of [1.0, 2.2]) k.mesh(cv(.26, .12, 20), steel, 37.9, y, 86.8); sign([{ t: 'FUSION CORE', c: '#7fe3ff' }, { t: '$100,000', c: '#fff', k: .9 }], 1.1, .6, '#14161b', '#fff', .7, 37.28, .5, 86.8, -Math.PI / 2); k.light(37.2, 3.4, 90.5, 0xeaf6ff, 9, 9);
+    // outside: a red band and the name along the sides, the back
+    for (const u of [u0 - .03, u1]) k.box(u, 1.1, v0 + .1, u + .03, 1.5, v1 - .1, trim); k.box(u0 + .1, 1.1, v1, u1 - .1, 1.5, v1 + .03, trim); for (const [u, v, a] of [[u0 - .04, 90.3, -Math.PI / 2], [u1 + .04, 90.3, Math.PI / 2], [26.5, v1 + .04, 0]]) sign('GLITCH CUSTOMS', 7.5, 1.1, '#31353d', '#ffffff', .4, u, 3.2, v, a);
+    // two barrels, cones, a sign over the lot's drive
+    for (const [u, c] of [[39.7, blue], [40.5, trim]]) { k.mesh(cv(.3, .88, 18), c, u, .44, v0 + .9, .3, .88); for (const y of [.3, .58]) k.mesh(cv(.312, .03, 18), c, u, y, v0 + .9); } k.done(); K.T.staff.push({ u: 36.9, v: 94, a: Math.PI, o: { shirt: '#d62f32', pants: '#2b2f38', shoes: '#111111' }, r: 34 }, { u: 21.6, v: 93.4, a: 2.4, o: { shirt: '#2463c9', pants: '#2463c9', shoes: '#222222' }, r: 34 }); G.built = true;
+  }
+  const places = () => [{ n: 'Glitch Customs (car garage)', x: X((P.u0 + P.u1) / 2), z: Z(88), cat: 'shop', icon: '🔧' }];
+  return { G, interaction, open, close, press, frame, cam, uncam, build, places, inBay, rows, get on() { return G.on; } };
+})();
+window.gcaGarage = gcaGarage;
+
+
 // ===================== v1.0.85: fall damage =====================
 // (owner: "There should be fall damage, if you jump from over 5 stories high you splat into a bloody explosion when you land"):
 // v1.0.280 (owner: "You should only splat and die if you jump from over 20 stories, if you jump 10 stories you have a chance of dying,
@@ -67288,7 +67550,7 @@ const gcaMap=(()=>{
     const bank=q(()=>[].concat(gcaBucks.places()||[]).find(p=>p.kind==='bank'));if(bank)add(P('Bank',bank.x,bank.z,'law','$'));
     const gs=q(()=>gcaArms.A.shop&&gcaArms.A.shop.door);if(gs)add(P('Gun shop',gs.x,gs.z,'shop','⌖'));
     for(const S of q(()=>gcaGear.G.shops)||[]){const v=S.spots&&S.spots.skate;if(v)add(P('Shred Shack ('+(S.label||'shop')+')',v.x,v.z,'shop','⛸'));}
-    if(gcaDowntown.here()){const D=gcaDowntown;add(P('Monument Circle',D.C.x,D.C.z,'place','★'));add(P('Glitch Lanes bowling',D.X(-30),D.Z(60),'fun','●'));add(P('Parking',D.X(38),D.Z(66),'place','P'));add(P('Helipad',D.X(D.HELI.u),D.Z(D.HELI.v),'place','H'));for(const p of gcaIsleTown.places())add(p);for(const p of gcaWharf.places())add(p);}
+    if(gcaDowntown.here()){const D=gcaDowntown;add(P('Monument Circle',D.C.x,D.C.z,'place','★'));add(P('Glitch Lanes bowling',D.X(-30),D.Z(60),'fun','●'));add(P('Parking',D.X(38),D.Z(66),'place','P'));add(P('Helipad',D.X(D.HELI.u),D.Z(D.HELI.v),'place','H'));for(const p of gcaIsleTown.places())add(p);for(const p of gcaWharf.places())add(p);for(const p of gcaGarage.places())add(p);}
     const gx=q(()=>gcaGolf.R.ext);if(gx)add(P('Glitch Greens golf',gx.x,gx.z,'fun','⛳'));
     const bw=q(()=>gcaBowl.B.ext);if(bw)add(P('Glitch Lanes bowling',bw.x,bw.z,'fun','●'));
     const cd=q(()=>gcaTown.clubDoor());if(cd)add(P('Hip Hugger',cd.x,cd.z,'fun','♥'));
@@ -69902,6 +70164,7 @@ function renderFrame(dt) {
   try{gcaSewer.tick(dt);}catch(e){console.warn('GCA sewers:',e);}   // v1.0.85
   try{gcaRuin.tick(dt);}catch(e){console.warn('GCA ruin:',e);}   // v1.0.300
   try{gcaWork.tick(dt);}catch(e){console.warn('GCA work trucks:',e);}   // v1.0.85
+  try{gcaTune.tick(dt);}catch(e){console.warn('GCA car garage:',e);}   // v1.0.310
   try{gcaSpray.tick(dt);}catch(e){console.warn('GCA paint shop:',e);}   // v1.0.85
   try{gcaFall.tick(dt);}catch(e){console.warn('GCA fall:',e);}   // v1.0.85
   try{gcaUnstick.tick(dt);}catch(e){console.warn('GCA unstick:',e);}   // v1.0.86: no cars inside buildings
@@ -70014,6 +70277,7 @@ function renderFrame(dt) {
   try { gcaHoodCam.cam(camera, dt); } catch (e) { console.warn('GCA hood cam:', e); }   // v1.0.77: first person in a car = the hood camera
   try { gcaDriveFx.cam(camera, dt); } catch (e) { console.warn('GCA drive cam:', e); }   // v1.0.58: speed feel
   try { gcaChopper.cam(camera, dt, vis); } catch (e) { console.warn('GCA helicopter cam:', e); }   // v1.0.305
+  try { gcaGarage.cam(camera, dt); } catch (e) { console.warn('GCA car garage view:', e); }   // v1.0.310
   if (!gcaDowntown.on) try { gcaSnow.cam(camera, dt); } catch (e) { console.warn('GCA Glitch Peak view:', e); }   // v1.0.94: the far mountain, the fog drawn back near it
   try { gcaBR.cam(camera); } catch (e) { console.warn('GCA match cam:', e); }   // v1.0.121: watching the rest of a Battle Royale
   try { gcaDrop.cam(camera, dt); } catch (e) { console.warn('GCA drop cam:', e); }   // v1.0.151
@@ -76688,8 +76952,8 @@ function installGcaCarSystem(ctx) {
         else if (!c.flooded) {
           if (c.fuel < CFG.fuel.sputter && gas > 0 && !braking) { const t = S.time; if (Math.sin(t * 11.3) + Math.sin(t * 6.1 + 1) > .7) { gas *= .1; if (!c._sp) { c._sp = true; SND.sputter(); } } else c._sp = false; }
           const boost = !!f.carBoost && gas > .1;
-          const burn = ((CFG.fuel.idle + CFG.fuel.throttle * Math.abs(braking ? 0 : gas) * (boost ? CFG.fuel.boostMul : 1)) * dt + CFG.fuel.perMeter * sp * dt) * (c.burnMul || 1);
-          c.fuel = Math.max(0, c.fuel - (S.refuel ? 0 : burn));
+          const burn = ((CFG.fuel.idle + CFG.fuel.throttle * Math.abs(braking ? 0 : gas) * (boost ? CFG.fuel.boostMul : 1)) * dt + CFG.fuel.perMeter * sp * dt) * (c.burnMul || 1) / (c.tankK || 1);   // v1.0.310: a bigger tank
+          c.fuel = c.fusion ? 1 : Math.max(0, c.fuel - (S.refuel ? 0 : burn));   // v1.0.310: the fusion core
           if (c.fuel <= 0) { c.fuel = 0; c.eeGlitch = true; SND.die(); }
           f = Object.assign({}, f, { carGas: gas });
         }
@@ -76718,9 +76982,9 @@ function installGcaCarSystem(ctx) {
     const c = this.driving;
     try {
       if (c && !c.wrecked) {
-        if (S.refuel && S.refuel.car === c) return { label: 'Stop refueling', run: () => { S.refuel = null; } };
-        if (c.fuel < .97 && Math.hypot(c.vx, c.vz) < CFG.fuel.refuelMaxSpeed && stationNear(c.x, c.z, CFG.fuel.refuelMargin))
-          return { label: 'Refuel', run: () => { S.refuel = { car: c, t: 0 }; } };
+        if (S.refuel && S.refuel.car === c) return { xDoor: true, label: 'Stop refueling', run: () => { S.refuel = null; } };
+        if (!c.fusion && c.fuel < .97 && Math.hypot(c.vx, c.vz) < CFG.fuel.refuelMaxSpeed && stationNear(c.x, c.z, CFG.fuel.refuelMargin))
+          return { xDoor: true, label: `Fill up ($${Math.max(1, Math.round((1 - c.fuel) * 60 * (c.tankK || 1)))})`, run: () => { if (inv.gold < 1) { hud.toast('You have no money for gas.', 1.6); return; } S.refuel = { car: c, t: 0, owe: 0 }; } };   // v1.0.310: gas costs money, $60 for a whole tank; X on a controller, Y gets you out
       }
     } catch (e) { console.warn('[GCA cars] interaction', e); }
     return origInteraction(P);
@@ -76736,7 +77000,7 @@ function installGcaCarSystem(ctx) {
     if (S.refuel) {
       const r = S.refuel, c = r.car;
       if (c !== d || c.wrecked || Math.hypot(c.vx, c.vz) > CFG.fuel.refuelMaxSpeed + .5 || !stationNear(c.x, c.z, CFG.fuel.refuelMargin + 1)) S.refuel = null;
-      else { r.t += dt; c.fuel = Math.min(1, c.fuel + CFG.fuel.refuelRate * dt); if (c.fuel > 0) c.eeGlitch = false; if ((r.t % .35) < dt) SND.pump(); if (c.fuel >= 1) { S.refuel = null; SND.chime(); } }
+      else { r.t += dt; const had = c.fuel; c.fuel = Math.min(1, c.fuel + CFG.fuel.refuelRate * dt / (c.tankK || 1)); r.owe = (r.owe || 0) + (c.fuel - had) * 60 * (c.tankK || 1); while (r.owe >= 1) { r.owe--; if (!inv.spendGold(1)) { S.refuel = null; hud.toast('That is all the gas you can pay for.', 1.8); break; } } if (c.fuel > 0) c.eeGlitch = false; if ((r.t % .35) < dt) SND.pump(); if (c.fuel >= 1) { S.refuel = null; SND.chime(); } }
     }
     // smoke, fire, fuses, wreck hop
     for (const c of V.list) {
