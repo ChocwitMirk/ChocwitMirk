@@ -1,4 +1,4 @@
-## 2027-01-01 20:05 ET · Claude · GCA V1 v1.0.297: cars and buildings look right when damaged or destroyed
+## 2027-01-01 20:05 ET · Claude · GCA V1 v1.0.300: cars and buildings look right when damaged or destroyed
 3: "they just need to look a little less cheap", "I want all of the cars and buildings to look better when damaged or destroyed"
 - **Cars that are hit:** the metal bends where it was hit, with scraped paint. Windows crack and then break, and you see seats and a steering wheel inside. Bullets leave holes. A badly damaged car is sooty at the front. A repair or new paint makes it clean again.
 - **Cars that blow up:** a burnt, rusty shell with a sagging roof, a buckled hood, flat tires and glowing spots that cool down. Panels fly off, and sometimes a wheel. Before, it was the same clean car painted black. Works on every vehicle, also trucks, motorcycles, the tank and the monster trucks.
@@ -9,7 +9,17 @@
 - How: new modules `gcaBits` (loose pieces), `gcaWreck` (cars) and `gcaRuin` (walls, glass, houses) before `gcaWork`. They only touch a car or house once it is damaged.
 - Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
 - Checked headless (software rendering): every vehicle type crashed, shot and blown up; copies of a damaged car are clean; holes downtown and on Nuketown; cracked and broken windows; a car into a wall; a house brought down with explosions, walked over and rebuilt; a house in the old city; a wreck at phone size; no page errors. A fallen house draws about 8% slower than a standing one there. Not tested: a real phone or controller, online with real people, frame rate on a real graphics card, the sounds by ear.
-- Rollback revision: `f98364a` (v1.0.295). Branch `claude/gca-v1.0.297-damage`.
+- Rollback revision: `8dfaf64` (v1.0.299). Branch `claude/gca-v1.0.297-damage`.
+
+## 2027-01-01 20:00 ET · Claude · GCA V1 v1.0.299: Amsterdam is solid and has its own race course
+Owner: "the amsterdam track level needs to be a racetrack as well as a first person shoot level, the ground on that level isnt solid tho in a lot of places causing the characters to fall down through the map"
+- **Nobody falls through Amsterdam any more.** 31% of the play area had nothing to stand on: the canals, the river, the gaps round the town, the tram line and hairline cracks in the streets. Canals and river are now ankle deep, and you can jump out of them onto the quay. The tram line has a deck.
+- **New race course, Amsterdam Drift** (Racing, Course): 886 m a lap. Down the quay, through the tulip field, through the museum passage, over the canal bridge, round the south side and back along the canal. The course is raced on the same map at twice its size, so that the streets are wide enough for eight cars. A car that lands in a canal is put straight back on the road. The map is still there for every shooting mode, at its usual size.
+- **Cleaner graphics on that map:** the colors on the houses had run into each other and windows were bent when the map was first made smaller. The map file is made again from the owner's file without that (2.1 MB to 2.7 MB, 46% more triangles). The canals have rippling blue water. New menu picture.
+- How: `GCA_GROUND` and `gcaSolidGround` add the ground when the map loads, `GCA_RMAPS` is a match map at another size for a race, and a course in `GCA_TRACKS` can have `arena`.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/maps/amsterdam.glb`, `amsterdam.webp`, `race-amsterdam.webp` (new), `CHANGELOG.md`.
+- Checked headless: 2.8 million points of the play area before and after (891,364 without ground, now none), a minute of random running and jumping before and after, getting out of every canal in 8 directions, Team Deathmatch with 11 bots, bots put in the canals, whole races with sports cars, monster trucks and mixed cars, a car put in the canal, a race as the host and as a second player, The Ring and Planet Grand Tour afterwards, and the course menu. Not tested: a real phone or controller, real people playing, a night race by eye.
+- Built on v1.0.295. Rollback revision: `f98364a`. Branch `claude/gca-v1.0.297-amsterdam`.
 
 ## 2027-01-01 20:30 ET · Claude · GCA V1 v1.0.295: every car modelled anew in one style
 CM: "they just need to look a little less cheap. I want all of the cars to look better and have a simlar art style."
