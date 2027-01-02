@@ -7250,7 +7250,7 @@ const GOOD_ICON = { potion: '🧪', tool: '🛠️', material: '💎' };
 function lightIcon(name) { return /torch/i.test(name) ? '🔥' : /candle|candelabrum/i.test(name) ? '🕯️' : /\blamp\b/i.test(name) ? '🏮' : null; }
 for (const g of GOODS) {
   const it = { ...g, slotType: '', weaponType: '', attack: 0, defense: 0, armor: 0, extradef: 0, range: 0, cap: 0, element: '' };
-  it.slot = g.use === 'fish' ? 'weapon' : null; it.icon = g.icon || GOOD_ICON[g.kind] || '📦'; it.stack = g.kind !== 'tool';   // v0.7.247: a fishing rod goes in your hand slot
+  it.slot = g.use === 'fish' ? 'weapon' : null; it.icon = g.icon || lightIcon(it.name || '') || GOOD_ICON[g.kind] || '📦'; it.stack = g.kind !== 'tool';   // v0.7.247: a fishing rod goes in your hand slot
   BY_ID.set(it.id, it); CATALOG.push(it);
 }
 const itemById = (id) => BY_ID.get(id);
@@ -7305,8 +7305,8 @@ function applyItemDb(db) {
     Object.assign(it, BLANK);
     for (const k of DB_FIELDS) if (g[k] !== undefined) it[k] = g[k]; else if (!(k in BLANK)) delete it[k];
     it.name = e.name;
-    if (g.kind) { it.slot = it.use === 'fish' ? 'weapon' : null; it.art = e.model || undefined; it.stack = g.stack ?? g.kind !== 'tool'; it.icon = g.icon || GOOD_ICON[g.kind] || '📦'; }
-    else { it.model = e.model || null; it.slot = slotOf(it); it.icon = g.icon || iconOf(it); it.stack = !!g.stack || isStackSpear(it); }
+    if (g.kind) { it.slot = it.use === 'fish' ? 'weapon' : null; it.art = e.model || undefined; it.stack = g.stack ?? g.kind !== 'tool'; it.icon = g.icon || lightIcon(it.name || '') || GOOD_ICON[g.kind] || '📦'; }
+    else { it.model = e.model || null; it.slot = slotOf(it); it.icon = (g.icon !== '📦' && g.icon) || iconOf(it); it.stack = !!g.stack || isStackSpear(it); }
     if (BOW_LEVEL[it.id]) it.level = BOW_LEVEL[it.id];   // said on the item, too
   if (it.weaponType === 'wand') wandInfo(it);   // v0.7.183: level, classes, element, damage and mana from app/data/wands.js
     n++;
