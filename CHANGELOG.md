@@ -1,3 +1,15 @@
+## 2027-01-01 20:03 ET · Claude · GCA V1 v1.0.298: new planes, and boats on the island
+CM: "I want the planes to look better, the boats to work better"
+- **Skylark and Dart are new models:** smooth bodies, real wing shapes, painted stripes and panel lines, a cabin and a canopy you can see into, with your character sitting at the controls. The propeller blurs, flaps and rudder follow the stick, lamps blink, and the Dart's wheels fold away after takeoff.
+- **Prismatic (the owner's jet model):** it stands on wheels instead of lying on its belly. The flames that were part of the model and burned even when parked are gone; both engines now burn with the throttle.
+- **Boats are on the island:** before, they were only in the old city. Three wooden piers (east of downtown, Pebble Beach, South Beach) each rent two speedboats ($40) and a fishing boat ($30). They are on the map.
+- **Boats drive like a car:** W / S or RT / LT for go, brake and reverse, A / D or the left stick to steer, Shift or X for full speed. The bow lifts, the hull leans and slides a little, there is a wake and spray, and the camera follows. Boats push each other, and shallow water turns you away instead of trapping you.
+- **Hop off anywhere**, also from a jet ski: onto a pier or beach if it is close, otherwise into the water, and you can climb back on. A boat stays where you left it until you are 260 m away.
+- How: new module `gcaHull` (shapes and paint), the models in `gcaPlanes` and `gcaIsland`, `buildPiers`, `boatStep`, `bump`, `wake` in `gcaIsland`. Online, the fishing boat is ride kind 5.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`.
+- Checked headless: all three planes taking off and banking, the Skylark landing, the Dart crashing; the speedboat and the fishing boat driving, turning, reversing, beaching and bumping; hopping off at sea, at the beach and climbing back on; jet ski; a match started from the cockpit; night; the old city; two connected players seeing each other's boat and jet. No page errors. Not tested: a real controller, a phone, or two computers over the internet.
+- Rollback revision: `f98364a`. Branch `claude/gca-v1.0.298-planes-boats`.
+
 ## 2027-01-01 20:30 ET · Claude · GCA V1 v1.0.295: every car modelled anew in one style
 CM: "they just need to look a little less cheap. I want all of the cars to look better and have a simlar art style."
 - **All 18 car models are new** (street cars, police, van, box truck, pickup, the five neon cars): a shoulder line and hollow doors, a nose and tail that curve, lamps, grilles and bumpers set into the body, real pillars with the glass behind them, seats showing through it, deep wheels with brake discs, and lacquered paint.
